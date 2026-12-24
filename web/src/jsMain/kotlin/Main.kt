@@ -284,6 +284,7 @@ class SudokuApp {
         registerServiceWorker()
         
         // Load changelog and check for new version
+        firstRun = GameStateManager.isFirstRun()
         loadChangelog()
         
         // Preload all puzzle categories for better UX
@@ -294,7 +295,6 @@ class SudokuApp {
             return
         }
         
-        firstRun = GameStateManager.isFirstRun()
         if (firstRun) offerPresets() else openInitialGame()
     }
 

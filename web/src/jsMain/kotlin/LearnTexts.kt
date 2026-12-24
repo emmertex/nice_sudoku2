@@ -41,6 +41,11 @@ internal fun patternValues(pattern: Pattern, at: Position): List<Pair<String, An
         add("y" to (at.candidates[second] - z).joinToString())
         add("z" to z)
     }
+    pattern.links.forEachIndexed { index, link ->
+        add("line${index + 1}" to houseName(link.house))
+        add("joined${index + 1}" to cellRef(link.joined))
+        add("free${index + 1}" to cellRef(link.free))
+    }
 }
 
 internal fun missValues(miss: NearMiss): List<Pair<String, Any>> = listOf(
@@ -76,6 +81,19 @@ internal fun markList(marks: Collection<Mark>): String = marks.groupBy({ it.digi
 
 internal fun techniqueName(id: String): String = localized("ui.guide.$id.name")
 internal fun techniqueSummary(id: String): String = localized("ui.guide.$id.summary")
+
+/** Which technique applies? It names the house or digit of the exercise, and nothing that gives the technique away. */
+internal fun recogniseText(exercise: Exercise): String = exercise.scope.digit?.let { localized("ui.practice.whichDigit", "digit" to it) }
+    ?: localized("ui.practice.whichHouse", "house" to houseName(exercise.scope.house!!.house))
+
+/** What is said once the technique is known. */
+internal fun identifiedText(session: PracticeSession): String =
+    localized(if (session.told) "ui.practice.told" else "ui.practice.identified", "technique" to techniqueName(session.exercise.technique))
+
+internal fun reasonText(reason: Reason): String = localized("ui.practice.reasons.${reason.name.lowercase()}")
+
+/** How long an exercise waits after each success, as listed in Help. */
+internal fun reviewDays(): String = isolated(REVIEW_INTERVALS.joinToString(", "))
 
 /** The question of an exercise. It names the technique and a house or digit, and nothing more. */
 internal fun askText(exercise: Exercise): String = localized("ui.ask.${exercise.technique}",

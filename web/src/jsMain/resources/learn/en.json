@@ -14,6 +14,8 @@
         }
     },
     "compare": "Pointing starts from a box and removes candidates from the rest of a row or column. Claiming starts from a row or column and removes candidates from the rest of a box.",
+    "compareTriples": "A Naked Triple is three cells with only three digits between them, and these digits leave the other cells of the house. A Hidden Triple is three digits with only three places between them, and the other digits leave these cells. Count the digits of the cells for one, and the places of the digits for the other.",
+    "compareFish": "An X-Wing has two lines whose places lie in the same two crossing lines. A Swordfish has three lines and three crossing lines. No two of its lines have to match each other. Only all three together must stay within three crossing lines.",
     "lessons": {
         "naked-single": {
             "look": "Look for a cell in which every digit but one has been ruled out. Good places to start are cells whose row, column and box are already well filled.",
@@ -50,10 +52,40 @@
             "why": "The digits {{digits}} must both appear in {{house}}, and {{cells}} are their only places. That fills both cells, so all other candidates there can go.",
             "trap": "{{missHouse}}: the digits {{missDigits}} share two cells, but one of them also fits in {{extra}}. It could go there, so this is not a pair."
         },
+        "hidden-triple": {
+            "look": "Look for three digits that fit in only the same three cells of a house. Not every digit needs all three cells. Other candidates usually hide the triple, so count the places of the digits, not the candidates of the cells.",
+            "why": "The digits {{digits}} must all appear in {{house}}, and {{cells}} are their only places. That fills all three cells, so all other candidates there can go.",
+            "trap": "{{missHouse}}: the digits {{missDigits}} share three cells, but one of them also fits in {{extra}}. It could go there, so this is not a triple."
+        },
+        "naked-quadruple": {
+            "look": "Look for four cells in the same house that have only four different digits between them. No cell needs all four: cells with 1 and 2, with 2 and 3, with 3 and 4, and with 1 and 4 are a quadruple too.",
+            "why": "Four cells, four digits: {{cells}} take {{digits}} between them, in some order. What counts is the number of digits in all four cells together, not in any one of them. No other cell of {{house}} can have one of these digits.",
+            "trap": "{{missCells}} look similar, but together they have five digits: {{missDigits}}. Four cells cannot use up five digits, so nothing can be removed."
+        },
+        "hidden-quadruple": {
+            "look": "Look for four digits that fit in only the same four cells of a house. Start with the digits that have few places left there. Which other candidates the cells have does not matter at first.",
+            "why": "The digits {{digits}} must all appear in {{house}}, and {{cells}} are their only places. Four digits fill four cells, so all other candidates there can go.",
+            "trap": "{{missHouse}}: the digits {{missDigits}} share four cells, but one of them also fits in {{extra}}. It could go there, so this is not a quadruple."
+        },
         "x-wing": {
             "look": "Follow a single digit. Look for two rows in which it fits in exactly two cells, in the same two columns. It works the same way with two columns and two rows.",
             "why": "Each of the two lines, {{houses}}, needs one {{digits}}. The two cannot share a crossing line, so one lies in each of {{covers}}. Both are then taken, and the rest of {{covers}} cannot have {{digits}}.",
             "trap": "For {{missDigits}}, two lines almost match, but {{missHouse}} has a third place in {{extra}}. The digit could go there, so this is not an X-Wing."
+        },
+        "swordfish": {
+            "look": "Follow a single digit. Look for three rows in which it fits in only two or three cells, all of them in the same three columns. It works the same way with three columns and three rows.",
+            "why": "Each of the three lines, {{houses}}, needs one {{digits}}. No two of them can share a crossing line, so one lies in each of {{covers}}. All three are then taken, and the rest of {{covers}} cannot have {{digits}}. It does not matter if some of the nine crossings are not possible places.",
+            "trap": "For {{missDigits}}, three lines almost match, but {{missHouse}} has another place in {{extra}}, outside the three crossing lines. The digit could go there, so this is not a Swordfish."
+        },
+        "skyscraper": {
+            "look": "Follow a single digit. Look for two rows in which it fits in exactly two cells. Each row is then a strong link: one of its two ends holds the digit. One end of each must be in the same column. It works the same way with two columns and a row.",
+            "why": "{{joined1}} and {{joined2}} both lie in {{cover}}, so they cannot both be {{digits}}. At least one of the two links therefore has its {{digits}} at the free end, in {{free1}} or {{free2}}. A cell that sees both free ends cannot be {{digits}}.",
+            "trap": "{{missCells}} has the candidate {{missDigits}} too, but it sees only one of the free ends. The {{missDigits}} may be at the other end, so the candidate stays."
+        },
+        "two-string-kite": {
+            "look": "Follow a single digit. Look for a row and a column in which it fits in exactly two cells. One end of each must be in the same box, in two different cells. The other two ends lie outside this box.",
+            "why": "{{joined1}} and {{joined2}} both lie in {{cover}}, so they cannot both be {{digits}}. At least one of the two links therefore has its {{digits}} at the outer end, in {{free1}} or {{free2}}. The cell that sees both outer ends cannot be {{digits}}.",
+            "trap": "{{missCells}} has the candidate {{missDigits}} too, but it sees only one of the outer ends. The {{missDigits}} may be at the other end, so the candidate stays."
         },
         "xy-wing": {
             "look": "Look for a cell with two candidates, the hinge. It must see two other cells with two candidates, the pincers. Each pincer shares a different digit with the hinge, and both pincers have the same third digit.",

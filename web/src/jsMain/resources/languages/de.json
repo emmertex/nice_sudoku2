@@ -715,7 +715,10 @@
                 "lookalike": "Sieht ähnlich aus: {{value}}",
                 "place": "Setzen: {{value}}",
                 "remove": "Entfernen: {{value}}",
-                "digitsIn": "{{digits}} in {{cells}}"
+                "digitsIn": "{{digits}} in {{cells}}",
+                "links": "Starke Verbindungen: {{value}}",
+                "joint": "Verbunden in: {{value}}",
+                "ends": "Freie Enden: {{value}}"
             },
             "cell": {
                 "pattern": "Teil des Musters",
@@ -723,8 +726,87 @@
                 "place": "hierher gehört {{digit}}",
                 "remove": "zu entfernen: {{digits}}",
                 "chosenPlace": "Ihre Antwort: {{digit}}",
-                "chosenRemove": "zum Entfernen markiert: {{digits}}"
+                "chosenRemove": "zum Entfernen markiert: {{digits}}",
+                "end": "freies Ende einer starken Verbindung"
             }
+        },
+        "practice": {
+            "title": "Übungsrunde",
+            "desc": "Einige Fragen, für Sie ausgewählt aus dem, was fällig ist, und dem, was neu ist. Ohne Uhr, und Sie können jederzeit aufhören.",
+            "beginner": "Neu hier? Beginnen Sie mit {{techniques}}: einige kurze Fragen, ohne Uhr, und Sie können jederzeit aufhören.",
+            "start": {
+                "one": "{{count}} Frage starten",
+                "other": "{{count}} Fragen starten"
+            },
+            "options": "Fragen auswählen",
+            "resume": "Runde fortsetzen",
+            "resumeAt": "Unterbrochene Runde: Frage {{number}} von {{total}}",
+            "discard": "Runde verwerfen",
+            "discarded": "Runde verworfen. Ihre bisherigen Antworten bleiben im Lernfortschritt.",
+            "unreadable": "Eine unterbrochene Runde konnte nicht gelesen werden. Sie wird für den Wiederherstellungsexport aufbewahrt.",
+            "size": "Wie viele Fragen",
+            "source": "Was Sie üben möchten",
+            "recommended": "Für mich empfohlen",
+            "family": "Eine Technikfamilie",
+            "techniques": "Bestimmte Techniken",
+            "recognition": "Zuerst die Technik erkennen",
+            "recognitionDesc": "Der Name der Technik bleibt verborgen. Geben Sie an, welche passt, bevor Sie den Zug suchen.",
+            "planned": {
+                "one": "Diese Runde hat {{count}} Frage.",
+                "other": "Diese Runde hat {{count}} Fragen."
+            },
+            "short": "Es sind weniger Stellungen bereit, als Sie gewählt haben. Andere kommen an einem späteren Tag wieder.",
+            "none": "Heute ist nichts bereit. Wählen Sie andere Techniken, oder kommen Sie morgen wieder.",
+            "hiddenPlan": "Die Techniken werden genannt, sobald Sie sie erkannt haben.",
+            "question": "Frage {{number}} von {{total}}",
+            "whichHouse": "Eine dieser Techniken lässt sich in {{house}} anwenden. Welche?",
+            "whichDigit": "Eine dieser Techniken entfernt {{digit}} aus mindestens einer Zelle. Welche?",
+            "choices": "Techniken",
+            "pickFirst": "Wählen Sie zuerst eine Technik.",
+            "identified": "Ja: {{technique}}. Suchen Sie jetzt den Zug.",
+            "notThis": "{{technique}} passt hier nicht. Sehen Sie noch einmal hin, oder lassen Sie sich die Technik zeigen.",
+            "told": "Die Technik ist: {{technique}}. Suchen Sie jetzt den Zug. Er zählt als mit Hilfe gelöst.",
+            "revealTechnique": "Technik zeigen",
+            "skip": "Überspringen",
+            "next": "Nächste Frage",
+            "finish": "Zur Auswertung",
+            "exit": "Runde verlassen",
+            "ended": "Diese Runde wurde in einem anderen Tab beendet oder zurückgesetzt. Es wurde nichts gespeichert.",
+            "answeredElsewhere": "Diese Frage wurde bereits in einem anderen Tab beantwortet.",
+            "resetElsewhere": "Der Lernfortschritt wurde in einem anderen Tab zurückgesetzt. Diese Antwort wurde nicht gespeichert.",
+            "reasons": {
+                "helped": "Letztes Mal brauchten Sie Hilfe",
+                "due": "Zur Wiederholung fällig",
+                "same_technique": "Neue Stellung: Bei dieser Technik brauchten Sie Hilfe",
+                "new": "Eine Stellung, die Sie noch nicht versucht haben",
+                "start": "Ein guter Einstieg",
+                "early": "Noch nicht fällig, passt aber zu Ihrer Auswahl"
+            },
+            "summary": "Runde beendet",
+            "counts": {
+                "alone": "Allein gelöst: {{count}}",
+                "helped": "Mit Hilfe: {{count}}",
+                "skipped": "Übersprungen: {{count}}"
+            },
+            "outcomes": {
+                "alone": "allein gelöst",
+                "helped": "mit Hilfe",
+                "skipped": "übersprungen"
+            },
+            "nextLesson": "Vorschlag für die nächste Lektion: {{technique}}",
+            "again": "Neue Runde",
+            "mine": "Meine Übungen",
+            "mineEmpty": "Noch nichts geübt. Ihre erste Übung erscheint hier.",
+            "mineNote": "„Versucht“ heißt nur, dass Sie an einer Übung gearbeitet haben. „Allein gelöst“ heißt, dass einmal schon Ihre erste Antwort richtig war, ohne Hilfe. Beides ist keine Note für Ihr Können: Was fällig ist, zeigt, wo sich ein weiterer Blick lohnt.",
+            "stored": "Zu jeder Übung merkt sich dieser Browser, ob Sie sie allein oder mit Hilfe gelöst haben, an welchem Tag Sie sie zuletzt versucht haben und wann sie wieder fällig ist. Das ist ein Eintrag pro Übung und eine unterbrochene Runde, keine Liste aller Versuche.",
+            "details": "Einzelheiten nach Technik",
+            "tried": "Versucht: {{done}} von {{total}}",
+            "due": "Zur Wiederholung fällig: {{count}}",
+            "last": "Zuletzt geübt: {{date}}",
+            "help": "Eine Übungsrunde stellt nacheinander drei, fünf oder zehn Fragen. Wählen Sie, was gefragt wird, oder nehmen Sie die Empfehlung: Zuerst kommt, was fällig ist und wobei Sie Hilfe brauchten, dann kommen neue Stellungen. Wenn Sie die Runde verlassen, können Sie sie später fortsetzen. Mit „Zuerst die Technik erkennen“ nennen Sie die Technik, bevor Sie den Zug suchen.",
+            "schedule": "Wann Übungen wiederkommen",
+            "scheduleText": "Eine Übung, die Sie allein gelöst haben, kommt nach einer Weile wieder. Die Abstände betragen {{days}} Tage und wachsen mit jedem Erfolg an einem späteren Tag. Nach Hilfe oder einer falschen Antwort kommt sie am nächsten Tag wieder, und die Abstände beginnen von vorn. Eine Übung rückt höchstens einmal am Tag weiter. Nichts verfällt: Was überfällig ist, wartet einfach. Eine Lektion zu öffnen, schnell zu antworten oder im Spiel Hinweise zu nutzen zählt nicht.",
+            "resetAlso": "Auch eine unterbrochene Übungsrunde endet damit."
         },
         "house": {
             "row": "Zeile {{number}}",
@@ -745,7 +827,13 @@
             "hidden-pair": "Zwei Ziffern in {{house}} bilden ein verstecktes Paar. Welche anderen Kandidaten können aus seinen beiden Zellen entfernt werden?",
             "x-wing": "Für {{digit}} gibt es einen X-Wing. Aus welchen Zellen kann {{digit}} entfernt werden?",
             "xy-wing": "Ein XY-Wing beweist, dass {{digit}} in einigen Zellen nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?",
-            "xyz-wing": "Ein XYZ-Wing beweist, dass {{digit}} in einigen Zellen nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?"
+            "xyz-wing": "Ein XYZ-Wing beweist, dass {{digit}} in einigen Zellen nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?",
+            "hidden-triple": "Drei Ziffern in {{house}} bilden ein verstecktes Tripel. Welche anderen Kandidaten können aus seinen drei Zellen entfernt werden?",
+            "naked-quadruple": "Vier Zellen in {{house}} bilden einen nackten Vierer. Was kann aus den anderen Zellen von {{house}} entfernt werden?",
+            "hidden-quadruple": "Vier Ziffern in {{house}} bilden einen versteckten Vierer. Welche anderen Kandidaten können aus seinen vier Zellen entfernt werden?",
+            "swordfish": "Für {{digit}} gibt es einen Swordfish. Aus welchen Zellen kann {{digit}} entfernt werden?",
+            "skyscraper": "Ein Skyscraper beweist, dass {{digit}} in mindestens einer Zelle nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?",
+            "two-string-kite": "Ein Two-String Kite beweist, dass {{digit}} in einer Zelle nicht stehen kann. Aus welcher Zelle kann {{digit}} entfernt werden?"
         },
         "feedback": {
             "empty": "Wählen Sie zuerst eine Zelle und eine Ziffer.",
@@ -772,7 +860,9 @@
             "hiddenSubset": "{{house}}: Die Ziffern {{digits}} passen nur in {{cells}}. Es sind genauso viele Zellen wie Ziffern.",
             "fish": "{{houses}}: Alle Kandidaten für {{digits}} liegen in {{cells}}. Diese Zellen liegen alle auch in {{covers}}.",
             "xyWing": "Im Scharnier {{hinge}} kann {{x}} oder {{y}} stehen. Es sieht beide Zangen: {{pincer1}} mit {{x}} und {{z}} sowie {{pincer2}} mit {{y}} und {{z}}.",
-            "xyzWing": "Im Scharnier {{hinge}} kann {{x}}, {{y}} oder {{z}} stehen. Es sieht beide Zangen: {{pincer1}} mit {{x}} und {{z}} sowie {{pincer2}} mit {{y}} und {{z}}."
+            "xyzWing": "Im Scharnier {{hinge}} kann {{x}}, {{y}} oder {{z}} stehen. Es sieht beide Zangen: {{pincer1}} mit {{x}} und {{z}} sowie {{pincer2}} mit {{y}} und {{z}}.",
+            "skyscraper": "{{line1}}: {{digits}} passt nur in {{joined1}} und {{free1}}; {{line2}}: nur in {{joined2}} und {{free2}}. Das sind zwei starke Verbindungen. Die Enden {{joined1}} und {{joined2}} liegen beide in {{cover}}, und {{free1}} und {{free2}} sind die freien Enden.",
+            "kite": "{{line1}}: {{digits}} passt nur in {{joined1}} und {{free1}}; {{line2}}: nur in {{joined2}} und {{free2}}. Das sind zwei starke Verbindungen. Die inneren Enden {{joined1}} und {{joined2}} sind zwei verschiedene Zellen von {{cover}}, und {{free1}} und {{free2}} sind die äußeren Enden."
         },
         "progressive": {
             "setting": "Schrittweise Tipps",

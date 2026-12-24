@@ -45,7 +45,7 @@ internal object LearnProgress {
 
     private inline fun <reified T> decode(text: String): T? = try { json.decodeFromString<T>(text) } catch (e: Throwable) { null }
 
-    private fun warn() {
+    internal fun warn() {
         GameStateManager.storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
     }
 
@@ -63,6 +63,9 @@ internal object LearnProgress {
 
     /** Null if there is a state that cannot be read. */
     private fun state(): State? = localStorage.getItem(STATE_KEY).let { if (it == null) State() else decode<State>(it) }
+
+    /** How often the progress was reset. What was begun in an earlier generation must not be stored any more. */
+    fun generation(): Int = try { generation(recordKeys().mapNotNull(::read)) } catch (e: Throwable) { 0 }
 
     private fun generation(records: Collection<Record>): Int = maxOf(state()?.generation ?: 0, records.maxOfOrNull { it.generation } ?: 0)
 
@@ -96,13 +99,19 @@ internal object LearnProgress {
         // A state that cannot be read would block every reset. Set it aside, where the recovery export includes it
         if (state() == null) localStorage.setItem(UNREADABLE_STATE_KEY, localStorage.getItem(STATE_KEY)!!)
         write(STATE_KEY, json.encodeToString(State(generation = next))).also { stored ->
-            if (stored) for (key in recordKeys()) read(key)?.let { if (it.generation < next) localStorage.removeItem(key) }
+            if (stored) {
+                for (key in recordKeys()) read(key)?.let { if (it.generation < next) localStorage.removeItem(key) }
+                PracticeLog.removeBefore(next)
+            }
         }
     } catch (e: Throwable) {
         warn()
         false
     }
 
-    /** Whether solving [exercise] today would show something: it was not tried or explained today. */
-    fun isFresh(exercise: Exercise, today: CivilDate): Boolean = load().of(exercise).triedOn != today.epochDay
+    /**
+     * Whether solving [exercise] today would show something: it was not tried or explained today. Tomorrow's date means
+     * today as well, before a journey across the date line.
+     */
+    fun isFresh(exercise: Exercise, today: CivilDate): Boolean = load().of(exercise).triedOn.let { it == null || it - today.epochDay !in 0..1 }
 }

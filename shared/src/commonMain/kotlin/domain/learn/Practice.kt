@@ -34,7 +34,7 @@ fun judge(exercise: Exercise, answer: Set<Mark>): Verdict {
     val sameDigit = target.any { it.digit == wrong.digit }
     return when {
         wrong.cell in pattern.cells && wrong.digit in pattern.digits -> Verdict.PatternCell(wrong)
-        exercise.technique in setOf("xy-wing", "xyz-wing") && sameDigit && target.none { it.cell == wrong.cell } -> Verdict.NotSeen(wrong)
+        (exercise.technique in setOf("xy-wing", "xyz-wing") || exercise.technique in Pattern.LINKED) && sameDigit && target.none { it.cell == wrong.cell } -> Verdict.NotSeen(wrong)
         else -> Verdict.Unproven(wrong)
     }
 }
@@ -43,8 +43,9 @@ fun judge(exercise: Exercise, answer: Set<Mark>): Verdict {
  * One go at an exercise. It has its own answer and undo history, and knows nothing of games.
  *
  * @property fresh whether the exercise has not been tried or explained today, so that solving it now shows something
+ * @property choices techniques to choose from before the move is asked for. Empty if the technique is named at once
  */
-class PracticeSession(val exercise: Exercise, val fresh: Boolean) {
+class PracticeSession(val exercise: Exercise, val fresh: Boolean, val choices: List<String> = emptyList()) {
     private val position = exercise.position()
     private val history = mutableListOf<Set<Mark>>()
 
@@ -63,14 +64,50 @@ class PracticeSession(val exercise: Exercise, val fresh: Boolean) {
 
     val solved: Boolean get() = verdict == Verdict.Correct
     /** Solved at the first submission of a fresh exercise, without help. Later explanations do not change that. */
-    var alone = false
+    val alone: Boolean get() = result == AttemptResult.ALONE
+
+    /** The technique is known, so the move can be asked for. */
+    var identified = choices.isEmpty()
         private set
+    /** The technique selected but not yet submitted. */
+    var choice: String? = null
+        private set
+    /** Techniques that were submitted and are not the one. */
+    val ruledOut: Set<String> get() = wrongChoices
+    private val wrongChoices = mutableSetOf<String>()
+    /** The name of the technique was shown rather than found. */
+    var told = false
+        private set
+
+    private val helped: Boolean get() = explained || revealed || told || wrongChoices.isNotEmpty() || submissions > 1
+    /** What solving it showed. Null until it is solved, and fixed from then on. */
+    var result: AttemptResult? = null
+        private set
+
+    fun choose(technique: String) {
+        if (!identified && technique in choices && technique !in wrongChoices) choice = technique
+    }
+
+    /** Submit the selected technique. Null if there is none: that is not an attempt. */
+    fun identify(): Boolean? {
+        val chosen = choice?.takeIf { !identified } ?: return null
+        choice = null
+        if (chosen == exercise.technique) identified = true else wrongChoices += chosen
+        return identified
+    }
+
+    fun tell() {
+        if (identified) return
+        told = true
+        identified = true
+        choice = null
+    }
 
     val canUndo: Boolean get() = !solved && history.isNotEmpty()
 
     /** Choose or release a candidate. A placement question has one answer, so another choice replaces it. */
     fun toggle(mark: Mark): Boolean {
-        if (solved || !position.has(mark.cell, mark.digit)) return false
+        if (solved || !identified || !position.has(mark.cell, mark.digit)) return false
         change(if (mark in answer) answer - mark else if (exercise.places) setOf(mark) else answer + mark)
         return true
     }
@@ -95,16 +132,25 @@ class PracticeSession(val exercise: Exercise, val fresh: Boolean) {
 
     fun submit(stillFresh: Boolean = true): Verdict {
         verdict?.takeIf { it == Verdict.Correct }?.let { return it }
+        if (!identified) return Verdict.Empty
         val result = judge(exercise, answer)
         if (result != Verdict.Empty) submissions++
         verdict = result
-        if (result == Verdict.Correct) alone = fresh && stillFresh && submissions == 1 && !explained && !revealed
+        if (result == Verdict.Correct) this.result = when {
+            helped -> AttemptResult.HELPED
+            fresh && stillFresh -> AttemptResult.ALONE
+            else -> AttemptResult.REPEATED
+        }
         return result
     }
 
-    fun explain() { explained = true }
+    fun explain() {
+        tell()
+        explained = true
+    }
 
     fun reveal() {
+        tell()
         explained = true
         revealed = true
     }

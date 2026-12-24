@@ -361,11 +361,24 @@ internal val GAME_STYLES = """
     .learn-family h3 + ul { margin-top: 4px; }
     .learn-family h4 { font-size: 1.02rem; }
     .learn-family h4:focus { outline: 3px solid rgb(var(--colour-focus)); outline-offset: 2px; }
-    .learn-english { margin-inline-start: 8px; font-size: 0.82rem; font-weight: 400; color: rgba(var(--colour-text-primary), 0.82); }
+    .learn-english { display: inline-block; margin-inline: 8px; font-size: 0.82rem; font-weight: 400; color: rgba(var(--colour-text-primary), 0.82); }
     .learn .learn-kind { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: rgba(var(--colour-text-primary), 0.85); }
     .learn-counts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.82rem; }
     .learn-counts li { display: flex; align-items: center; gap: 4px; }
-    .learn-progress p { margin-bottom: 10px; }
+    .learn-progress p, .learn-session p { margin-bottom: 10px; }
+    .learn-progress .learn-basics { margin-top: 8px; }
+    .learn-progress .learn-basics summary { min-height: 44px; font-weight: 600; }
+    .learn-figures { list-style: none; margin-bottom: 12px; }
+    .learn .learn-figures li + li h3, .learn-figures > li { margin-top: 8px; }
+    .learn .learn-figures .learn-counts li { margin-top: 0; }
+    .learn-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    .learn .section > h2 + .learn-choices { margin-top: 8px; }
+    .learn-option { justify-content: flex-start; text-align: start; }
+    .learn-option.on { box-shadow: inset 0 0 0 3px rgb(var(--colour-accent-primary)); }
+    .learn-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+    .learn-questions { margin: 8px 0 12px; padding-inline-start: 1.8em; font-size: 0.92rem; line-height: 1.6; }
+    .learn .learn-totals { font-size: 1rem; font-weight: 600; }
+    .learn[data-screen="learn-setup"] > *, .learn[data-screen="learn-summary"] > * { max-width: 760px; margin-inline: auto; }
 
     .learn-stage {
         --board-size: min(100vw - 24px, 560px); --u: calc(var(--board-size) / ${BoardGeometry.SIZE});
@@ -384,6 +397,8 @@ internal val GAME_STYLES = """
     .learn .learn-answer { font-weight: 600; }
     .learn-feedback { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(var(--colour-cell), 0.2); box-shadow: inset 0 0 0 2px rgba(var(--colour-text-primary), 0.55); }
     .learn-feedback.right { box-shadow: inset 0 0 0 2px rgb(var(--colour-accent-success)); }
+    .learn-stage .num-btn { min-height: calc(1.5rem + 16px); padding-top: 12px; line-height: 1; }
+    .learn-stage .num-btn .icon { top: 2px; font-size: 11px; }
     .learn-stage .num-btn.disabled { color: rgba(var(--colour-text-primary), 0.45); background: rgba(var(--colour-accent-desat), 0.07); }
     /* Beside the board where there is room for both */
     @media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
@@ -406,6 +421,12 @@ internal val GAME_STYLES = """
     .cell.mark-cover { background-image: repeating-linear-gradient(45deg, rgba(var(--colour-text-primary), 0.13), rgba(var(--colour-text-primary), 0.13) 2px, transparent 2px, transparent 7px); }
     .cell.mark-pattern::before, .cell.mark-place::before, .cell.mark-lookalike::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: max(2px, calc(var(--u) * 5)) solid rgb(var(--colour-accent-info)); }
     .cell.mark-place::before { border: max(3px, calc(var(--u) * 8)) double rgb(var(--colour-accent-success)); }
+    .cell.mark-end::before { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: max(3px, calc(var(--u) * 8)) double rgb(var(--colour-accent-info)); }
+    .learn-links { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .learn-board .cell-value, .learn-board .candidates { position: relative; z-index: 2; }
+    .learn-links svg { display: block; width: 100%; height: 100%; }
+    .learn-links .link-edge { fill: none; stroke: rgb(var(--colour-accent-info)); stroke-width: 12; }
+    .learn-links .link-core { fill: none; stroke: rgb(var(--colour-bg-primary)); stroke-width: 4; }
     .cell.mark-lookalike::before { border-style: dashed; border-color: rgb(var(--colour-accent-warning)); }
     .candidate.mark-pattern { font-weight: 700; border-radius: 50%; color: rgb(var(--colour-accent-info-text)); background: rgb(var(--colour-accent-info)); }
     .candidate.mark-lookalike { font-weight: 700; border-radius: 50%; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgb(var(--colour-accent-warning)); }

@@ -65,13 +65,22 @@ for language, found in languages.items():
 # The lessons in every language, and exercises that fit the puzzles they were taken from. The reasoning in them is
 # checked by BundledExercisesTest and ExerciseSolverTest.
 LEARN = RES / 'learn'
-lessons = {path.stem: dict(texts(json.loads(path.read_text()))) for path in LEARN.glob('*.json') if path.stem != 'exercises'}
+lessons = {path.stem: dict(texts(json.loads(path.read_text()))) for path in LEARN.glob('*.json') if not path.stem.startswith('exercises')}
 assert lessons.keys() == languages.keys()
 for language, found in lessons.items():
     assert found.keys() == lessons['en'].keys(), (language, lessons['en'].keys() ^ found.keys())
     for key, english in lessons['en'].items():
         assert found[key].strip() and set(names(found[key])) == set(names(english)), (language, key)
-exercises = json.loads((LEARN / 'exercises.json').read_text())['exercises']
+# A published position never changes, or an ID in someone's progress would mean another board. Additions get a new file
+PUBLISHED = {'exercises': '5b611889e64f2355758beeb1554a35bdf05694c8781c0d6aa0900d1215010e6b',
+             'exercises-2': 'ea760cb6b8637d6ecc99d30fee9d2760b6b8a26736684f11bcfb646d0b0e1799'}
+exercises = []
+for name, expected in PUBLISHED.items():
+    data = (LEARN / f'{name}.json').read_bytes()
+    assert hashlib.sha256(data).hexdigest() == expected, (name, 'a published exercise file has changed')
+    assert f'/learn/{name}.json' in (RES / 'service-worker.js').read_text(), (name, 'not available offline')
+    exercises += json.loads(data)['exercises']
+assert {path.stem for path in LEARN.glob('exercises*.json')} == PUBLISHED.keys()
 assert len({e['id'] for e in exercises}) == len(exercises)
 library = {f"{path.stem}_{p['puzzleId']}": p for path in (RES / 'puzzles').glob('*.json') for p in json.loads(path.read_text())['puzzles']}
 for exercise in exercises:
@@ -79,7 +88,7 @@ for exercise in exercises:
     assert exercise['givens'] == puzzle['givens'].replace('.', '0') and exercise['solution'] == puzzle['solution'], exercise['id']
 for technique in {e['technique'] for e in exercises}:
     assert f'.lessons.{technique}.look' in lessons['en'] and f'.ask.{technique}' in languages['en'], technique
-    assert sum(e['technique'] == technique and not e['id'].endswith('/example') for e in exercises) >= 3, technique
+    assert sum(e['technique'] == technique and not e['id'].endswith('/example') for e in exercises) >= 6, technique
 for icon in json.loads((RES / 'manifest.json').read_text())['icons']:
     data = (RES / icon['src'].lstrip('/')).read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'

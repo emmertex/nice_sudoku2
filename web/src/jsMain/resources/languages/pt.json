@@ -719,7 +719,10 @@
                 "lookalike": "Parecido: {{value}}",
                 "place": "Colocar: {{value}}",
                 "remove": "Remover: {{value}}",
-                "digitsIn": "{{digits}} em {{cells}}"
+                "digitsIn": "{{digits}} em {{cells}}",
+                "links": "Ligações fortes: {{value}}",
+                "joint": "Unidas em: {{value}}",
+                "ends": "Pontas livres: {{value}}"
             },
             "cell": {
                 "pattern": "parte do padrão",
@@ -727,8 +730,89 @@
                 "place": "aqui vai {{digit}}",
                 "remove": "pode ser removido: {{digits}}",
                 "chosenPlace": "sua resposta: {{digit}}",
-                "chosenRemove": "marcado para remoção: {{digits}}"
+                "chosenRemove": "marcado para remoção: {{digits}}",
+                "end": "ponta livre de uma ligação forte"
             }
+        },
+        "practice": {
+            "title": "Sessão de prática",
+            "desc": "Algumas perguntas escolhidas para você, entre o que está na hora de rever e o que é novo. Sem relógio, e você pode parar quando quiser.",
+            "beginner": "Primeira vez aqui? Comece com {{techniques}}: algumas perguntas curtas, sem relógio, e você pode parar quando quiser.",
+            "start": {
+                "one": "Começar {{count}} pergunta",
+                "many": "Começar {{count}} perguntas",
+                "other": "Começar {{count}} perguntas"
+            },
+            "options": "Escolher perguntas",
+            "resume": "Continuar a sessão",
+            "resumeAt": "Sessão não terminada: pergunta {{number}} de {{total}}",
+            "discard": "Descartar a sessão",
+            "discarded": "Sessão descartada. As respostas que você já deu continuam no seu progresso.",
+            "unreadable": "Não foi possível ler uma sessão não terminada. Ela foi mantida para a exportação de recuperação.",
+            "size": "Quantas perguntas",
+            "source": "O que praticar",
+            "recommended": "Recomendado para mim",
+            "family": "Uma família de técnicas",
+            "techniques": "Técnicas específicas",
+            "recognition": "Reconhecer a técnica primeiro",
+            "recognitionDesc": "O nome da técnica fica oculto. Diga qual delas se aplica antes de procurar a jogada.",
+            "planned": {
+                "one": "Esta sessão tem {{count}} pergunta.",
+                "many": "Esta sessão tem {{count}} perguntas.",
+                "other": "Esta sessão tem {{count}} perguntas."
+            },
+            "short": "Há menos posições prontas do que você pediu. Outras voltam em outro dia.",
+            "none": "Nada está pronto hoje. Escolha outras técnicas ou volte amanhã.",
+            "hiddenPlan": "As técnicas são nomeadas à medida que você as reconhece.",
+            "question": "Pergunta {{number}} de {{total}}",
+            "whichHouse": "{{house}}: uma destas técnicas pode ser usada aqui. Qual?",
+            "whichDigit": "Uma destas técnicas remove {{digit}} de pelo menos uma célula. Qual?",
+            "choices": "Técnicas",
+            "pickFirst": "Escolha primeiro uma técnica.",
+            "identified": "Sim: {{technique}}. Agora encontre a jogada.",
+            "notThis": "{{technique}}: esta técnica não se aplica aqui. Olhe de novo ou revele a técnica.",
+            "told": "A técnica é: {{technique}}. Agora encontre a jogada. Ela conta como resolvida com ajuda.",
+            "revealTechnique": "Revelar a técnica",
+            "skip": "Pular",
+            "next": "Próxima pergunta",
+            "finish": "Ver resumo",
+            "exit": "Sair da sessão",
+            "ended": "Esta sessão foi encerrada ou redefinida em outra aba. Nada foi registrado.",
+            "answeredElsewhere": "Esta pergunta já foi respondida em outra aba.",
+            "resetElsewhere": "O progresso de aprendizagem foi redefinido em outra aba. Esta resposta não foi registrada.",
+            "reasons": {
+                "helped": "Você precisou de ajuda na última vez",
+                "due": "Na hora de rever",
+                "same_technique": "Posição nova: você precisou de ajuda com esta técnica",
+                "new": "Uma posição que você ainda não tentou",
+                "start": "Um bom ponto de partida",
+                "early": "Ainda não está na hora de rever, mas combina com sua escolha"
+            },
+            "summary": "Sessão concluída",
+            "counts": {
+                "alone": "Por conta própria: {{count}}",
+                "helped": "Com ajuda: {{count}}",
+                "skipped": "Puladas: {{count}}"
+            },
+            "outcomes": {
+                "alone": "por conta própria",
+                "helped": "com ajuda",
+                "skipped": "pulada"
+            },
+            "nextLesson": "Próxima lição sugerida: {{technique}}",
+            "again": "Nova sessão",
+            "mine": "Minha prática",
+            "mineEmpty": "Nada praticado ainda. Seu primeiro exercício aparecerá aqui.",
+            "mineNote": "“Tentados” só diz que você trabalhou em um exercício. “Por conta própria” diz que alguma vez sua primeira resposta estava certa, sem ajuda. Nenhum dos dois é uma nota: o que está na hora de rever mostra onde vale a pena olhar de novo.",
+            "stored": "Para cada exercício, este navegador guarda se você o resolveu por conta própria ou com ajuda, o último dia em que o tentou e quando está na hora de revê-lo. É um registro por exercício e uma sessão não terminada, não uma lista de todas as tentativas.",
+            "details": "Detalhes por técnica",
+            "tried": "Tentados: {{done}} de {{total}}",
+            "due": "Na hora de rever: {{count}}",
+            "last": "Última prática: {{date}}",
+            "help": "Uma sessão de prática faz três, cinco ou dez perguntas seguidas. Escolha o que ela pergunta ou aceite a recomendação: primeiro o que está na hora de rever e o que precisou de ajuda, depois posições novas. Se você sair, pode continuá-la mais tarde. Com “Reconhecer a técnica primeiro”, você diz o nome da técnica antes de procurar a jogada.",
+            "schedule": "Quando os exercícios voltam",
+            "scheduleText": "Um exercício que você resolve por conta própria volta depois de um tempo. Os intervalos são de {{days}} dias e crescem a cada acerto em um dia posterior. Depois de ajuda ou de uma resposta errada, ele volta no dia seguinte e os intervalos recomeçam. Um exercício avança no máximo uma vez por dia. Nada expira: o que está atrasado simplesmente espera. Abrir uma lição, responder depressa ou usar dicas em um jogo não conta.",
+            "resetAlso": "Uma sessão de prática não terminada também acaba."
         },
         "house": {
             "row": "linha {{number}}",
@@ -749,7 +833,13 @@
             "hidden-pair": "{{house}}: dois dígitos formam um par oculto. Quais outros candidatos podem ser removidos das duas células dele?",
             "x-wing": "Há um X-Wing de {{digit}}. De quais células {{digit}} pode ser removido?",
             "xy-wing": "Uma XY-Wing prova que algumas células não podem ser {{digit}}. De quais células {{digit}} pode ser removido?",
-            "xyz-wing": "Uma XYZ-Wing prova que algumas células não podem ser {{digit}}. De quais células {{digit}} pode ser removido?"
+            "xyz-wing": "Uma XYZ-Wing prova que algumas células não podem ser {{digit}}. De quais células {{digit}} pode ser removido?",
+            "hidden-triple": "{{house}}: três dígitos formam um trio oculto. Quais outros candidatos podem ser removidos das três células dele?",
+            "naked-quadruple": "{{house}}: quatro células formam um quarteto nu. O que pode ser removido das outras células desta casa?",
+            "hidden-quadruple": "{{house}}: quatro dígitos formam um quarteto oculto. Quais outros candidatos podem ser removidos das quatro células dele?",
+            "swordfish": "Há um Swordfish de {{digit}}. De quais células {{digit}} pode ser removido?",
+            "skyscraper": "Um arranha-céu prova que pelo menos uma célula não pode ser {{digit}}. De quais células {{digit}} pode ser removido?",
+            "two-string-kite": "Uma pipa de duas cordas prova que uma célula não pode ser {{digit}}. De qual célula {{digit}} pode ser removido?"
         },
         "feedback": {
             "empty": "Primeiro selecione uma célula e escolha um dígito.",
@@ -776,7 +866,9 @@
             "hiddenSubset": "{{house}}: os dígitos {{digits}} só cabem em {{cells}}. Há tantas células quantos dígitos.",
             "fish": "{{houses}}: todos os candidatos de {{digits}} estão em {{cells}}. Todas essas células também estão nestas casas: {{covers}}.",
             "xyWing": "A dobradiça {{hinge}} pode ser {{x}} ou {{y}}. Ela vê as duas pinças: {{pincer1}}, com {{x}} e {{z}}, e {{pincer2}}, com {{y}} e {{z}}.",
-            "xyzWing": "A dobradiça {{hinge}} pode ser {{x}}, {{y}} ou {{z}}. Ela vê as duas pinças: {{pincer1}}, com {{x}} e {{z}}, e {{pincer2}}, com {{y}} e {{z}}."
+            "xyzWing": "A dobradiça {{hinge}} pode ser {{x}}, {{y}} ou {{z}}. Ela vê as duas pinças: {{pincer1}}, com {{x}} e {{z}}, e {{pincer2}}, com {{y}} e {{z}}.",
+            "skyscraper": "{{line1}}: {{digits}} só cabe em {{joined1}} e {{free1}}; {{line2}}: só em {{joined2}} e {{free2}}. São duas ligações fortes. As pontas {{joined1}} e {{joined2}} ficam na mesma casa ({{cover}}), e {{free1}} e {{free2}} são as pontas livres.",
+            "kite": "{{line1}}: {{digits}} só cabe em {{joined1}} e {{free1}}; {{line2}}: só em {{joined2}} e {{free2}}. São duas ligações fortes. As pontas internas {{joined1}} e {{joined2}} são duas células diferentes do mesmo bloco ({{cover}}), e {{free1}} e {{free2}} são as pontas externas."
         },
         "progressive": {
             "setting": "Dicas passo a passo",

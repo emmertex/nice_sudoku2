@@ -719,7 +719,10 @@
                 "lookalike": "Ressemblant : {{value}}",
                 "place": "À placer : {{value}}",
                 "remove": "À retirer : {{value}}",
-                "digitsIn": "{{digits}} dans {{cells}}"
+                "digitsIn": "{{digits}} dans {{cells}}",
+                "links": "Liens forts : {{value}}",
+                "joint": "Reliés dans : {{value}}",
+                "ends": "Extrémités libres : {{value}}"
             },
             "cell": {
                 "pattern": "fait partie du motif",
@@ -727,8 +730,89 @@
                 "place": "{{digit}} va ici",
                 "remove": "à retirer : {{digits}}",
                 "chosenPlace": "votre réponse : {{digit}}",
-                "chosenRemove": "marqué pour être retiré : {{digits}}"
+                "chosenRemove": "marqué pour être retiré : {{digits}}",
+                "end": "extrémité libre d’un lien fort"
             }
+        },
+        "practice": {
+            "title": "Séance d’entraînement",
+            "desc": "Quelques questions choisies pour vous, parmi ce qui est à revoir et ce qui est nouveau. Sans chronomètre, et vous pouvez arrêter à tout moment.",
+            "beginner": "Vous débutez ? Commencez par {{techniques}} : quelques questions courtes, sans chronomètre, et vous pouvez arrêter à tout moment.",
+            "start": {
+                "one": "Commencer {{count}} question",
+                "many": "Commencer {{count}} questions",
+                "other": "Commencer {{count}} questions"
+            },
+            "options": "Choisir les questions",
+            "resume": "Reprendre la séance",
+            "resumeAt": "Séance interrompue : question {{number}} sur {{total}}",
+            "discard": "Abandonner la séance",
+            "discarded": "Séance abandonnée. Les réponses déjà données restent dans votre progression.",
+            "unreadable": "Une séance interrompue n’a pas pu être lue. Elle est conservée pour l’export de récupération.",
+            "size": "Nombre de questions",
+            "source": "Que travailler",
+            "recommended": "Recommandé pour moi",
+            "family": "Une famille de techniques",
+            "techniques": "Des techniques précises",
+            "recognition": "Reconnaître d’abord la technique",
+            "recognitionDesc": "Le nom de la technique reste caché. Dites laquelle s’applique avant de chercher le coup.",
+            "planned": {
+                "one": "Cette séance compte {{count}} question.",
+                "many": "Cette séance compte {{count}} questions.",
+                "other": "Cette séance compte {{count}} questions."
+            },
+            "short": "Il y a moins de positions prêtes que demandé. D’autres reviendront un autre jour.",
+            "none": "Rien n’est prêt aujourd’hui. Choisissez d’autres techniques ou revenez demain.",
+            "hiddenPlan": "Les techniques seront nommées à mesure que vous les reconnaîtrez.",
+            "question": "Question {{number}} sur {{total}}",
+            "whichHouse": "Une de ces techniques peut s’appliquer dans la {{house}}. Laquelle ?",
+            "whichDigit": "Une de ces techniques retire le {{digit}} d’au moins une cellule. Laquelle ?",
+            "choices": "Techniques",
+            "pickFirst": "Choisissez d’abord une technique.",
+            "identified": "Oui : {{technique}}. Trouvez maintenant le coup.",
+            "notThis": "{{technique}} ne s’applique pas ici. Regardez encore, ou révélez la technique.",
+            "told": "La technique est : {{technique}}. Trouvez maintenant le coup. Il comptera comme résolu avec de l’aide.",
+            "revealTechnique": "Révéler la technique",
+            "skip": "Passer",
+            "next": "Question suivante",
+            "finish": "Voir le bilan",
+            "exit": "Quitter la séance",
+            "ended": "Cette séance a été terminée ou réinitialisée dans un autre onglet. Rien n’a été enregistré.",
+            "answeredElsewhere": "Cette question a déjà reçu une réponse dans un autre onglet.",
+            "resetElsewhere": "La progression de l’apprentissage a été réinitialisée dans un autre onglet. Cette réponse n’a pas été enregistrée.",
+            "reasons": {
+                "helped": "Il vous a fallu de l’aide la dernière fois",
+                "due": "À revoir",
+                "same_technique": "Nouvelle position : il vous a fallu de l’aide pour cette technique",
+                "new": "Une position que vous n’avez pas encore essayée",
+                "start": "Un bon point de départ",
+                "early": "Pas encore à revoir, mais correspond à votre choix"
+            },
+            "summary": "Séance terminée",
+            "counts": {
+                "alone": "Par vous-même : {{count}}",
+                "helped": "Avec de l’aide : {{count}}",
+                "skipped": "Passées : {{count}}"
+            },
+            "outcomes": {
+                "alone": "par vous-même",
+                "helped": "avec de l’aide",
+                "skipped": "passée"
+            },
+            "nextLesson": "Prochaine leçon suggérée : {{technique}}",
+            "again": "Nouvelle séance",
+            "mine": "Mon entraînement",
+            "mineEmpty": "Rien de travaillé pour l’instant. Votre premier exercice apparaîtra ici.",
+            "mineNote": "« Essayés » dit seulement que vous avez travaillé sur un exercice. « Par vous-même » dit que votre première réponse a été juste une fois, sans aide. Ni l’un ni l’autre n’est une note de niveau : ce qui est à revoir montre où un nouveau regard est utile.",
+            "stored": "Pour chaque exercice, ce navigateur retient si vous l’avez résolu par vous-même ou avec de l’aide, le jour de votre dernier essai et la date à laquelle il est à revoir. Cela fait un enregistrement par exercice et une séance interrompue, pas une liste de tous vos essais.",
+            "details": "Détails par technique",
+            "tried": "Essayés : {{done}} sur {{total}}",
+            "due": "À revoir : {{count}}",
+            "last": "Dernier entraînement : {{date}}",
+            "help": "Une séance d’entraînement pose trois, cinq ou dix questions à la suite. Choisissez son contenu ou suivez la recommandation : d’abord ce qui est à revoir et ce qui a demandé de l’aide, puis de nouvelles positions. Si vous la quittez, vous pourrez la reprendre plus tard. Avec « Reconnaître d’abord la technique », vous nommez la technique avant de chercher le coup.",
+            "schedule": "Quand les exercices reviennent",
+            "scheduleText": "Un exercice résolu par vous-même revient après un certain temps. Les intervalles sont de {{days}} jours et s’allongent à chaque réussite un autre jour. Après de l’aide ou une réponse fausse, il revient le lendemain et les intervalles repartent du début. Un exercice avance au plus une fois par jour. Rien n’expire : ce qui est en retard attend simplement. Ouvrir une leçon, répondre vite ou utiliser les indices d’une partie ne compte pas.",
+            "resetAlso": "Une séance d’entraînement interrompue prend fin elle aussi."
         },
         "house": {
             "row": "ligne {{number}}",
@@ -749,7 +833,13 @@
             "hidden-pair": "Deux chiffres de la {{house}} forment une paire cachée. Quels autres candidats peut-on retirer de ses deux cellules ?",
             "x-wing": "Il y a un X-Wing pour le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
             "xy-wing": "Un XY-Wing prouve que certaines cellules ne peuvent pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
-            "xyz-wing": "Un XYZ-Wing prouve que certaines cellules ne peuvent pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?"
+            "xyz-wing": "Un XYZ-Wing prouve que certaines cellules ne peuvent pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
+            "hidden-triple": "Trois chiffres de la {{house}} forment un triplet caché. Quels autres candidats peut-on retirer de ses trois cellules ?",
+            "naked-quadruple": "Quatre cellules de la {{house}} forment un quadruplet nu. Que peut-on retirer des autres cellules de la {{house}} ?",
+            "hidden-quadruple": "Quatre chiffres de la {{house}} forment un quadruplet caché. Quels autres candidats peut-on retirer de ses quatre cellules ?",
+            "swordfish": "Il y a un Swordfish pour le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
+            "skyscraper": "Un gratte-ciel prouve qu’au moins une cellule ne peut pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
+            "two-string-kite": "Un cerf-volant prouve qu’une cellule ne peut pas contenir le {{digit}}. De quelle cellule peut-on retirer le {{digit}} ?"
         },
         "feedback": {
             "empty": "Sélectionnez d’abord une cellule et choisissez un chiffre.",
@@ -776,7 +866,9 @@
             "hiddenSubset": "{{house}} : les chiffres {{digits}} n’ont leur place que dans {{cells}}. Il y a autant de cellules que de chiffres.",
             "fish": "{{houses}} : tous les candidats {{digits}} sont dans {{cells}}. Ces cellules se trouvent toutes aussi dans ces maisons : {{covers}}.",
             "xyWing": "La charnière {{hinge}} peut contenir {{x}} ou {{y}}. Elle voit les deux pinces : {{pincer1}} avec {{x}} et {{z}}, et {{pincer2}} avec {{y}} et {{z}}.",
-            "xyzWing": "La charnière {{hinge}} peut contenir {{x}}, {{y}} ou {{z}}. Elle voit les deux pinces : {{pincer1}} avec {{x}} et {{z}}, et {{pincer2}} avec {{y}} et {{z}}."
+            "xyzWing": "La charnière {{hinge}} peut contenir {{x}}, {{y}} ou {{z}}. Elle voit les deux pinces : {{pincer1}} avec {{x}} et {{z}}, et {{pincer2}} avec {{y}} et {{z}}.",
+            "skyscraper": "{{line1}} : le {{digits}} n’a sa place que dans {{joined1}} et {{free1}} ; {{line2}} : seulement dans {{joined2}} et {{free2}}. Ce sont deux liens forts. Les extrémités {{joined1}} et {{joined2}} sont toutes deux dans la {{cover}}, et {{free1}} et {{free2}} sont les extrémités libres.",
+            "kite": "{{line1}} : le {{digits}} n’a sa place que dans {{joined1}} et {{free1}} ; {{line2}} : seulement dans {{joined2}} et {{free2}}. Ce sont deux liens forts. Les extrémités intérieures {{joined1}} et {{joined2}} sont deux cellules différentes de la {{cover}}, et {{free1}} et {{free2}} sont les extrémités extérieures."
         },
         "progressive": {
             "setting": "Indices pas à pas",

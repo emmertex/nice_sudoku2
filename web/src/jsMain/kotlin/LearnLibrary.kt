@@ -21,6 +21,9 @@ internal object LearnLibrary {
     var failed = false
         private set
 
+    /** The published files, oldest first. Each release that adds positions adds a file, and none ever changes. */
+    private val files = listOf("exercises", "exercises-2")
+
     private val json = Json { ignoreUnknownKeys = true }
     private val language get() = LanguageConfig.currentLanguage
 
@@ -31,9 +34,11 @@ internal object LearnLibrary {
         if (ready || request != null) return
         failed = false
         val wanted = language
-        fun fetched(path: String) = window.fetch(path).then { if (it.ok) it.text() else Promise.reject(Exception("HTTP ${it.status}")) }
+        // A promise returned from "then" is awaited by the browser, which Kotlin's type does not say
+        fun fetched(path: String) = window.fetch(path)
+            .then { if (it.ok) it.text() else Promise.reject(Exception("HTTP ${it.status}")) }.unsafeCast<Promise<String>>()
         val board = if (exercises.isNotEmpty()) Promise.resolve(Unit)
-            else fetched("/learn/exercises.json").then { exercises = json.decodeFromString<ExerciseFile>(it).exercises }
+            else Promise.all(files.map { fetched("/learn/$it.json") }.toTypedArray()).then { all -> exercises = all.flatMap { json.decodeFromString<ExerciseFile>(it).exercises } }
         val text = if (wanted in texts) Promise.resolve(Unit)
             else fetched("/learn/$wanted.json").then { texts[wanted] = json.parseToJsonElement(it) as JsonObject }
         request = Promise.all(arrayOf(board, text)).then { }.catch {
@@ -55,5 +60,6 @@ internal object LearnLibrary {
     }
 
     fun example(technique: String): Exercise? = exercises.find { it.technique == technique && it.isExample }
+    fun byId(id: String): Exercise? = exercises.find { it.id == id }
     fun practice(technique: String): List<Exercise> = exercises.filter { it.technique == technique && !it.isExample }
 }

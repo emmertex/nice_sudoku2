@@ -78,6 +78,10 @@ Practice has its own board, so none of these keys touch your game:
 - **Ctrl + Z** / **Cmd + Z**: Undo the last change to the answer
 - **Escape**: Back to the technique guide, then to the game
 
+In a practice session the same keys work, and:
+- **Tab** and **Enter** or **Space**: Choose a technique when you are asked which one applies, then Submit
+- **Escape**: Leave the session. It stays where it was, and Learn offers to resume it
+
 Letters typed into the technique search are text, not shortcuts.
 
 ### Calendar of daily puzzles

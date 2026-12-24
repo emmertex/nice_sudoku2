@@ -67,23 +67,14 @@ class CacheService {
             val createdAt = System.currentTimeMillis()
 
             transaction(CacheDatabase.getDatabase()) {
-                // Use INSERT OR REPLACE semantics by updating if the key exists.
-                val existing = CacheTable.selectAll().where { CacheTable.requestHash eq requestHash }.firstOrNull()
-                if (existing != null) {
-                    CacheTable.update({ CacheTable.requestHash eq requestHash }) {
-                        it[CacheTable.responseJson] = responseJson
-                        it[CacheTable.createdAt] = createdAt
-                    }
-                } else {
-                    CacheTable.insert {
-                        it[CacheTable.endpoint] = endpoint
-                        it[CacheTable.requestHash] = requestHash
-                        // Do not store the full request body — hash is sufficient for lookup and
-                        // avoids bloating SQLite with large (but still capped) JSON payloads.
-                        it[CacheTable.requestJson] = ""
-                        it[CacheTable.responseJson] = responseJson
-                        it[CacheTable.createdAt] = createdAt
-                    }
+                // The unique request hash makes this a single SQLite write. Reading
+                // first can leave a stale WAL snapshot when another writer commits.
+                CacheTable.replace {
+                    it[CacheTable.endpoint] = endpoint
+                    it[CacheTable.requestHash] = requestHash
+                    it[CacheTable.requestJson] = ""
+                    it[CacheTable.responseJson] = responseJson
+                    it[CacheTable.createdAt] = createdAt
                 }
             }
             logger.debug("Stored cache entry for {}", endpoint)

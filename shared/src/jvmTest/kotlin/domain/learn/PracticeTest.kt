@@ -1,12 +1,10 @@
 package domain.learn
 
-import kotlinx.serialization.json.Json
-import java.io.File
 import kotlin.test.*
 
 /** Every shipped exercise, answered in every way that matters. */
 class PracticeTest {
-    private val exercises = Json.decodeFromString<ExerciseFile>(File("../web/src/jsMain/resources/learn/exercises.json").readText()).exercises
+    private val exercises = publishedExercises()
     private fun one(id: String) = exercises.single { it.id == id }
 
     @Test fun everyExerciseCanBeSolvedInAnyOrder() {
@@ -53,7 +51,7 @@ class PracticeTest {
                         assertNotEquals(exercise.technique, verdict.technique)
                     }
                     is Verdict.PatternCell -> assertTrue(cell in exercise.roles.cells, "${exercise.id}: $verdict")
-                    is Verdict.NotSeen -> assertTrue(exercise.pattern().cells.let { if (exercise.technique == "xy-wing") it.drop(1) else it }.any { !sees(it, cell) }, "${exercise.id}: $verdict")
+                    is Verdict.NotSeen -> assertTrue(exercise.pattern().cells.let { if (exercise.technique == "xy-wing") it.drop(1) else if (exercise.pattern().links.isNotEmpty()) exercise.pattern().links.map { link -> link.free } else it }.any { !sees(it, cell) }, "${exercise.id}: $verdict")
                     is Verdict.Unproven -> assertEquals(mark, verdict.mark)
                     else -> fail("${exercise.id}: $mark was accepted")
                 }
@@ -129,13 +127,39 @@ class PracticeTest {
         val pool = exercises.filter { it.technique == "x-wing" && !it.isExample }
         val tried = mutableMapOf<String, ExerciseHistory>()
         var current: Exercise? = null
-        val seen = List(4) { step -> nextExercise(pool, current, { tried[it.id] ?: ExerciseHistory() })!!.also { current = it; tried[it.id] = ExerciseHistory(true, step) }.id }
-        assertEquals(4, seen.toSet().size)
+        val seen = List(6) { step -> nextExercise(pool, current, { tried[it.id] ?: ExerciseHistory() })!!.also { current = it; tried[it.id] = ExerciseHistory(true, step) }.id }
+        assertEquals(6, seen.toSet().size)
         // All solved: the one that was solved longest ago
         assertEquals(seen.first(), nextExercise(pool, current, { tried[it.id]!! })!!.id)
         assertEquals(pool[0], nextExercise(pool.take(1), pool[0], { ExerciseHistory() }), "the only one may repeat")
         assertNull(nextExercise(emptyList(), null, { ExerciseHistory() }))
         val mixed = pool + exercises.filter { it.technique == "pointing" && !it.isExample }
         assertEquals("pointing", nextExercise(mixed, pool[0], { ExerciseHistory() }, mixed = true)!!.technique)
+    }
+
+    @Test fun recognisingTheTechniqueIsPartOfTheAnswer() {
+        val exercise = one("skyscraper/1")
+        val choices = recognitionChoices(exercise)
+        val wrong = choices.first { it != exercise.technique }
+        fun session(fresh: Boolean = true) = PracticeSession(exercise, fresh, choices)
+        fun PracticeSession.solve() = apply { exercise.answers.first().forEach { assertTrue(toggle(it)) }; submit() }
+        fun PracticeSession.pick(technique: String) = also { choose(technique); identify() }
+
+        val before = session()
+        assertFalse(before.toggle(exercise.answers.first().first()), "no move before the technique is known")
+        assertEquals(Verdict.Empty, before.submit())
+        assertNull(before.identify(), "submitting nothing is not an attempt")
+        before.choose("nonsense"); assertNull(before.choice)
+        assertEquals(AttemptResult.ALONE, before.pick(exercise.technique).solve().result)
+
+        val second = session().pick(wrong)
+        assertFalse(second.identified)
+        second.choose(wrong); assertNull(second.choice, "a choice ruled out cannot be made again")
+        assertEquals(AttemptResult.HELPED, second.pick(exercise.technique).solve().result)
+        assertEquals(AttemptResult.HELPED, session().apply { tell() }.solve().result)
+        assertEquals(AttemptResult.HELPED, session().apply { reveal() }.solve().result)
+        assertEquals(AttemptResult.REPEATED, session(fresh = false).pick(exercise.technique).solve().result)
+        // Looking at the explanation afterwards changes nothing
+        assertEquals(AttemptResult.REPEATED, session(fresh = false).pick(exercise.technique).solve().apply { explain(); reveal() }.result)
     }
 }

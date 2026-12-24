@@ -15,7 +15,11 @@ import kotlin.test.*
 
 /** The practice positions of the Learn screen, compared with what the solver finds on the very same pencil marks. */
 class ExerciseSolverTest {
-    private val exercises = Json.decodeFromString<ExerciseFile>(File("../web/src/jsMain/resources/learn/exercises.json").readText()).exercises
+    private val exercises = listOf("exercises", "exercises-2").flatMap { name ->
+        Json.decodeFromString<ExerciseFile>(File("../web/src/jsMain/resources/learn/$name.json").readText()).exercises
+    }
+    /** What only the full search looks for: wings, fish of three lines and patterns of two strong links. */
+    private val searched = setOf(Family.WINGS, Family.FISH, Family.SINGLE_DIGIT)
 
     private fun Exercise.grid(): BasicGrid = dtoToBasicGrid(GridDto((0..80).map { cell ->
         val value = values[cell].digitToInt()
@@ -31,7 +35,7 @@ class ExerciseSolverTest {
         val depth = chains.maxBreadth
         chains.setMaxbreadth(4)
         val matches = try {
-            if (exercise.technique.endsWith("wing")) FindAll.invoke(SBRCGrid(grid)) else FindBasics.invoke(SBRCGrid(grid), false)
+            if (TechniqueCatalog.byId(exercise.technique)!!.family in searched) FindAll.invoke(SBRCGrid(grid)) else FindBasics.invoke(SBRCGrid(grid), false)
         } finally { chains.setMaxbreadth(depth) }
         return matches.entries.flatMap { (technique, found) ->
             val id = TechniqueCatalog.ofSolver(technique.getName())?.id
@@ -45,13 +49,14 @@ class ExerciseSolverTest {
     }
 
     @Test fun `the solver finds the technique with the same result in every position`() {
-        assertEquals(50, exercises.size)
+        assertEquals(112, exercises.size)
         val problems = exercises.mapNotNull { exercise ->
             val found = solverEffects(exercise)
-            val answer = exercise.answers.first()
             val same = found[exercise.technique].orEmpty()
-            if (same.any { it == answer }) null
-            else "${exercise.id}: expected $answer, solver has $same; others with this result: ${found.filterValues { answer in it }.keys}"
+            // Every accepted answer, not just the first
+            exercise.answers.filter { it !in same }.takeIf { it.isNotEmpty() }?.let { missing ->
+                "${exercise.id}: expected $missing, solver has $same; others with this result: ${found.filterValues { all -> missing.any { it in all } }.keys}"
+            }
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }

@@ -52,11 +52,17 @@ kotlin {
     }
 }
 
-// Writes the practice positions of the Learn screen: ./gradlew :shared:generateExercises
-// Published positions keep their IDs and boards; see DEVELOPMENT.md before replacing the file.
+// Adds practice positions for the Learn screen: ./gradlew :shared:generateExercises
+// Published positions are never touched. -PdryRun writes to build/, -PoutputFile to a file of your choice, and
+// -PbuildOn=1 builds on the first published file only, to repeat how the second one was made. See DEVELOPMENT.md.
 tasks.register<JavaExec>("generateExercises") {
     val test = kotlin.jvm().compilations.getByName("test")
     classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
     mainClass.set("domain.learn.GenerateExercisesKt")
-    args = listOfNotNull(rootDir.resolve("web/src/jsMain/resources").path, project.findProperty("outputFile") as String?)
+    val resources = rootDir.resolve("web/src/jsMain/resources")
+    val base = project.findProperty("buildOn") as String?
+    val output = project.findProperty("outputFile") as String?
+        ?: if (project.hasProperty("dryRun")) temporaryDir.resolve("exercises-dry-run-${System.currentTimeMillis()}.json").path else null
+    val standard = generateSequence(2) { it + 1 }.first { base != null && it == base.toInt() + 1 || !resources.resolve("learn/exercises-$it.json").exists() }
+    args = listOfNotNull(resources.path, output ?: resources.resolve("learn/exercises-$standard.json").path, base)
 }

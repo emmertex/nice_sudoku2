@@ -38,6 +38,6 @@ function request(path, options = {}) {
   assert(entries.has('/languages/de.json'));
   assert(entries.has('/puzzles/easy.json'));
   // Lessons are there offline before Learn was ever opened
-  assert(entries.has('/learn/exercises.json') && entries.has('/learn/de.json'));
+  assert(['exercises', 'exercises-2', 'de'].every(name => entries.has(`/learn/${name}.json`)));
   console.log('Service worker: network-first, offline navigation, cache ownership, and API bypass passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

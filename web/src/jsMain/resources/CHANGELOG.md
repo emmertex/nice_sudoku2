@@ -1,3 +1,16 @@
+# v1.8.0 - 2026-12-25
+
+### Improvements
+- Six new interactive lessons: Hidden Triple, Naked Quadruple, Hidden Quadruple, Swordfish, Skyscraper and Two-String Kite. The lessons on triples and fish also say how to tell similar techniques apart
+- 56 new practice positions. Every one of the 16 courses now has six
+- Practice sessions of three, five or ten questions. Take the recommendation, or choose a family or single techniques. Each question says why it was chosen
+- Recognise the technique first: a session can hide the name of the technique and ask you which one applies before you look for the move
+- Exercises come back for review after 1, 3, 7 and 14 days, or the next day if you needed help. Nothing expires, and there is no countdown
+- My practice shows for each technique what you have tried, solved on your own and could review, and when you last practised
+- Leave a session at any time and resume it later, also offline. Your games and statistics are never touched
+- Older tabs now check for a newer practice session before starting or discarding one. Loading release notes no longer interrupts the first style choice
+
+
 # v1.7.0 - 2026-12-24
 
 ### Improvements

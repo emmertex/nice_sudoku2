@@ -14,6 +14,8 @@
         }
     },
     "compare": "Los candidatos apuntadores parten de un bloque y eliminan candidatos del resto de una fila o columna. Los candidatos reclamadores parten de una fila o columna y eliminan candidatos del resto de un bloque.",
+    "compareTriples": "Un trío desnudo son tres celdas que reúnen solo tres dígitos: esos dígitos salen de las demás celdas de la casa. Un trío oculto son tres dígitos que reúnen solo tres lugares: los demás dígitos salen de esas celdas. En uno cuentas los dígitos de las celdas; en el otro, los lugares de los dígitos.",
+    "compareFish": "Un X-Wing tiene dos líneas cuyos lugares están en las mismas dos líneas transversales. Un Swordfish tiene tres líneas y tres líneas transversales. No hace falta que dos de sus líneas coincidan entre sí. Basta con que las tres juntas no salgan de tres líneas transversales.",
     "lessons": {
         "naked-single": {
             "look": "Busca una celda en la que se hayan descartado todos los dígitos menos uno. Un buen punto de partida son las celdas cuya fila, columna y bloque ya están bastante llenos.",
@@ -50,10 +52,40 @@
             "why": "Los dígitos {{digits}} deben aparecer ambos en la casa ({{house}}), y sus únicos lugares son {{cells}}. Con eso se llenan las dos celdas, así que se pueden eliminar todos sus demás candidatos.",
             "trap": "{{missHouse}}: los dígitos {{missDigits}} comparten dos celdas, pero uno de ellos también cabe en {{extra}}. Podría ir ahí, así que esto no es un par."
         },
+        "hidden-triple": {
+            "look": "Busca tres dígitos que quepan solo en las mismas tres celdas de una casa. No hace falta que cada dígito quepa en las tres. Otros candidatos suelen ocultar el trío, así que cuenta los lugares de los dígitos, no los candidatos de las celdas.",
+            "why": "Los dígitos {{digits}} deben aparecer todos en la casa ({{house}}), y sus únicos lugares son {{cells}}. Con eso se llenan las tres celdas, así que se pueden eliminar todos sus demás candidatos.",
+            "trap": "{{missHouse}}: los dígitos {{missDigits}} comparten tres celdas, pero uno de ellos también cabe en {{extra}}. Podría ir ahí, así que esto no es un trío."
+        },
+        "naked-quadruple": {
+            "look": "Busca cuatro celdas de la misma casa que reúnan entre todas solo cuatro dígitos distintos. Ninguna celda necesita tener los cuatro: celdas con 1 y 2, con 2 y 3, con 3 y 4 y con 1 y 4 también forman un cuarteto.",
+            "why": "Cuatro celdas, cuatro dígitos: {{cells}} se reparten {{digits}}, en algún orden. Lo que cuenta es cuántos dígitos tienen las cuatro celdas juntas, no cuántos tiene cada una. Ninguna otra celda de la casa ({{house}}) puede tener uno de estos dígitos.",
+            "trap": "{{missCells}} se parecen, pero juntas tienen cinco dígitos: {{missDigits}}. Cuatro celdas no pueden agotar cinco dígitos, así que no se puede eliminar nada."
+        },
+        "hidden-quadruple": {
+            "look": "Busca cuatro dígitos que quepan solo en las mismas cuatro celdas de una casa. Empieza por los dígitos a los que les quedan pocos lugares en ella. Qué otros candidatos tienen las celdas no importa al principio.",
+            "why": "Los dígitos {{digits}} deben aparecer todos en la casa ({{house}}), y sus únicos lugares son {{cells}}. Cuatro dígitos llenan cuatro celdas, así que se pueden eliminar todos sus demás candidatos.",
+            "trap": "{{missHouse}}: los dígitos {{missDigits}} comparten cuatro celdas, pero uno de ellos también cabe en {{extra}}. Podría ir ahí, así que esto no es un cuarteto."
+        },
         "x-wing": {
             "look": "Sigue un solo dígito. Busca dos filas en las que quepa en exactamente dos celdas, situadas en las mismas dos columnas. Funciona igual con dos columnas y dos filas.",
             "why": "Cada una de las dos líneas ({{houses}}) necesita un {{digits}}. Los dos no pueden compartir una línea transversal, así que hay uno en cada una de estas: {{covers}}. Ambas quedan entonces ocupadas, y en el resto de sus celdas no puede ir {{digits}}.",
             "trap": "Para {{missDigits}}, dos líneas casi coinciden, pero una de ellas ({{missHouse}}) tiene un tercer lugar en {{extra}}. El dígito podría ir ahí, así que esto no es un X-Wing."
+        },
+        "swordfish": {
+            "look": "Sigue un solo dígito. Busca tres filas en las que quepa solo en dos o tres celdas, todas en las mismas tres columnas. Funciona igual con tres columnas y tres filas.",
+            "why": "Cada una de las tres líneas ({{houses}}) necesita un {{digits}}. Dos de ellos no pueden compartir una línea transversal, así que hay uno en cada una de estas: {{covers}}. Las tres quedan entonces ocupadas, y en el resto de sus celdas no puede ir {{digits}}. No importa que algunos de los nueve cruces no sean lugares posibles.",
+            "trap": "Para {{missDigits}}, tres líneas casi coinciden, pero una de ellas ({{missHouse}}) tiene otro lugar en {{extra}}, fuera de las tres líneas transversales. El dígito podría ir ahí, así que esto no es un Swordfish."
+        },
+        "skyscraper": {
+            "look": "Sigue un solo dígito. Busca dos filas en las que quepa en exactamente dos celdas. Cada una es entonces un enlace fuerte: el dígito está en uno de sus dos extremos. Un extremo de cada una debe estar en la misma columna. Funciona igual con dos columnas y una fila.",
+            "why": "{{joined1}} y {{joined2}} comparten casa ({{cover}}), así que no pueden ser {{digits}} las dos. Por tanto, al menos uno de los dos enlaces tiene su {{digits}} en el extremo libre, en {{free1}} o {{free2}}. Una celda que ve ambos extremos libres no puede ser {{digits}}.",
+            "trap": "{{missCells}} también tiene el candidato {{missDigits}}, pero solo ve uno de los extremos libres. Puede que el {{missDigits}} esté en el otro, así que el candidato se queda."
+        },
+        "two-string-kite": {
+            "look": "Sigue un solo dígito. Busca una fila y una columna en las que quepa en exactamente dos celdas. Un extremo de cada una debe estar en el mismo bloque, en dos celdas distintas. Los otros dos extremos quedan fuera de ese bloque.",
+            "why": "{{joined1}} y {{joined2}} comparten bloque ({{cover}}), así que no pueden ser {{digits}} las dos. Por tanto, al menos uno de los dos enlaces tiene su {{digits}} en el extremo exterior, en {{free1}} o {{free2}}. La celda que ve ambos extremos exteriores no puede ser {{digits}}.",
+            "trap": "{{missCells}} también tiene el candidato {{missDigits}}, pero solo ve uno de los extremos exteriores. Puede que el {{missDigits}} esté en el otro, así que el candidato se queda."
         },
         "xy-wing": {
             "look": "Busca una celda con dos candidatos, la bisagra. Debe ver otras dos celdas con dos candidatos, las pinzas. Cada pinza comparte con la bisagra un dígito distinto, y ambas pinzas tienen el mismo tercer dígito.",

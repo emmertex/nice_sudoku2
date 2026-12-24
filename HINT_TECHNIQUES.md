@@ -263,5 +263,8 @@ variants" above — have no priority entry). Grouped by tier:
 - **Diabolical (35–41):** AIC, Almost Locked Sets, ALS‑XY, ALS‑XZ, Sue‑de‑Coq, Forcing Chains, Nishio, Ring, L‑Wing
 
 > **Note on lessons:** since 1.7.0 the Learn screen has a guide entry for every technique the solver can
-> name (`TechniqueCatalog.kt`), and lessons with exercises for ten of them. What a player has learned never
+> name (`TechniqueCatalog.kt`), and since 1.8.0 lessons with exercises for sixteen of them. The six
+> new ones are Hidden Triple, Naked Quadruple, Hidden Quadruple, Swordfish, Skyscraper and Two-String Kite.
+> A step-by-step hint shows the links and ends of a Skyscraper or Two-String Kite only if `PatternFinder`
+> confirms them on the current marks; otherwise it skips that step. What a player has learned never
 > changes which hints are offered.

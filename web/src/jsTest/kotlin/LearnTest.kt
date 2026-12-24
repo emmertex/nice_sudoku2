@@ -60,13 +60,13 @@ class LearnTest {
     // ----- Texts -----
 
     @Test fun everyExerciseAndHintStepIsCompleteInEveryLanguage() = lessons(LANGUAGES).then {
-        val gap = Regex("""\{\{|\}\}|\bnull\b|\bundefined\b|\[(ui|lessons|basics|compare)[.\]]""")
+        val gap = Regex("""\{\{|\}\}|\bnull\b|\bundefined\b|\[(ui|lessons|basics|compare\w*)[.\]]""")
         var checked = 0
         for (language in LANGUAGES) {
             LanguageConfig.setLanguage(language)
             for (exercise in LearnLibrary.exercises) {
                 val texts = buildList {
-                    add(askText(exercise)); add(explanationText(exercise))
+                    add(askText(exercise)); add(explanationText(exercise)); add(recogniseText(exercise)); add(identifiedText(PracticeSession(exercise, true)))
                     if (exercise.isExample) for (step in LessonStep.entries) { add(lessonStepText(exercise, step)); addAll(lessonMarks(exercise, step).legend) }
                     addAll(patternMarks(exercise.pattern(), exercise.position(), cover = true, effects = true).legend)
                     add(patternText(exercise.pattern(), exercise.position(), guarded = true))
@@ -102,9 +102,14 @@ class LearnTest {
 
     // ----- Practice -----
 
-    @Test fun everyExerciseCanBeSolvedOnScreen() = lessons().then {
+    @Test fun solveFirstHalfOnScreen() = solveOnScreen(0)
+    @Test fun solveSecondHalfOnScreen() = solveOnScreen(48)
+
+    private fun solveOnScreen(offset: Int) = lessons().then {
         app.openLearn()
-        for (exercise in LearnLibrary.exercises.filter { !it.isExample }) {
+        val exercises = LearnLibrary.exercises.filter { !it.isExample }
+        assertEquals(96, exercises.size)
+        for (exercise in exercises.subList(offset, offset + 48)) {
             app.startExercise(exercise, mixed = false)
             assertNull(query(".learn-board .mark-pattern, .learn-board .mark-place, .learn-board .mark-remove"), "${exercise.id} starts without help")
             choose(exercise.answers.first().shuffled())
@@ -113,7 +118,7 @@ class LearnTest {
             assertNotNull(query(".learn-feedback.right"), exercise.id)
             assertTrue(LearnProgress.load().of(exercise).alone)
         }
-        assertEquals(40, LearnProgress.load().byId.size)
+        assertEquals(48, LearnProgress.load().byId.size)
         assertTrue(PlayHistory.load().list.isEmpty())
     }
 
@@ -260,6 +265,19 @@ class LearnTest {
         app.toggleHints()
         return wait(30)
     }
+    @Test fun releaseNotesDoNotReplaceTheFirstRunButtons() = preloadLanguages(listOf("en")).then {
+        app.firstRun = true
+        app.offerPresets()
+        val button = assertNotNull(query(".preset-btn"))
+        window.asDynamic().fetch = { _: dynamic -> Promise.resolve<dynamic>(answer("# $APP_VERSION - 2026-12-25")) }
+        app.loadChangelog()
+        wait(30).then {
+            assertFalse(app.changelogLoading)
+            assertEquals(APP_VERSION, GameStateManager.getLastSeenVersion())
+            assertSame(button, query(".preset-btn"))
+        }
+    }.then { it }
+
     private val hidden = """{"id":"a","techniqueName":"Hidden Single","description":"","highlightCells":[24],"solvedCells":[{"cell":24,"digit":5}],"eliminations":[]}"""
 
     @Test fun aHintIsRevealedInStepsAndAppliedOnceOnRequest() = preloadLanguages(listOf("en")).then {

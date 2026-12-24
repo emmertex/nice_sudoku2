@@ -915,37 +915,66 @@ scenarios['update: storage written by version 1.6.0 is left as it was'] = async 
   assert.equal(await page.eval('localStorage.getItem("nice_sudoku_progressive_hints")'), null, 'hints open as before'); await page.close();
 };
 
+scenarios['update: storage written by version 1.7.0 is left as it was, and its exercises are due for review'] = async () => {
+  const before = JSON.parse(readFileSync(join(root, 'scripts/fixtures/storage-1.7.0.json'), 'utf8'));
+  const page = await at('2026-12-26T12:00', [save('easy_1')], 'easy_1'); await page.goto('/manifest.json');
+  await page.eval(`(() => { const shift = localStorage.getItem('test_clock_shift'); localStorage.clear(); localStorage.setItem('test_clock_shift', shift); for (const [k, v] of Object.entries(${JSON.stringify(before)})) localStorage.setItem(k, v); })()`);
+  await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page); await checkUnchanged(page, before);
+  await openGuide(page); const mine = await page.text('.learn-progress > .learn-counts');
+  assert.match(mine, /Tried: 2 of 96/); assert.match(mine, /On your own: 1 of 96/); assert.match(mine, /Due for review: 2/); assert.match(mine, /Dec 24/);
+  assert.equal((await stored(page, 'practice_')).length, 0, 'looking changes nothing'); await checkUnchanged(page, before);
+  await page.click('[data-key="session-start"]'); assert.equal((await stored(page, 'practice_session'))[0].items[0].reason, 'HELPED'); assert.match(await page.text('.learn-count'), /needed help/);
+  await page.close();
+};
+
 if (process.env.PREVIOUS_BUILD) scenarios['update: the real previous version, forward, back and forward again'] = async () => {
   const version = async page => page.eval('localStorage.getItem("nice_sudoku_last_seen_version")');
   const load = async (page, dir) => { serving = dir ? [dir] : roots; await page.eval('navigator.serviceWorker.getRegistrations().then(all => Promise.all(all.map(r => r.unregister()))).then(() => caches.keys()).then(k => Promise.all(k.map(c => caches.delete(c))))');
-    await page.goto('/'); await page.until('document.querySelector("#app .cell, #app .puzzle-list")'); await dismiss(page); };
-  const hasLearn = async page => { if (await page.count('.pause-overlay')) await page.key('p'); await page.key('l'); const there = await page.count('.learn') > 0; await page.key('Escape'); return there; };
+    await page.goto('/'); await page.until('document.querySelector("#app .cell, #app .puzzle-list")'); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); };
+  const sessions = async page => { await openGuide(page); const there = await page.count('.learn-session') > 0; await page.key('Escape'); return there; };
+  const answer = async (page, id) => { await page.click(`[data-key="practise-${id}"]`); const e = await shownExercise(page); return { e, solve: async () => { await choose(page, e.accepted[0]); await page.click('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right'), 1); await page.key('Escape'); } }; };
+  const alerts = page => page.count('.learn-progress [role="alert"]');
   serving = [process.env.PREVIOUS_BUILD];
   try {
-    const page = await openPage('/'); assert.equal(await hasLearn(page), false, 'this is the older version');
+    const page = await at('2026-12-24T12:00', [save('easy_7')], 'easy_7'); assert.equal(await sessions(page), false, 'this is the older version');
     await solve(page); await page.until('document.querySelector(".completion-modal .next-btn")'); await page.click('.completion-modal .next-btn'); await sleep(200);
     await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")'); await solve(page); await page.until('document.querySelector(".completion-modal .close-btn")'); await page.click('.completion-modal .close-btn');
-    await page.click('.bookmark-btn'); await visit(page, 'b'); await page.click('.game-item .resume-btn');
+    await page.click('.bookmark-btn');
+    // Another day's puzzle is left unfinished, and so is a library game with a note and undo steps
+    await visit(page, 't'); await page.click('[data-key="day-2026-12-22"]'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game") === "daily_2026-12-22"');
+    const day = await daily(page, '2026-12-22'); const open = empties(day.puzzleString)[0]; await page.cell(open); await page.number(+day.solution[open]);
+    await visit(page, 'b'); await page.eval('[...document.querySelectorAll(".game-item")].find(e => !/Daily/.test(e.textContent)).querySelector(".resume-btn").click()'); await page.until('!localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")');
     const free = empties(await page.values()); await page.cell(free[0]); await page.key('n'); await page.number(3); await page.key('n');
     await page.cell(free[1]); await page.number(+(await page.current()).solution[free[1]]); await page.eval('localStorage.setItem("nice_sudoku_theme", "BLUE")');
+    // One example viewed, one exercise solved alone, one with help
+    await openGuide(page); await page.click('[data-key="lesson-pointing"]'); for (let i = 0; i < 4; i++) await page.click('[data-key="lesson-next"]'); await page.key('Escape');
+    await (await answer(page, 'naked-pair')).solve(); const helped = await answer(page, 'x-wing'); await page.click('[data-key="learn-reveal"]'); await helped.solve(); await page.key('Escape');
     await load(page, process.env.PREVIOUS_BUILD); const old = await everything(page); const oldVersion = await version(page);
-    assert.equal((await stored(page, 'result_')).length, 2); assert.equal((await stored(page, 'bookmark')).length, 1);
+    assert.equal((await stored(page, 'result_')).length, 2); assert.equal((await stored(page, 'bookmark')).length, 1); assert.equal((await stored(page, 'learn_')).length, 3);
     if (process.env.STORAGE_OUT) writeFileSync(process.env.STORAGE_OUT, JSON.stringify(old, null, 1) + '\n');
-    await load(page); assert.notEqual(await version(page), oldVersion); await checkUnchanged(page, old); assert(await hasLearn(page));
-    // Use what is new: an exercise, and a hint applied as one step where there is a solver
-    await openGuide(page); await page.click('[data-key="practise-naked-triple"]'); await choose(page, (await shownExercise(page)).accepted[0]); await page.click('[data-key="learn-submit"]'); await page.click('[data-key="learn-return"]');
+    await load(page); assert.notEqual(await version(page), oldVersion); await checkUnchanged(page, old); assert(await sessions(page));
+    // Use what is new: a session that is left after one question, and a hint applied as one step where there is a solver
+    await openGuide(page); assert.match(await page.text('.learn-progress'), /Tried: 2 of 96/); await page.click('[data-key="session-start"]');
+    const first = await shownExercise(page); await choose(page, first.accepted[0]); await page.click('[data-key="learn-submit"]'); await page.click('[data-key="session-exit"]'); await page.key('Escape');
     await page.eval('localStorage.setItem("nice_sudoku_progressive_hints", "true")'); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p');
     const start = (await page.current()).currentState; let compound = false;
     if (hasBackend) { await page.click('.hint-btn'); await page.until('document.querySelector(".stepped")'); while (!await page.count('[data-key="hint-apply"]')) await page.click('[data-key="hint-more"]'); await page.click('[data-key="hint-apply"]'); assert.notEqual((await page.current()).currentState, start); compound = (await page.current()).actionStack.at(-1).includes('&'); }
-    const newer = await everything(page); const known = JSON.parse(newer.nice_sudoku_saved_games);
+    const newer = await everything(page); const known = JSON.parse(newer.nice_sudoku_saved_games); assert.equal((await stored(page, 'practice_')).length, 2);
     // Back to the older version: it opens, plays, and leaves alone what it does not know
-    await load(page, process.env.PREVIOUS_BUILD); assert.equal(await hasLearn(page), false); const kept = await page.saves();
+    await load(page, process.env.PREVIOUS_BUILD); assert.equal(await sessions(page), false); const kept = await page.saves();
     for (const id of Object.keys(known)) assert.equal(kept[id].currentState, known[id].currentState, id);
     if (!compound) { await page.key('z', 2); if (hasBackend) assert.equal((await page.current()).currentState, start, 'the older version can take back an applied hint of one change'); }
-    const at = empties(await page.values())[0]; await page.cell(at); await page.number(+(await page.current()).solution[at]);
+    const at0 = empties(await page.values())[0]; await page.cell(at0); await page.number(+(await page.current()).solution[at0]);
+    await openGuide(page); assert.equal(await alerts(page), 0, 'the new records do not look damaged'); const there = await answer(page, 'claiming'); await there.solve(); await page.key('Escape');
     await load(page); const last = await everything(page);
-    for (const key of Object.keys(newer).filter(k => /_(result|bookmark|daily_game|history|learn|progressive)_/.test(k))) assert.equal(last[key], newer[key], key);
-    assert.equal((await stored(page, 'result_')).length, 2, 'no result is counted twice'); assert.equal((await stored(page, 'learn_naked-triple')).length, 1);
+    for (const key of Object.keys(newer).filter(k => /_(result|bookmark|daily_game|history|learn|practice|progressive)_/.test(k))) assert.equal(last[key], newer[key], key);
+    assert.equal((await stored(page, 'result_')).length, 2, 'no result is counted twice');
+    // The attempt made in the older version counts, and is due on the next day. The session goes on
+    await openGuide(page); assert.match(await page.text('.learn-progress'), /Tried: 4 of 96/); assert.match(await page.text('.learn-session'), /question 2 of 5/);
+    await setClock(page, '2026-12-25T12:00'); await page.key('Escape'); await openGuide(page); assert.match(await page.text('.learn-progress'), /Due for review: 4/);
+    // A reset in the older version ends all of it
+    await load(page, process.env.PREVIOUS_BUILD); await openGuide(page); await page.click('[data-key="learn-reset"]'); await page.click('.confirm-modal .next-btn'); await page.key('Escape');
+    await load(page); await openGuide(page); assert.match(await page.text('.learn-progress'), /Nothing practised yet/); assert.equal(await page.count('[data-key="session-resume"]'), 0); assert.equal(await alerts(page), 0);
     await page.close();
   } finally { serving = roots; }
 };
@@ -1018,16 +1047,16 @@ for (const theme of ['DARK', 'BLUE', 'LIGHT', 'EPAPER']) {
 }
 
 // ---- Learn, practice and step-by-step hints ----
-const EXERCISES = JSON.parse(readFileSync(join(roots[1], 'learn/exercises.json'))).exercises;
+const EXERCISES = ['exercises', 'exercises-2'].flatMap(name => JSON.parse(readFileSync(join(roots[1], `learn/${name}.json`))).exercises);
 /** The exercise on screen, recognised by its givens. */
 const shownExercise = async page => {
   const values = await page.eval('[...document.querySelectorAll(".learn-board .cell")].map(c => c.querySelector(".cell-value")?.textContent ?? "0").join("")');
   return EXERCISES.find(e => e.values === values);
 };
 /** Everything stored except what Learn itself writes. */
-const untouched = page => page.eval('Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith("nice_sudoku_") && !k.startsWith("nice_sudoku_learn_")).sort().map(k => [k, localStorage.getItem(k)]))');
+const untouched = page => page.eval('Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith("nice_sudoku_") && !/^nice_sudoku_(learn|practice)_/.test(k)).sort().map(k => [k, localStorage.getItem(k)]))');
 const boardNow = page => page.eval('({ cells: [...document.querySelectorAll(".game .cell")].map(c => c.getAttribute("aria-label")), selected: [...document.querySelectorAll(".game .cell")].findIndex(c => c.classList.contains("selected")) })');
-const unresolved = /\{\{|\}\}|\bundefined\b|\bnull\b|\[(ui|hints|lessons|basics|compare|backend)[.\]]/;
+const unresolved = /\{\{|\}\}|\bundefined\b|\bnull\b|\[(ui|hints|lessons|basics|compare\w*|backend)[.\]]/;
 /** Choose [marks] with clicks. */
 async function choose(page, marks) { for (const { cell, digit } of marks) { await page.click('.learn-board .cell', cell); await page.click('.learn .num-btn', digit - 1); } }
 const openGuide = async page => { await page.key('l'); await page.until('document.querySelector(".learn-review")', 'the guide'); };
@@ -1159,7 +1188,7 @@ Object.assign(scenarios, {
           press('lesson-${id}'); text(); for (let i = 0; i < 4; i++) { press('lesson-next'); text(); }
           press('lesson-practise'); text(); press('learn-submit'); text(); press('learn-why'); press('learn-reveal'); text(); document.querySelector('.back-btn').click(); return all; })()`));
       }
-      assert.equal(seen.length, 81); for (const text of seen) assert(!unresolved.test(text), `${language}: ${text.match(unresolved)} in ${text.slice(0, 500)}`);
+      assert.equal(seen.length, 129); for (const text of seen) assert(!unresolved.test(text), `${language}: ${text.match(unresolved)} in ${text.slice(0, 500)}`);
       if (language !== 'en') for (const text of seen) assert(!/Tell me|What to look for|has only one candidate|candidates for/.test(text), `${language}: English in ${text.slice(0, 300)}`);
       if (['ar', 'ur'].includes(language)) { await page.click('[data-key="lesson-x-wing"]');
         const [first, second] = await page.eval('[0, 1].map(i => document.querySelectorAll(".learn-board .cell")[i].getBoundingClientRect().x)'); assert(first < second, 'columns run left to right'); }
@@ -1183,7 +1212,7 @@ Object.assign(scenarios, {
     const damaged = 'nice_sudoku_learn_x-wing/1'; await a.eval(`localStorage.setItem(${JSON.stringify(damaged)}, '{"id":')`);
     await openGuide(a); assert.equal(await a.count('.learn-progress [role="alert"]'), 1);
     const history = await untouched(a);
-    await a.click('[data-key="learn-reset"]'); await a.click('.confirm-modal .close-btn'); assert.equal((await a.eval('Object.keys(localStorage).filter(k => /learn_(pointing|claiming)/.test(k)).length')), 2, 'cancelled');
+    await a.click('[data-key="practice-details"]'); await a.click('[data-key="learn-reset"]'); await a.click('.confirm-modal .close-btn'); assert.equal((await a.eval('Object.keys(localStorage).filter(k => /learn_(pointing|claiming)/.test(k)).length')), 2, 'cancelled');
     await a.click('[data-key="learn-reset"]'); await a.click('.confirm-modal .next-btn');
     assert.equal((await a.eval('Object.keys(localStorage).filter(k => /learn_(pointing|claiming)/.test(k)).length')), 0); assert.equal(await a.eval(`localStorage.getItem(${JSON.stringify(damaged)})`), '{"id":'); assert.deepEqual(await untouched(a), history);
     await a.eval('Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }'); await solveOne(a, 'pointing'); assert.equal(await a.count('.storage-warning'), 1);
@@ -1241,6 +1270,127 @@ Object.assign(scenarios, {
   },
 });
 
+/** Solve the question on screen with clicks, choosing the right technique first where that is asked. */
+async function solveQuestion(page) {
+  const e = await shownExercise(page);
+  if (await page.count('[data-key="session-tell"]')) await page.eval(`(() => { const name = ${JSON.stringify(e.technique)}; const all = [...document.querySelectorAll('.learn-option')]; all.find(b => b.textContent.trim().toLowerCase().replaceAll(' ', '-') === name).click(); document.querySelector('[data-key="learn-submit"]').click(); })()`);
+  await choose(page, e.accepted[0]); await page.click('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right[data-key="learn-feedback"]'), 1, e.id); return e;
+}
+const tabTo = async (page, key) => { for (let i = 0; i < 200; i++) { if (await page.eval('document.activeElement?.dataset?.key') === key) return; await page.key('Tab'); } assert.fail(`Tab does not reach ${key}`); };
+/** Records as an earlier player's: [technique, number, days ago, alone]. */
+const practised = (page, list) => page.eval(`(() => { const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  for (const [id, ago, alone] of ${JSON.stringify(list)}) localStorage.setItem('nice_sudoku_learn_' + id, JSON.stringify({ id, generation: 0, viewed: false, alone, helped: !alone, triedOn: day - ago })); })()`);
+
+Object.assign(scenarios, {
+  async 'practice: a session with help, a skip and a summary, and the game as it was'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1');
+    await page.cell(2); await page.number(4); await page.cell(3); await page.key('n'); await page.number(6);
+    const before = await boardNow(page); await openGuide(page); const saved = await untouched(page);
+    assert.match(await page.text('.learn-session'), /New here\?/); await page.click('[data-key="session-options"]'); await page.click('[data-key="size-3"]'); await page.click('[data-key="session-start"]');
+    await solveQuestion(page); assert.match(await page.text('.learn-feedback'), /on your own/); await page.click('[data-key="learn-why"]'); await page.click('[data-key="session-next"]');
+    await page.click('[data-key="learn-reveal"]'); await solveQuestion(page); assert(!/on your own/.test(await page.text('.learn-feedback'))); await page.click('[data-key="session-next"]');
+    assert.match(await page.text('.learn-count'), /Question 3 of 3/); await page.click('[data-key="session-skip"]');
+    assert.equal(await page.eval('document.querySelector("[data-screen]").dataset.screen'), 'learn-summary'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'learn-heading');
+    assert.match(await page.text('.learn-totals'), /On your own: 1.*With help: 1.*Skipped: 1/);
+    assert.equal(await page.count('.learn-questions li'), 3); assert.deepEqual(await untouched(page), saved); assert.equal((await stored(page, 'practice_')).length, 2);
+    await page.click('[data-key="learn-return"]'); assert.deepEqual(await boardNow(page), before); assert.equal(await page.count('.pause-overlay'), 0);
+    // The next day the one with help comes first, and the reload in between changes nothing
+    await setClock(page, '2026-12-25T00:01'); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await openGuide(page);
+    assert.match(await page.text('.learn-progress'), /Due for review: 2/); await page.click('[data-key="session-start"]'); assert.match(await page.text('.learn-count'), /You needed help/); assert(!/\d:\d\d/.test(await page.text('.learn')), 'no clock');
+    await page.close();
+  },
+
+  async 'practice: recognition with the keyboard alone, from the search to the way back'() {
+    const page = await withSaves([save('easy_1')], 'easy_1'); await page.key('l'); await page.until('document.querySelector(".learn-review")');
+    await tabTo(page, 'learn-search'); for (const c of 'kite') await page.key(c); assert.equal(await page.text('.learn-found'), '1 technique');
+    await tabTo(page, 'lesson-two-string-kite'); await page.key('Enter'); for (let i = 0; i < 4; i++) { await tabTo(page, 'lesson-next'); await page.key('Enter'); }
+    assert.match(await page.text('.learn-legend'), /Free ends: .*R\dC\d/); await page.key('Escape'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'lesson-two-string-kite');
+    await tabTo(page, 'learn-heading').catch(() => {}); await page.eval('document.querySelector("[data-key=\'learn-heading\']").focus()'); await tabTo(page, 'session-options'); await page.key('Enter');
+    await tabTo(page, 'source-techniques'); await page.key('Enter'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'source-techniques', 'focus stays');
+    for (const id of ['x-wing', 'skyscraper', 'two-string-kite']) { await tabTo(page, `pick-${id}`); await page.key('Enter'); }
+    await tabTo(page, 'session-recognition'); await page.key(' '); assert.equal(await page.eval('document.activeElement.checked'), true); assert(!/X-Wing ·|Skyscraper ·/.test(await page.text('.learn-plan')));
+    await tabTo(page, 'session-start'); await page.key('Enter');
+    const e = await shownExercise(page); const leak = await page.eval(`(() => { const c = document.querySelector('#app').cloneNode(true); c.querySelector('.learn-choices').remove(); return c.innerHTML + location.href + document.title + document.activeElement.outerHTML + document.querySelector('[aria-live]')?.textContent; })()`);
+    const name = { 'x-wing': 'X-Wing', skyscraper: 'Skyscraper', 'two-string-kite': 'Two-String Kite' }[e.technique]; assert(!leak.includes(name) && !leak.includes(e.technique), 'the name is not given away');
+    const choices = await page.eval('[...document.querySelectorAll(".learn-option")].map(b => b.textContent.trim())'); assert(choices.includes(name) && choices.length >= 3);
+    await tabTo(page, `choice-${choices.indexOf(name)}`); await page.key('Enter'); await tabTo(page, 'learn-submit'); await page.key('Enter');
+    assert.equal(await page.eval('document.activeElement.dataset.key'), 'learn-question'); assert.match(await page.text('[data-key="learn-notice"]'), new RegExp(`Yes: ${name}`));
+    for (let i = 0; i < 60 && !await page.eval('document.activeElement.classList.contains("cell")'); i++) await page.key('Tab');
+    for (const { cell, digit } of e.accepted[0]) { for (let i = 0; i < 20; i++) { const now = await page.eval('[...document.querySelectorAll(".learn-board .cell")].indexOf(document.activeElement)'); if (now === cell) break;
+      await page.key(Math.floor(now / 9) < Math.floor(cell / 9) ? 'ArrowDown' : Math.floor(now / 9) > Math.floor(cell / 9) ? 'ArrowUp' : now < cell ? 'ArrowRight' : 'ArrowLeft'); } await page.key(`${digit}`); }
+    await page.key('Enter'); assert.match(await page.text('.learn-feedback[data-key="learn-feedback"]'), /on your own/);
+    await tabTo(page, 'session-next'); await page.key('Enter'); await tabTo(page, 'session-tell'); await page.key('Enter'); assert.match(await page.text('[data-key="learn-notice"]'), /counts as solved with help/);
+    await page.key('Escape'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'session-resume'); await page.key('Escape'); assert.equal(await page.count('.game'), 1);
+    await page.close();
+  },
+
+  async 'practice: two tabs with one session, a reveal and a reset elsewhere'() {
+    const a = await withSaves([save('easy_1')], 'easy_1'); const b = await openPage('/', { context: a.context });
+    await openGuide(a); await a.click('[data-key="session-start"]'); await openGuide(b); await b.click('[data-key="session-resume"]');
+    const e = await shownExercise(a); assert.equal((await shownExercise(b)).id, e.id);
+    await b.click('[data-key="learn-reveal"]'); await solveQuestion(a); assert(!/on your own/.test(await a.text('.learn-feedback')), 'revealed in the other tab');
+    const once = await stored(a, 'practice_'); await choose(b, e.accepted[0]); await b.click('[data-key="learn-submit"]'); assert.deepEqual(await stored(a, 'practice_'), once, 'counted once'); assert.match(await b.text('#toast, .toast'), /already answered/);
+    assert.notEqual((await shownExercise(b)).id, e.id); await a.click('[data-key="session-next"]'); const second = await shownExercise(a);
+    await b.key('Escape'); await b.click('[data-key="practice-details"]'); await b.click('[data-key="learn-reset"]'); await b.click('.confirm-modal .next-btn'); assert.equal((await stored(b, 'practice_')).length, 0);
+    await choose(a, second.accepted[0]); await a.click('[data-key="learn-submit"]'); assert.match(await a.text('#toast, .toast'), /ended or reset/);
+    assert.equal((await stored(a, 'practice_')).length, 0); assert.equal((await stored(a, 'learn_')).filter(r => r.id).length, 0, 'nothing comes back');
+    await a.close(); await b.close();
+  },
+
+  async 'practice: damaged records are kept, and full storage does not stop a session'() {
+    const page = await withSaves([save('easy_1')], 'easy_1'); await page.eval('localStorage.setItem("nice_sudoku_practice_session", "{oops"); localStorage.setItem("nice_sudoku_practice_x-wing/1", "[")');
+    await openGuide(page); assert.match(await page.text('.learn-session'), /could not be read/); assert.equal(await page.count('.learn-progress [role="alert"]'), 1);
+    await page.click('[data-key="session-start"]'); await solveQuestion(page);
+    assert.equal(await page.eval('localStorage.getItem("nice_sudoku_unreadable_practice_session")'), '{oops'); assert.equal(await page.eval('localStorage.getItem("nice_sudoku_practice_x-wing/1")'), '[');
+    await page.click('[data-key="session-next"]'); await page.eval('Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }');
+    await solveQuestion(page); assert.equal(await page.count('.storage-warning'), 1); await page.click('[data-key="session-next"]'); assert.match(await page.text('.learn-count'), /Question 3 of 5/);
+    await page.close();
+  },
+
+  async 'practice: every screen in every language, with no gaps'() {
+    const page = await withSaves([save('easy_1')], 'easy_1'); await practised(page, [['pointing/1', 3, false], ['x-wing/1', 3, true], ['skyscraper/2', 1, false]]);
+    for (const language of ['en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur']) {
+      await page.goto(`/${language}/`); await page.until('document.querySelectorAll(".game .cell").length === 81'); await dismiss(page); await openGuide(page);
+      const seen = await page.eval(`(() => { const all = [], text = () => all.push(document.querySelector('#app').textContent + [...document.querySelectorAll('#app [aria-label]')].map(e => e.getAttribute('aria-label')).join(' ')); const press = key => { const e = document.querySelector('[data-key="' + key + '"]'); if (!e) throw new Error('no ' + key); e.click(); text(); };
+        press('practice-details'); press('session-options'); for (const size of [3, 5, 10]) press('size-' + size); press('source-techniques'); press('pick-skyscraper'); press('source-family'); press('source-recommended'); press('session-recognition'); press('session-start');
+        press('learn-submit'); press('choice-0'); press('learn-submit'); if (document.querySelector('[data-key="session-tell"]')) press('session-tell'); press('learn-why'); press('learn-reveal'); press('session-exit'); press('session-resume'); press('session-tell'); press('session-skip');
+        for (let i = 0; i < 9; i++) press('session-skip'); if (!document.querySelector('[data-screen="learn-summary"]')) throw new Error('no summary'); press('session-guide'); return all; })()`);
+      for (const text of seen) assert(!unresolved.test(text), `${language}: ${text.match(unresolved)} in ${text.slice(0, 500)}`);
+      if (language !== 'en') for (const text of seen) assert(!/Which one|My practice|Skipped|With help|Due for/.test(text), `${language}: English in ${text.slice(0, 600)}`);
+      await page.key('Escape');
+    }
+    await page.close();
+  },
+
+  async 'hints: a kite with its links, a session in between, and the same hint on return'() {
+    const page = await withSaves([save('easy_1', { puzzleString: CHAIN_BOARD, currentState: CHAIN_BOARD + '0'.repeat(729), solution: null })], 'easy_1');
+    await page.eval('localStorage.setItem("nice_sudoku_progressive_hints", "true")'); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p');
+    await page.click('.hint-btn'); await page.until('document.querySelector(".stepped")', 'the hint');
+    let found = ''; for (let i = 0; i < 10; i++) { await page.click('[data-key="hint-more"]'); const text = await page.text('.stepped'); if (/The technique(Two-String Kite|Skyscraper)/.test(text)) { await page.click('[data-key="hint-more"]'); found = await page.text('.stepped'); if (/two strong links/.test(found)) break; } if (await page.count('[data-key="nextHint"].disabled')) break; await page.click('[data-key="nextHint"]'); }
+    assert.match(found, /two strong links.*R\dC\d/); assert(!/Remove \d/.test(found)); assert.equal(await page.count('.cell.hint-step-highlight'), 4);
+    const board = await boardNow(page); const game = await page.current();
+    await page.click('[data-key="hint-lesson"]'); await page.until('document.querySelector(".learn-stage")'); await page.key('Escape'); await page.click('[data-key="session-start"]'); await solveQuestion(page);
+    await page.click('[data-key="session-exit"]'); await page.key('Escape'); assert.equal(await page.text('.stepped'), found); assert.deepEqual(await boardNow(page), board);
+    const now = await page.current(); assert.equal(now.hintCount, game.hintCount); assert.equal(now.mistakeCount, game.mistakeCount); assert.deepEqual(now.actionStack, game.actionStack); assert.equal((await stored(page, 'result_')).length, 0);
+    await page.close();
+  },
+
+  async 'offline practice: a session begins, is reloaded and ends without the server'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1');
+    await page.until('navigator.serviceWorker?.controller', 'the service worker'); await page.until('caches.keys().then(k => k.length === 1)'); const statistics = await untouched(page);
+    offline = true;
+    try {
+      await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await openGuide(page);
+      await page.click('[data-key="session-options"]'); await page.click('[data-key="size-3"]'); await page.click('[data-key="session-recognition"]'); await page.click('[data-key="session-start"]'); await solveQuestion(page);
+      await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await openGuide(page); assert.match(await page.text('.learn-session'), /question 2 of 3/);
+      await page.click('[data-key="session-resume"]'); await solveQuestion(page); await page.click('[data-key="session-next"]'); await solveQuestion(page); await page.click('[data-key="session-next"]'); assert.match(await page.text('.learn-totals'), /On your own: 3/);
+      await page.click('[data-key="session-guide"]'); await page.click('[data-key="lesson-swordfish"]'); assert.equal(await page.count('.learn-board .cell'), 81); await page.key('Escape'); await page.key('Escape');
+      const after = await untouched(page); for (const key of Object.keys(statistics).filter(k => !/saved_games/.test(k))) assert.equal(after[key], statistics[key], key); assert.equal((await stored(page, 'result_')).length, 0);
+    } finally { offline = false; }
+    await page.close();
+  },
+});
+
 scenarios['learn: contrast, forced colours and reduced motion'] = async () => {
   if (shots) mkdirSync(shots, { recursive: true });
   const page = await withSaves([save('easy_1')], 'easy_1');
@@ -1256,12 +1406,19 @@ scenarios['learn: contrast, forced colours and reduced motion'] = async () => {
     await page.eval(`localStorage.setItem('nice_sudoku_theme', '${theme}')`); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await openGuide(page);
     const check = async where => { const worst = await weakest(); assert(worst[0] >= 4.5, `${theme} ${where}: ${worst}`); };
     await check('guide'); await page.click('[data-key="lesson-xyz-wing"]'); for (let i = 0; i < 5; i++) { await check(`step ${i + 1}`); if (i < 4) await page.click('[data-key="lesson-next"]'); }
-    await page.click('[data-key="lesson-practise"]'); await page.click('[data-key="learn-reveal"]'); await check('practice'); await page.key('Escape'); await page.key('Escape');
+    await page.click('[data-key="lesson-practise"]'); await page.click('[data-key="learn-reveal"]'); await check('practice'); await page.key('Escape');
+    await page.click('[data-key="lesson-skyscraper"]'); for (let i = 0; i < 5; i++) { await check(`link step ${i + 1}`); if (i < 4) await page.click('[data-key="lesson-next"]'); } await page.key('Escape');
+    await page.click('[data-key="practice-details"]'); await check('My practice'); await page.click('[data-key="session-options"]'); await page.click('[data-key="source-techniques"]'); await page.click('[data-key="pick-skyscraper"]'); await check('session setup');
+    if (!await page.eval('document.querySelector("[data-key=\'session-recognition\']").checked')) await page.click('[data-key="session-recognition"]'); await page.click('[data-key="size-3"]'); await page.click('[data-key="session-start"]'); await page.click('.learn-option'); await check('recognition');
+    await page.click('[data-key="session-tell"]'); await check('notice'); for (let i = 0; i < 3; i++) await page.click('[data-key="session-skip"]'); await check('summary'); await page.key('Escape'); await page.key('Escape');
   }
   await page.call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
   await openGuide(page); await page.click('[data-key="lesson-xyz-wing"]'); for (let i = 0; i < 4; i++) await page.click('[data-key="lesson-next"]');
   const looks = await page.eval(`['.cell.mark-pattern', '.candidate.mark-remove'].map(s => { const e = document.querySelector('.learn-board ' + s); return [getComputedStyle(e, '::before').borderTopWidth, getComputedStyle(e).textDecorationLine]; })`);
   assert(parseFloat(looks[0][0]) >= 2, 'pattern cells keep an outline'); assert.equal(looks[1][1], 'line-through');
+  await page.key('Escape'); await page.click('[data-key="lesson-skyscraper"]'); for (let i = 0; i < 4; i++) await page.click('[data-key="lesson-next"]');
+  const link = await page.eval(`(() => { const s = (e, p, x) => getComputedStyle(document.querySelector('.learn-board ' + e), p)[x]; return { ends: document.querySelectorAll('.learn-board .cell.mark-end').length, end: s('.cell.mark-end', '::before', 'borderTopStyle'), pattern: s('.cell.mark-pattern', '::before', 'borderTopStyle'), lines: document.querySelectorAll('.learn-links .link-core').length }; })()`);
+  assert.deepEqual([link.ends, link.lines], [2, 2]); assert.notEqual(link.end, link.pattern, 'free ends differ by shape, not only by colour');
   if (shots) writeFileSync(join(shots, 'learn-forced-colours.png'), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64'));
   await page.close();
 };
@@ -1293,13 +1450,58 @@ for (const [theme, language] of [['DARK', 'en'], ['BLUE', 'de'], ['LIGHT', 'ar']
   await page.close();
 };
 
+for (const [theme, language] of [['DARK', 'de'], ['BLUE', 'ar'], ['LIGHT', 'en'], ['EPAPER', 'ur']]) scenarios[`practice layout: ${theme}, ${language}, six viewports`] = async () => {
+  if (shots) mkdirSync(shots, { recursive: true });
+  const page = await withSaves([save('easy_1')], 'easy_1'); await page.eval(`localStorage.setItem('nice_sudoku_theme', '${theme}')`);
+  await practised(page, [['pointing/1', 3, false], ['claiming/1', 3, false], ['x-wing/1', 3, true], ['skyscraper/2', 1, false], ['swordfish/3', 0, true]]);
+  await page.goto(`/${language}/`); await page.until('document.querySelectorAll(".game .cell").length === 81'); await dismiss(page);
+  const shot = async name => { if (!shots) return; await sleep(200); writeFileSync(join(shots, `${name}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); };
+  const press = async (...keys) => { for (const key of keys) await page.click(`[data-key="${key}"]`); };
+  const top = () => page.eval('document.querySelector(".learn").scrollTop = 0; scrollTo(0, 0)');
+  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) {
+    const where = `${theme} ${language} ${w}x${h}`; await page.size(w, h);
+    const fits = async what => { const r = await page.eval(`(() => { const e = document.documentElement, l = document.querySelector('.learn');
+        const cut = [...document.querySelectorAll('.learn-btn, .learn .num-btn, .learn-check')].filter(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 43.5).map(b => b.textContent);
+        const board = document.querySelector('.learn-board')?.getBoundingClientRect(); return { page: e.scrollWidth - innerWidth, wide: l.scrollWidth - l.clientWidth, cut, board: board && [board.left, board.right, board.width] }; })()`);
+      assert(r.page <= 0 && r.wide <= 0, `${where} ${what}: overflow ${JSON.stringify(r)}`); assert.deepEqual(r.cut, [], `${where} ${what}: controls too small`);
+      if (r.board) assert(r.board[0] >= 0 && r.board[1] <= w && r.board[2] >= 240, `${where} ${what}: board ${r.board}`); };
+    const both = async (what, name) => { await fits(what); await top(); await shot(`${name}-${theme}-${w}`); };
+    await openGuide(page); await both('guide', 'practice-guide');
+    await press('practice-details'); await fits('my practice'); await page.eval('document.querySelector(".learn-progress").scrollIntoView()'); await shot(`practice-mine-${theme}-${w}`); await press('practice-details');
+    for (const [id, step] of [['swordfish', 3], ['skyscraper', 4], ['two-string-kite', 3], ['hidden-triple', 2]]) { await press(`lesson-${id}`); for (let i = 0; i < step; i++) { await press('lesson-next'); await fits(`${id} step ${i + 2}`); } await both(id, `practice-${id}`); await page.key('Escape'); }
+    await press('session-options', 'size-5', 'source-techniques'); for (const id of ['swordfish', 'skyscraper', 'hidden-quadruple']) if (await page.eval(`document.querySelector('[data-key="pick-${id}"]').getAttribute('aria-pressed')`) !== 'true') await press(`pick-${id}`);
+    if (!await page.eval('document.querySelector("[data-key=\'session-recognition\']").checked')) await press('session-recognition'); await both('setup', 'practice-setup');
+    await press('session-start', 'choice-0'); await both('recognition', 'practice-recognition'); await press('session-tell'); const e = await shownExercise(page);
+    await choose(page, [{ cell: e.roles.cells[0], digit: [1, 2, 3, 4, 5, 6, 7, 8, 9].find(d => e.candidates[e.roles.cells[0]] >> (d - 1) & 1) }]); await press('learn-submit'); await fits('feedback'); await page.eval('document.querySelector("[data-key=\'learn-feedback\']").scrollIntoView({ block: "center" })'); await shot(`practice-feedback-${theme}-${w}`);
+    await press('learn-why'); await fits('explained'); await page.eval('document.documentElement.style.fontSize = "32px"'); await sleep(50);
+    const wide = await page.eval('(() => { const l = document.querySelector(".learn"); return l.scrollWidth - l.clientWidth; })()'); assert(w < 360 ? wide <= 40 : wide <= 0, `${where}: 200% text overflows by ${wide}`); if (w === 390) await shot(`practice-zoomed-${theme}-${w}`); await page.eval('document.documentElement.style.fontSize = ""');
+    while (await page.count('[data-key="session-skip"]')) await press('session-skip'); await both('summary', 'practice-summary'); await page.key('Escape'); await page.key('Escape');
+    // The next viewport starts from the same records
+    await page.eval('for (const k of Object.keys(localStorage)) if (k.startsWith("nice_sudoku_practice_")) localStorage.removeItem(k)');
+    await practised(page, [['pointing/1', 3, false], ['claiming/1', 3, false], ['x-wing/1', 3, true], ['skyscraper/2', 1, false], ['swordfish/3', 0, true]]);
+    for (const id of await page.eval('Object.keys(localStorage).filter(k => /learn_.*\\/\\d/.test(k))')) if (!/pointing\/1|claiming\/1|x-wing\/1|skyscraper\/2|swordfish\/3/.test(id)) await page.eval(`localStorage.removeItem(${JSON.stringify(id)})`);
+  }
+  // Windows of 200% zoom, and real touches
+  for (const [w, h] of [[683, 384], [320, 256]]) { await page.size(w, h); await openGuide(page); await press('session-options', 'session-start'); await press('choice-1', 'learn-submit', 'session-exit', 'session-discard'); await page.key('Escape'); }
+  await page.close();
+};
+
+scenarios['practice: a session with touches'] = async () => {
+  const page = await withSaves([save('easy_1')], 'easy_1', { width: 390, height: 844 }); await page.call('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const tap = async (selector, index = 0) => { const spot = await page.eval(`(() => { const e = document.querySelectorAll(${JSON.stringify(selector)})[${index}]; if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    assert(spot, selector); await page.call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] }); await page.call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60); };
+  await openGuide(page); await tap('[data-key="session-start"]'); const e = await shownExercise(page); const [{ cell, digit }] = e.accepted[0];
+  await tap('.learn-board .cell', cell); await tap('.learn .num-btn', digit - 1); await tap('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right'), 1); assert.equal((await stored(page, 'practice_session'))[0].items[0].outcome, 'ALONE');
+  await tap('[data-key="session-next"]'); assert.match(await page.text('.learn-count'), /Question 2 of 5/); await page.close();
+};
+
 const only = process.argv[2];
 try {
-  // Every scenario has its own storage and tab. The offline one stops the shared server, so it goes last.
+  // Every scenario has its own storage and tab. Those that stop the shared server or serve another build go last.
   const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
   const chosen = Object.entries(scenarios).filter(([name]) => !only || name.includes(only)).filter((_, i) => i % shards === shard - 1);
   const skipped = hasBackend ? [] : chosen.filter(([name]) => name.startsWith('hints') && !name.includes('told apart'));
-  const alone = ([name]) => name.startsWith('update');
+  const alone = ([name]) => /^(update|offline)/.test(name);
   const queue = chosen.filter(s => !alone(s) && !skipped.includes(s)).reverse();
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await scenario(...queue.shift()); }));
   for (const s of chosen.filter(alone)) await scenario(...s);

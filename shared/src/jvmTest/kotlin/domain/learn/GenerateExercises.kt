@@ -7,7 +7,13 @@ import java.io.File
 import java.util.stream.Collectors
 
 /** Practice positions for each technique, besides the worked example. */
-private const val PRACTICE = 4
+private const val PRACTICE = 6
+
+/**
+ * Positions that ExerciseSolverTest turned down. In this one StormDoku confirms the removals, but only as "Locked
+ * Triples", its name for naked and hidden ones alike.
+ */
+private val REJECTED = setOf("hidden-triple" to "tough_88")
 
 private class Puzzle(val id: String, val givens: String, val solution: String, val author: String)
 
@@ -15,37 +21,49 @@ private class Puzzle(val id: String, val givens: String, val solution: String, v
 private class Found(val puzzle: Puzzle, val at: Position, val pattern: Pattern, val scope: ExerciseScope, val misses: List<NearMiss>, val cost: Double)
 
 /**
- * Finds the practice positions of the Learn screen in the bundled puzzles.
+ * Finds more practice positions for the Learn screen in the bundled puzzles. Published positions are only read: they
+ * keep their IDs, and what is missing goes to a file of its own.
  *
  * Every puzzle is played from its givens, one pattern at a time and the simplest first, as a player with complete
  * pencil marks would. On the way, patterns are collected that are the only one of their kind in a named house, or for
  * a named digit. The puzzles themselves are only read.
+ *
+ * Arguments: the web resources, the output file, and how many of the published files to build on (all if missing).
  */
 fun main(args: Array<String>) {
     val resources = File(args[0])
-    val output = File(args.getOrNull(1) ?: "$resources/learn/exercises.json")
-    val puzzles = listOf("beginner", "easy", "medium", "tough", "hard", "expert").flatMap { category ->
+    val files = exerciseFiles(resources)
+    val base = args.getOrNull(2)?.toInt() ?: files.size
+    val published = files.take(base).flatMap { Json.decodeFromString<ExerciseFile>(it.readText()).exercises }
+    val output = File(args.getOrNull(1) ?: "$resources/learn/exercises-${base + 1}.json")
+    check(!output.exists()) { "$output exists. Published positions are never replaced: choose another output file, or see DEVELOPMENT.md" }
+    val missing = TechniqueCatalog.courses.associate { course ->
+        course.id to (listOf(Exercise.EXAMPLE) + (1..PRACTICE).map { "$it" }).filter { number -> published.none { it.id == "${course.id}/$number" } }
+    }.filterValues { it.isNotEmpty() }
+    if (missing.isEmpty()) return println("Every technique has an example and $PRACTICE positions. Nothing written.")
+
+    val puzzles = listOf("beginner", "easy", "medium", "tough", "hard", "expert", "diabolical").flatMap { category ->
         Json.parseToJsonElement(File(resources, "puzzles/$category.json").readText()).jsonObject.getValue("puzzles").jsonArray.map { it.jsonObject }.map {
             fun text(key: String) = it.getValue(key).jsonPrimitive.content
             Puzzle("${category}_${text("puzzleId")}", text("givens").replace('.', '0'), text("solution"), text("author"))
         }
     }
     val found = puzzles.parallelStream().map(::play).collect(Collectors.toList()).flatten().groupBy { it.pattern.technique }
-    val used = mutableSetOf<String>()
+    println("Possible positions: ${missing.keys.associateWith { id -> found[id].orEmpty().let { all -> "${all.size} in ${all.distinctBy { it.puzzle.id }.size} puzzles" } }}")
+    val used = published.map { it.source.puzzleId }.toMutableSet()
     // The rarest patterns choose their puzzles first
-    val chosen = TechniqueCatalog.courses.map { it.id }.sortedBy { found[it].orEmpty().size }.associateWith { choose(found[it].orEmpty(), used) }
-    val exercises = TechniqueCatalog.courses.flatMap { course ->
-        chosen.getValue(course.id).mapIndexed { index, it -> exercise(it, "${course.id}/${if (index == 0) Exercise.EXAMPLE else index.toString()}", index == 0) }
-    }
+    val chosen = missing.keys.sortedBy { id -> found[id].orEmpty().distinctBy { it.puzzle.id }.size }
+        .associateWith { id -> choose(found[id].orEmpty(), missing.getValue(id), published.filter { it.technique == id }.map { it.pattern() }, used) }
+    val exercises = missing.flatMap { (id, numbers) -> chosen.getValue(id).zip(numbers) { it, number -> exercise(it, "$id/$number", number == Exercise.EXAMPLE) } }
     for (exercise in exercises) {
         check(problemsOf(exercise).isEmpty()) { "${exercise.id}: ${problemsOf(exercise)}" }
         check(SolutionFinder.uniqueSolution(exercise.givens) == exercise.solution) { exercise.id }
-        println("${exercise.id} ${exercise.source.puzzleId} ${exercise.scope} ${exercise.roles.cells} ${exercise.roles.digits} ${exercise.accepted.first().size} open=${exercise.values.count { it == '0' }}")
+        println("${exercise.id} ${exercise.source.puzzleId} ${exercise.scope} ${exercise.roles.houses.map { "${it.type}${it.index + 1}" }} ${exercise.roles.cells} ${exercise.roles.digits} removes=${exercise.accepted.first().size} open=${exercise.values.count { it == '0' }}")
     }
-    output.parentFile.mkdirs()
+    output.absoluteFile.parentFile.mkdirs()
     // One line for each position keeps later changes readable
-    output.writeText("{\"version\":1,\"exercises\":[\n" + exercises.joinToString(",\n") { Json.encodeToString(it) } + "\n]}\n")
-    println("${exercises.size} positions written to $output; candidates found: ${found.mapValues { it.value.size }}")
+    output.writeText("{\"version\":${base + 1},\"exercises\":[\n" + exercises.joinToString(",\n") { Json.encodeToString(it) } + "\n]}\n")
+    println("${exercises.size} positions written to $output")
 }
 
 private fun play(puzzle: Puzzle): List<Found> {
@@ -60,10 +78,23 @@ private fun play(puzzle: Puzzle): List<Found> {
     }
 }
 
+/** Whether a smaller pattern of the same kind is part of this one. That one would be the better explanation. */
+private fun hasSmaller(pattern: Pattern, at: Position): Boolean {
+    fun parts(all: Int) = (2 until all).flatMap { size -> (0 until all).toList().combinations(size) }
+    return when {
+        pattern.technique.startsWith("naked-") -> parts(pattern.cells.size).any { part -> part.flatMap { at.candidates[pattern.cells[it]] }.toSet().size == part.size }
+        pattern.technique.startsWith("hidden-") -> parts(pattern.digits.size).any { part -> part.flatMap { at.places(pattern.houses.single(), pattern.digits[it]) }.toSet().size == part.size }
+        pattern.technique == "swordfish" -> parts(3).any { part ->
+            part.flatMap { at.places(pattern.houses[it], pattern.digits.single()) }.map { cell -> pattern.covers.indexOfFirst { cell in it.cells } }.toSet().size == part.size
+        }
+        else -> false
+    }
+}
+
 /** The pattern as a question, or null if it would be ambiguous, trivial or hard to read. */
 private fun question(puzzle: Puzzle, at: Position, pattern: Pattern): Found? {
     val technique = pattern.technique
-    val byDigit = technique.endsWith("wing")
+    val byDigit = TechniqueCatalog.byId(technique)!!.family in setOf(Family.WINGS, Family.FISH, Family.SINGLE_DIGIT)
     val house = when {
         byDigit -> null
         technique == "naked-single" -> House.of(pattern.cells.single()).last()
@@ -80,7 +111,8 @@ private fun question(puzzle: Puzzle, at: Position, pattern: Pattern): Found? {
             House.all.any { it != house && it.cells.containsAll(holders) && at.places(it, digit).size > holders.size }
         }) return null
     if (technique == "hidden-single" && (at.candidates[pattern.cells.single()].size < 3 || at.open(house!!).any { at.candidates[it].size == 1 })) return null
-    if (pattern.eliminations.size > 4) return null
+    if (pattern.eliminations.size > if (technique.endsWith("triple") || technique.endsWith("quadruple")) 6 else 4) return null
+    if (hasSmaller(pattern, at)) return null
     // Three cells in one house are a naked triple, not what the lesson says about wings
     if (technique in setOf("xy-wing", "xyz-wing") && House.all.any { it.cells.containsAll(pattern.cells) }) return null
     val draft = Found(puzzle, at, pattern, scope, nearMisses(pattern, at), 0.0)
@@ -89,21 +121,24 @@ private fun question(puzzle: Puzzle, at: Position, pattern: Pattern): Found? {
     return Found(puzzle, at, pattern, scope, draft.misses, marks / 10.0 + if (open < 25) 25.0 - open else 0.0)
 }
 
-/** The example first, then practice, all from different puzzles and as varied as possible. */
-private fun choose(found: List<Found>, used: MutableSet<String>): List<Found> {
-    val chosen = mutableListOf<Found>()
-    repeat(PRACTICE + 1) { index ->
-        val next = found.filter { it.puzzle.id !in used && (index > 0 || it.misses.isNotEmpty()) }.minBy { it ->
-            fun repeated(key: (Found) -> Any?) = chosen.count { other -> key(other) == key(it) }
-            val effects = it.pattern.effects.size
-            it.cost + 4 * repeated { it.scope.house?.type } + 4 * repeated { it.pattern.digits } + 6 * repeated { it.pattern.effects.size } + 3 * repeated { it.pattern.houses.map { it.type } } +
-                // A lesson shows the usual case: more than one removal, and for a triple all three digits in play
-                if (index == 0 && it.pattern.placements.isEmpty() && effects !in 2..3) 20 else 0
-        }
+/** One position for each of [numbers], all from different puzzles, as varied as possible and unlike the [published] ones. */
+private fun choose(found: List<Found>, numbers: List<String>, published: List<Pattern>, used: MutableSet<String>): List<Found> {
+    val chosen = published.toMutableList()
+    return numbers.map { number ->
+        val example = number == Exercise.EXAMPLE
+        val next = found.filter { it.puzzle.id !in used && it.pattern.technique to it.puzzle.id !in REJECTED && (!example || it.misses.isNotEmpty()) }.minByOrNull { it ->
+            val pattern = it.pattern
+            fun repeated(key: (Pattern) -> Any?) = chosen.count { other -> key(other) == key(pattern) }
+            it.cost + 4 * repeated { p -> p.houses.firstOrNull()?.type } + 4 * repeated { p -> p.digits } + 6 * repeated { p -> p.effects.size } + 3 * repeated { p -> p.houses } +
+                // A lesson shows the usual case: more than one removal if there can be, not every cell with every digit
+                (if (example && pattern.placements.isEmpty() && pattern.technique != "two-string-kite" && pattern.effects.size !in 2..3) 20 else 0) +
+                (if (example && pattern.cells.any { cell -> pattern.technique.startsWith("naked-") && it.at.candidates[cell].size == pattern.digits.size && pattern.digits.size > 2 }) 40 else 0) +
+                (if (example && pattern.technique == "swordfish" && pattern.cells.size == 9) 40 else 0)
+        } ?: error("Not enough positions for ${found.firstOrNull()?.pattern?.technique}, number $number")
         used += next.puzzle.id
-        chosen += next
+        chosen += next.pattern
+        next
     }
-    return chosen
 }
 
 private fun exercise(found: Found, id: String, example: Boolean): Exercise {

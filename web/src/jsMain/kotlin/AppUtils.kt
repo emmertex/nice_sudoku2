@@ -45,9 +45,10 @@ internal fun SudokuApp.clearToast() {
     }
 }
 
-internal const val APP_VERSION = "v1.7.0"
+internal const val APP_VERSION = "v1.8.0"
 
 internal fun SudokuApp.loadChangelog() {
+    val onboarding = firstRun
     changelogLoading = true
     changelogError = null
     currentVersion = APP_VERSION
@@ -62,13 +63,13 @@ internal fun SudokuApp.loadChangelog() {
         when {
             GameStateManager.getLastSeenVersion() == APP_VERSION -> {}
             // Nothing is new to someone who has never played
-            firstRun -> GameStateManager.setLastSeenVersion(APP_VERSION)
+            onboarding -> GameStateManager.setLastSeenVersion(APP_VERSION)
             else -> showVersionModal = true
         }
-        render()
+        if (showVersionModal) render()
     }.catch {
         changelogLoading = false
         changelogError = "Could not load release notes. Please try again."
-        render()
+        if (showVersionModal) render()
     }
 }

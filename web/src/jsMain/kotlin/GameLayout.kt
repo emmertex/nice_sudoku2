@@ -18,6 +18,8 @@ internal object BoardGeometry {
     /** Leading edge of row or column [index]. */
     fun cellStart(index: Int): Int = PAD + index * (CELL + GAP) + index / 3 * (BOX_GAP - GAP)
 
+    fun cellCentre(index: Int): Double = cellStart(index) + CELL / 2.0
+
     /** Centre of pencil mark slot [slot] (0-2) in row or column [index]. */
     fun markCentre(index: Int, slot: Int): Int =
         cellStart(index) + CELL_PAD + (CELL - 2 * CELL_PAD) * (2 * slot + 1) / 6

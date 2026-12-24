@@ -14,6 +14,8 @@
         }
     },
     "compare": "Pointing geht von einem Block aus und entfernt Kandidaten aus dem Rest einer Zeile oder Spalte. Claiming geht von einer Zeile oder Spalte aus und entfernt Kandidaten aus dem Rest eines Blocks.",
+    "compareTriples": "Ein nacktes Tripel sind drei Zellen, die zusammen nur drei Ziffern haben. Diese Ziffern verschwinden aus den anderen Zellen des Hauses. Ein verstecktes Tripel sind drei Ziffern, die zusammen nur drei Plätze haben. Die anderen Ziffern verschwinden aus diesen Zellen. Einmal zählen Sie die Ziffern der Zellen, einmal die Plätze der Ziffern.",
+    "compareFish": "Ein X-Wing hat zwei Linien, deren Plätze in denselben zwei kreuzenden Linien liegen. Ein Swordfish hat drei Linien und drei kreuzende Linien. Keine zwei seiner Linien müssen einander gleichen. Nur alle drei zusammen müssen innerhalb von drei kreuzenden Linien bleiben.",
     "lessons": {
         "naked-single": {
             "look": "Suchen Sie eine Zelle, in der alle Ziffern bis auf eine ausgeschlossen sind. Gute Ausgangspunkte sind Zellen, deren Zeile, Spalte und Block schon gut gefüllt sind.",
@@ -50,10 +52,40 @@
             "why": "Die Ziffern {{digits}} müssen beide in {{house}} vorkommen, und {{cells}} sind ihre einzigen Plätze. Damit sind beide Zellen belegt, also können dort alle anderen Kandidaten weg.",
             "trap": "{{missHouse}}: Die Ziffern {{missDigits}} haben zwei Zellen gemeinsam, aber eine der Ziffern passt auch in {{extra}}. Sie könnte dort stehen, also ist das kein Paar."
         },
+        "hidden-triple": {
+            "look": "Suchen Sie drei Ziffern, die nur in dieselben drei Zellen eines Hauses passen. Nicht jede Ziffer muss in alle drei Zellen passen. Meist verstecken andere Kandidaten das Tripel. Zählen Sie deshalb die Plätze der Ziffern, nicht die Kandidaten der Zellen.",
+            "why": "Die Ziffern {{digits}} müssen alle in {{house}} vorkommen, und {{cells}} sind ihre einzigen Plätze. Damit sind alle drei Zellen belegt, also können dort alle anderen Kandidaten weg.",
+            "trap": "{{missHouse}}: Die Ziffern {{missDigits}} haben drei Zellen gemeinsam, aber eine der Ziffern passt auch in {{extra}}. Sie könnte dort stehen, also ist das kein Tripel."
+        },
+        "naked-quadruple": {
+            "look": "Suchen Sie vier Zellen im selben Haus, die zusammen nur vier verschiedene Ziffern haben. Keine Zelle muss alle vier haben: Auch Zellen mit 1 und 2, mit 2 und 3, mit 3 und 4 und mit 1 und 4 sind ein Vierer.",
+            "why": "Vier Zellen, vier Ziffern: {{cells}} teilen {{digits}} in irgendeiner Reihenfolge unter sich auf. Es zählt, wie viele Ziffern alle vier Zellen zusammen haben, nicht wie viele eine einzelne hat. Keine andere Zelle von {{house}} kann eine dieser Ziffern enthalten.",
+            "trap": "{{missCells}} sehen ähnlich aus, haben aber zusammen fünf Ziffern: {{missDigits}}. Vier Zellen können fünf Ziffern nicht aufbrauchen, also lässt sich nichts entfernen."
+        },
+        "hidden-quadruple": {
+            "look": "Suchen Sie vier Ziffern, die nur in dieselben vier Zellen eines Hauses passen. Beginnen Sie mit den Ziffern, die dort nur noch wenige Plätze haben. Welche anderen Kandidaten die Zellen haben, spielt zunächst keine Rolle.",
+            "why": "Die Ziffern {{digits}} müssen alle in {{house}} vorkommen, und {{cells}} sind ihre einzigen Plätze. Vier Ziffern füllen vier Zellen, also können dort alle anderen Kandidaten weg.",
+            "trap": "{{missHouse}}: Die Ziffern {{missDigits}} haben vier Zellen gemeinsam, aber eine der Ziffern passt auch in {{extra}}. Sie könnte dort stehen, also ist das kein Vierer."
+        },
         "x-wing": {
             "look": "Verfolgen Sie eine einzelne Ziffer. Suchen Sie zwei Zeilen, in denen sie in genau zwei Zellen passt, und zwar in denselben zwei Spalten. Genauso funktioniert es mit zwei Spalten und zwei Zeilen.",
             "why": "Jede der beiden Linien ({{houses}}) braucht eine {{digits}}. Die beiden können nicht in derselben kreuzenden Linie liegen, also liegt je eine in {{covers}}. Damit sind beide vergeben, und der Rest von {{covers}} kann keine {{digits}} enthalten.",
             "trap": "Für {{missDigits}} passen zwei Linien fast zusammen, aber {{missHouse}} hat einen dritten Platz in {{extra}}. Die Ziffer könnte dort stehen, also ist das kein X-Wing."
+        },
+        "swordfish": {
+            "look": "Verfolgen Sie eine einzelne Ziffer. Suchen Sie drei Zeilen, in denen sie nur in zwei oder drei Zellen passt, und zwar alle in denselben drei Spalten. Genauso funktioniert es mit drei Spalten und drei Zeilen.",
+            "why": "Jede der drei Linien ({{houses}}) braucht eine {{digits}}. Keine zwei davon können in derselben kreuzenden Linie liegen, also liegt je eine in {{covers}}. Damit sind alle drei vergeben, und der Rest von {{covers}} kann keine {{digits}} enthalten. Es macht nichts, wenn einige der neun Kreuzungen als Plätze ausfallen.",
+            "trap": "Für {{missDigits}} passen drei Linien fast zusammen, aber {{missHouse}} hat einen weiteren Platz in {{extra}}, außerhalb der drei kreuzenden Linien. Die Ziffer könnte dort stehen, also ist das kein Swordfish."
+        },
+        "skyscraper": {
+            "look": "Verfolgen Sie eine einzelne Ziffer. Suchen Sie zwei Zeilen, in denen sie in genau zwei Zellen passt. Jede davon ist eine starke Verbindung: An einem ihrer beiden Enden steht die Ziffer. Je ein Ende muss in derselben Spalte liegen. Genauso funktioniert es mit zwei Spalten und einer Zeile.",
+            "why": "{{joined1}} und {{joined2}} liegen beide in {{cover}}, also können sie nicht beide {{digits}} enthalten. Deshalb hat mindestens eine der beiden Verbindungen ihre {{digits}} am freien Ende, in {{free1}} oder {{free2}}. Eine Zelle, die beide freien Enden sieht, kann keine {{digits}} enthalten.",
+            "trap": "{{missCells}} hat ebenfalls den Kandidaten {{missDigits}}, sieht aber nur eines der freien Enden. Vielleicht steht die {{missDigits}} gerade am anderen Ende, also bleibt der Kandidat."
+        },
+        "two-string-kite": {
+            "look": "Verfolgen Sie eine einzelne Ziffer. Suchen Sie eine Zeile und eine Spalte, in denen sie in genau zwei Zellen passt. Je ein Ende muss im selben Block liegen, und zwar in zwei verschiedenen Zellen. Die beiden anderen Enden liegen außerhalb dieses Blocks.",
+            "why": "{{joined1}} und {{joined2}} liegen beide in {{cover}}, also können sie nicht beide {{digits}} enthalten. Deshalb hat mindestens eine der beiden Verbindungen ihre {{digits}} am äußeren Ende, in {{free1}} oder {{free2}}. Die Zelle, die beide äußeren Enden sieht, kann keine {{digits}} enthalten.",
+            "trap": "{{missCells}} hat ebenfalls den Kandidaten {{missDigits}}, sieht aber nur eines der äußeren Enden. Vielleicht steht die {{missDigits}} gerade am anderen Ende, also bleibt der Kandidat."
         },
         "xy-wing": {
             "look": "Suchen Sie eine Zelle mit zwei Kandidaten, das Scharnier. Es muss zwei andere Zellen mit zwei Kandidaten sehen, die Zangen. Jede Zange hat eine andere Ziffer mit dem Scharnier gemeinsam, und beide Zangen haben dieselbe dritte Ziffer.",

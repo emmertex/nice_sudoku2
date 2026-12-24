@@ -17,6 +17,10 @@ internal fun FlowContent.learnHelp(app: SudokuApp) {
             +localized("ui.learn.guide")
             onClickFunction = { app.openLearn() }
         }
+        h3 { +localized("ui.practice.title") }
+        p { +localized("ui.practice.help") }
+        h3 { +localized("ui.practice.schedule") }
+        p { +localized("ui.practice.scheduleText", "days" to reviewDays()) }
         h3 { +localized("ui.progressive.setting") }
         p { +localized("ui.progressive.onDesc") }
     }

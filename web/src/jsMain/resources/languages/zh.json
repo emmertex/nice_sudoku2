@@ -711,7 +711,10 @@
                 "lookalike": "只是看起来像：{{value}}",
                 "place": "填入：{{value}}",
                 "remove": "移除：{{value}}",
-                "digitsIn": "{{cells}} 中的 {{digits}}"
+                "digitsIn": "{{cells}} 中的 {{digits}}",
+                "links": "强链：{{value}}",
+                "joint": "相连于：{{value}}",
+                "ends": "自由端：{{value}}"
             },
             "cell": {
                 "pattern": "属于该模式",
@@ -719,8 +722,85 @@
                 "place": "此处填 {{digit}}",
                 "remove": "可以移除 {{digits}}",
                 "chosenPlace": "你的答案：{{digit}}",
-                "chosenRemove": "已标记为移除：{{digits}}"
+                "chosenRemove": "已标记为移除：{{digits}}",
+                "end": "强链的自由端"
             }
+        },
+        "practice": {
+            "title": "练习小节",
+            "desc": "为你挑选的几道题：有到期该复习的，也有新的。不计时，随时可以停下。",
+            "beginner": "第一次来？从{{techniques}}开始：几道简短的题，不计时，随时可以停下。",
+            "start": {
+                "other": "开始 {{count}} 道题"
+            },
+            "options": "选择题目",
+            "resume": "继续练习",
+            "resumeAt": "未完成的练习：第 {{number}} 题，共 {{total}} 题",
+            "discard": "放弃这次练习",
+            "discarded": "已放弃这次练习。你已给出的答案仍保留在学习进度中。",
+            "unreadable": "有一次未完成的练习无法读取。它已保留，供恢复导出使用。",
+            "size": "题目数量",
+            "source": "练习内容",
+            "recommended": "为我推荐",
+            "family": "一类技巧",
+            "techniques": "指定技巧",
+            "recognition": "先认出技巧",
+            "recognitionDesc": "技巧的名称会隐藏起来。先说出适用的是哪一种，再找出这一步。",
+            "planned": {
+                "other": "这次练习有 {{count}} 道题。"
+            },
+            "short": "目前可用的题目比你选择的少。其他题目会在以后的日子再出现。",
+            "none": "今天没有可用的题目。请选择其他技巧，或明天再来。",
+            "hiddenPlan": "认出技巧后，才会显示它的名称。",
+            "question": "第 {{number}} 题，共 {{total}} 题",
+            "whichHouse": "{{house}}中可以使用其中一种技巧。是哪一种？",
+            "whichDigit": "其中一种技巧可以从至少一个单元格中移除 {{digit}}。是哪一种？",
+            "choices": "技巧",
+            "pickFirst": "请先选择一种技巧。",
+            "identified": "对，是{{technique}}。现在找出这一步。",
+            "notThis": "{{technique}}在这里不适用。再看一看，或直接查看技巧名称。",
+            "told": "这里的技巧是{{technique}}。现在找出这一步，它会记为借助帮助完成。",
+            "revealTechnique": "显示技巧",
+            "skip": "跳过",
+            "next": "下一题",
+            "finish": "查看小结",
+            "exit": "退出练习",
+            "ended": "这次练习已在另一个标签页中结束或重置。没有记录任何内容。",
+            "answeredElsewhere": "这道题已在另一个标签页中作答。",
+            "resetElsewhere": "学习进度已在另一个标签页中重置。这个答案没有记录。",
+            "reasons": {
+                "helped": "上次借助了帮助",
+                "due": "该复习了",
+                "same_technique": "新局面：这种技巧你曾借助帮助",
+                "new": "还没试过的局面",
+                "start": "适合入门",
+                "early": "还没到复习时间，但符合你的选择"
+            },
+            "summary": "练习完成",
+            "counts": {
+                "alone": "独立完成：{{count}}",
+                "helped": "借助帮助：{{count}}",
+                "skipped": "跳过：{{count}}"
+            },
+            "outcomes": {
+                "alone": "独立完成",
+                "helped": "借助帮助",
+                "skipped": "跳过"
+            },
+            "nextLesson": "建议接下来学习：{{technique}}",
+            "again": "再来一次",
+            "mine": "我的练习",
+            "mineEmpty": "还没有练习记录。你的第一道练习题会显示在这里。",
+            "mineNote": "“试过”只表示你做过这道题。“独立完成”表示你至少有一次没有借助帮助，并且第一次就答对。两者都不是对水平的评分：该复习的题目会告诉你哪里值得再看一看。",
+            "stored": "对每道练习题，此浏览器会记住你是独立完成还是借助帮助完成、最后一次尝试是哪一天，以及何时该复习。每道题只有一条记录，另有一次未完成的练习，并不保存每次尝试的列表。",
+            "details": "各技巧详情",
+            "tried": "试过：{{done}} / {{total}}",
+            "due": "该复习：{{count}}",
+            "last": "最近练习：{{date}}",
+            "help": "一次练习会连续出三道、五道或十道题。你可以自己选择内容，也可以采用推荐：先是到期该复习的和曾借助帮助的，然后是新局面。中途退出后，可以以后再继续。选择“先认出技巧”时，要先说出技巧名称，再找出这一步。",
+            "schedule": "练习题何时再次出现",
+            "scheduleText": "独立完成的练习题过一段时间会再次出现。间隔依次为 {{days}} 天，以后每在另一天成功一次就会延长。借助帮助或答错后，它会在第二天再次出现，间隔也从头开始。每道题一天最多推进一次。没有任何题目会过期：逾期的只是等着你。打开课程、答得快或在对局中使用提示都不计入。",
+            "resetAlso": "未完成的练习也会随之结束。"
         },
         "house": {
             "row": "第 {{number}} 行",
@@ -741,7 +821,13 @@
             "hidden-pair": "{{house}}中有两个数字构成隐性数对。可以从它所在的两个单元格中移除哪些其他候选数？",
             "x-wing": "盘面上有一个关于 {{digit}} 的 X-Wing。可以从哪些单元格中移除 {{digit}}？",
             "xy-wing": "一个 XY-Wing 证明某些单元格不可能是 {{digit}}。可以从哪些单元格中移除 {{digit}}？",
-            "xyz-wing": "一个 XYZ-Wing 证明某些单元格不可能是 {{digit}}。可以从哪些单元格中移除 {{digit}}？"
+            "xyz-wing": "一个 XYZ-Wing 证明某些单元格不可能是 {{digit}}。可以从哪些单元格中移除 {{digit}}？",
+            "hidden-triple": "{{house}}中有三个数字构成隐性三数组。可以从它所在的三个单元格中移除哪些其他候选数？",
+            "naked-quadruple": "{{house}}中有四个单元格构成显性四数组。可以从{{house}}的其他单元格中移除什么？",
+            "hidden-quadruple": "{{house}}中有四个数字构成隐性四数组。可以从它所在的四个单元格中移除哪些其他候选数？",
+            "swordfish": "盘面上有一个关于 {{digit}} 的剑鱼。可以从哪些单元格中移除 {{digit}}？",
+            "skyscraper": "一个摩天大楼证明至少有一个单元格不可能是 {{digit}}。可以从哪些单元格中移除 {{digit}}？",
+            "two-string-kite": "一个双线风筝证明有一个单元格不可能是 {{digit}}。可以从哪个单元格中移除 {{digit}}？"
         },
         "feedback": {
             "empty": "请先选择一个单元格和一个数字。",
@@ -768,7 +854,9 @@
             "hiddenSubset": "{{house}}：数字 {{digits}} 只能填入 {{cells}}。单元格与数字的个数相同。",
             "fish": "{{houses}}：{{digits}} 的所有候选数都在 {{cells}} 中。这些单元格也全都落在{{covers}}中。",
             "xyWing": "铰链 {{hinge}} 可以是 {{x}} 或 {{y}}。它能看到两个钳子：{{pincer1}}，候选数为 {{x}} 和 {{z}}；{{pincer2}}，候选数为 {{y}} 和 {{z}}。",
-            "xyzWing": "铰链 {{hinge}} 可以是 {{x}}、{{y}} 或 {{z}}。它能看到两个钳子：{{pincer1}}，候选数为 {{x}} 和 {{z}}；{{pincer2}}，候选数为 {{y}} 和 {{z}}。"
+            "xyzWing": "铰链 {{hinge}} 可以是 {{x}}、{{y}} 或 {{z}}。它能看到两个钳子：{{pincer1}}，候选数为 {{x}} 和 {{z}}；{{pincer2}}，候选数为 {{y}} 和 {{z}}。",
+            "skyscraper": "{{line1}}：{{digits}} 只能填入 {{joined1}} 和 {{free1}}；{{line2}}：只能填入 {{joined2}} 和 {{free2}}。这是两条强链。{{joined1}} 和 {{joined2}} 这两端都在{{cover}}上，{{free1}} 和 {{free2}} 是自由端。",
+            "kite": "{{line1}}：{{digits}} 只能填入 {{joined1}} 和 {{free1}}；{{line2}}：只能填入 {{joined2}} 和 {{free2}}。这是两条强链。内端 {{joined1}} 和 {{joined2}} 是{{cover}}中两个不同的单元格，{{free1}} 和 {{free2}} 是外端。"
         },
         "progressive": {
             "setting": "分步提示",

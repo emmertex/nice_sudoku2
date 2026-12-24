@@ -719,7 +719,10 @@
                 "lookalike": "Se parece: {{value}}",
                 "place": "Colocar: {{value}}",
                 "remove": "Eliminar: {{value}}",
-                "digitsIn": "{{digits}} en {{cells}}"
+                "digitsIn": "{{digits}} en {{cells}}",
+                "links": "Enlaces fuertes: {{value}}",
+                "joint": "Unidos en: {{value}}",
+                "ends": "Extremos libres: {{value}}"
             },
             "cell": {
                 "pattern": "parte del patrón",
@@ -727,8 +730,89 @@
                 "place": "aquí va {{digit}}",
                 "remove": "se puede eliminar: {{digits}}",
                 "chosenPlace": "tu respuesta: {{digit}}",
-                "chosenRemove": "marcado para eliminar: {{digits}}"
+                "chosenRemove": "marcado para eliminar: {{digits}}",
+                "end": "extremo libre de un enlace fuerte"
             }
+        },
+        "practice": {
+            "title": "Sesión de práctica",
+            "desc": "Unas pocas preguntas elegidas para ti, entre lo que toca repasar y lo que es nuevo. Sin reloj, y puedes parar cuando quieras.",
+            "beginner": "¿Es tu primera vez aquí? Empieza con {{techniques}}: unas pocas preguntas cortas, sin reloj, y puedes parar cuando quieras.",
+            "start": {
+                "one": "Empezar {{count}} pregunta",
+                "many": "Empezar {{count}} preguntas",
+                "other": "Empezar {{count}} preguntas"
+            },
+            "options": "Elegir preguntas",
+            "resume": "Continuar la sesión",
+            "resumeAt": "Sesión sin terminar: pregunta {{number}} de {{total}}",
+            "discard": "Descartar la sesión",
+            "discarded": "Sesión descartada. Las respuestas que ya has dado siguen en tu progreso.",
+            "unreadable": "No se pudo leer una sesión sin terminar. Se conserva para la exportación de recuperación.",
+            "size": "Cuántas preguntas",
+            "source": "Qué practicar",
+            "recommended": "Recomendado para mí",
+            "family": "Una familia de técnicas",
+            "techniques": "Técnicas concretas",
+            "recognition": "Reconocer primero la técnica",
+            "recognitionDesc": "El nombre de la técnica queda oculto. Di cuál se aplica antes de buscar la jugada.",
+            "planned": {
+                "one": "Esta sesión tiene {{count}} pregunta.",
+                "many": "Esta sesión tiene {{count}} preguntas.",
+                "other": "Esta sesión tiene {{count}} preguntas."
+            },
+            "short": "Hay menos posiciones listas de las que has pedido. Otras volverán otro día.",
+            "none": "Hoy no hay nada listo. Elige otras técnicas o vuelve mañana.",
+            "hiddenPlan": "Las técnicas se nombran a medida que las reconoces.",
+            "question": "Pregunta {{number}} de {{total}}",
+            "whichHouse": "{{house}}: aquí se puede usar una de estas técnicas. ¿Cuál?",
+            "whichDigit": "Una de estas técnicas elimina {{digit}} de al menos una celda. ¿Cuál?",
+            "choices": "Técnicas",
+            "pickFirst": "Elige primero una técnica.",
+            "identified": "Sí: {{technique}}. Ahora busca la jugada.",
+            "notThis": "{{technique}}: esta técnica no se aplica aquí. Mira otra vez o revela la técnica.",
+            "told": "La técnica es: {{technique}}. Ahora busca la jugada. Cuenta como resuelta con ayuda.",
+            "revealTechnique": "Revelar la técnica",
+            "skip": "Saltar",
+            "next": "Siguiente pregunta",
+            "finish": "Ver resumen",
+            "exit": "Salir de la sesión",
+            "ended": "Esta sesión se terminó o se restableció en otra pestaña. No se ha guardado nada.",
+            "answeredElsewhere": "Esta pregunta ya se respondió en otra pestaña.",
+            "resetElsewhere": "El progreso de aprendizaje se restableció en otra pestaña. Esta respuesta no se ha guardado.",
+            "reasons": {
+                "helped": "La última vez necesitaste ayuda",
+                "due": "Toca repasar",
+                "same_technique": "Posición nueva: con esta técnica necesitaste ayuda",
+                "new": "Una posición que aún no has probado",
+                "start": "Un buen punto de partida",
+                "early": "Aún no toca repasar, pero encaja con tu elección"
+            },
+            "summary": "Sesión terminada",
+            "counts": {
+                "alone": "Por tu cuenta: {{count}}",
+                "helped": "Con ayuda: {{count}}",
+                "skipped": "Saltadas: {{count}}"
+            },
+            "outcomes": {
+                "alone": "por tu cuenta",
+                "helped": "con ayuda",
+                "skipped": "saltada"
+            },
+            "nextLesson": "Siguiente lección sugerida: {{technique}}",
+            "again": "Nueva sesión",
+            "mine": "Mi práctica",
+            "mineEmpty": "Aún no has practicado nada. Tu primer ejercicio aparecerá aquí.",
+            "mineNote": "«Probados» solo dice que has trabajado en un ejercicio. «Por tu cuenta» dice que alguna vez tu primera respuesta fue correcta y sin ayuda. Ninguno de los dos es una nota: lo que toca repasar muestra dónde conviene mirar otra vez.",
+            "stored": "De cada ejercicio, este navegador guarda si lo resolviste por tu cuenta o con ayuda, el último día que lo probaste y cuándo toca repasarlo. Es un registro por ejercicio y una sesión sin terminar, no una lista de todos los intentos.",
+            "details": "Detalles por técnica",
+            "tried": "Probados: {{done}} de {{total}}",
+            "due": "Toca repasar: {{count}}",
+            "last": "Última práctica: {{date}}",
+            "help": "Una sesión de práctica hace tres, cinco o diez preguntas seguidas. Elige qué pregunta o acepta la recomendación: primero lo que toca repasar y lo que necesitó ayuda, después posiciones nuevas. Si sales, puedes continuarla más tarde. Con «Reconocer primero la técnica», nombras la técnica antes de buscar la jugada.",
+            "schedule": "Cuándo vuelven los ejercicios",
+            "scheduleText": "Un ejercicio que resuelves por tu cuenta vuelve al cabo de un tiempo. Los intervalos son de {{days}} días y crecen con cada acierto en un día posterior. Tras una ayuda o una respuesta incorrecta, vuelve al día siguiente y los intervalos empiezan de nuevo. Un ejercicio avanza como mucho una vez al día. Nada caduca: lo atrasado simplemente espera. Abrir una lección, responder rápido o usar pistas en una partida no cuenta.",
+            "resetAlso": "También termina la sesión de práctica que esté a medias."
         },
         "house": {
             "row": "fila {{number}}",
@@ -749,7 +833,13 @@
             "hidden-pair": "{{house}}: dos dígitos forman un par oculto. ¿Qué otros candidatos se pueden eliminar de sus dos celdas?",
             "x-wing": "Hay un X-Wing de {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
             "xy-wing": "Un XY-Wing demuestra que algunas celdas no pueden ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
-            "xyz-wing": "Un XYZ-Wing demuestra que algunas celdas no pueden ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?"
+            "xyz-wing": "Un XYZ-Wing demuestra que algunas celdas no pueden ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
+            "hidden-triple": "{{house}}: tres dígitos forman un trío oculto. ¿Qué otros candidatos se pueden eliminar de sus tres celdas?",
+            "naked-quadruple": "{{house}}: cuatro celdas forman un cuarteto desnudo. ¿Qué se puede eliminar de las demás celdas de esta casa?",
+            "hidden-quadruple": "{{house}}: cuatro dígitos forman un cuarteto oculto. ¿Qué otros candidatos se pueden eliminar de sus cuatro celdas?",
+            "swordfish": "Hay un Swordfish de {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
+            "skyscraper": "Un rascacielos demuestra que al menos una celda no puede ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
+            "two-string-kite": "Una cometa de dos cuerdas demuestra que una celda no puede ser {{digit}}. ¿De qué celda se puede eliminar {{digit}}?"
         },
         "feedback": {
             "empty": "Primero selecciona una celda y elige un dígito.",
@@ -776,7 +866,9 @@
             "hiddenSubset": "{{house}}: los dígitos {{digits}} solo caben en {{cells}}. Hay tantas celdas como dígitos.",
             "fish": "{{houses}}: todos los candidatos de {{digits}} están en {{cells}}. Todas estas celdas están también en estas casas: {{covers}}.",
             "xyWing": "La bisagra {{hinge}} puede ser {{x}} o {{y}}. Ve las dos pinzas: {{pincer1}}, con {{x}} y {{z}}, y {{pincer2}}, con {{y}} y {{z}}.",
-            "xyzWing": "La bisagra {{hinge}} puede ser {{x}}, {{y}} o {{z}}. Ve las dos pinzas: {{pincer1}}, con {{x}} y {{z}}, y {{pincer2}}, con {{y}} y {{z}}."
+            "xyzWing": "La bisagra {{hinge}} puede ser {{x}}, {{y}} o {{z}}. Ve las dos pinzas: {{pincer1}}, con {{x}} y {{z}}, y {{pincer2}}, con {{y}} y {{z}}.",
+            "skyscraper": "{{line1}}: {{digits}} solo cabe en {{joined1}} y {{free1}}; {{line2}}: solo en {{joined2}} y {{free2}}. Son dos enlaces fuertes. Los extremos {{joined1}} y {{joined2}} comparten casa ({{cover}}), y {{free1}} y {{free2}} son los extremos libres.",
+            "kite": "{{line1}}: {{digits}} solo cabe en {{joined1}} y {{free1}}; {{line2}}: solo en {{joined2}} y {{free2}}. Son dos enlaces fuertes. Los extremos interiores {{joined1}} y {{joined2}} son dos celdas distintas del mismo bloque ({{cover}}), y {{free1}} y {{free2}} son los extremos exteriores."
         },
         "progressive": {
             "setting": "Pistas paso a paso",

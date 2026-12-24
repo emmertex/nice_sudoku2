@@ -14,6 +14,8 @@
         }
     },
     "compare": "Les candidats pointeurs partent d’une boîte et retirent des candidats du reste d’une ligne ou d’une colonne. Les candidats revendicateurs partent d’une ligne ou d’une colonne et retirent des candidats du reste d’une boîte.",
+    "compareTriples": "Un triplet nu, ce sont trois cellules qui n’ont que trois chiffres à elles trois : ces chiffres disparaissent des autres cellules de la maison. Un triplet caché, ce sont trois chiffres qui n’ont que trois places à eux trois : les autres chiffres disparaissent de ces cellules. Pour l’un, comptez les chiffres des cellules ; pour l’autre, les places des chiffres.",
+    "compareFish": "Un X-Wing a deux lignes dont les places se trouvent dans les deux mêmes colonnes, ou l’inverse. Un Swordfish a trois lignes et trois colonnes. Il n’est pas nécessaire que deux de ses lignes se correspondent. Il suffit que les trois ensemble restent dans trois colonnes.",
     "lessons": {
         "naked-single": {
             "look": "Cherchez une cellule où tous les chiffres sauf un sont exclus. Commencez de préférence par les cellules dont la ligne, la colonne et la boîte sont déjà bien remplies.",
@@ -50,10 +52,40 @@
             "why": "Les chiffres {{digits}} doivent tous deux apparaître dans la {{house}}, et {{cells}} sont leurs seules places. Les deux cellules sont donc prises, et tous les autres candidats y sont à retirer.",
             "trap": "{{missHouse}} : les chiffres {{missDigits}} ont deux cellules en commun, mais l’un d’eux peut aussi aller dans {{extra}}. Il pourrait s’y trouver, ce n’est donc pas une paire."
         },
+        "hidden-triple": {
+            "look": "Cherchez trois chiffres qui n’ont leur place que dans les trois mêmes cellules d’une maison. Chaque chiffre n’a pas besoin des trois cellules. D’autres candidats cachent en général le triplet : comptez donc les places des chiffres, pas les candidats des cellules.",
+            "why": "Les chiffres {{digits}} doivent tous apparaître dans la {{house}}, et {{cells}} sont leurs seules places. Les trois cellules sont donc prises, et tous les autres candidats y sont à retirer.",
+            "trap": "{{missHouse}} : les chiffres {{missDigits}} ont trois cellules en commun, mais l’un d’eux peut aussi aller dans {{extra}}. Il pourrait s’y trouver, ce n’est donc pas un triplet."
+        },
+        "naked-quadruple": {
+            "look": "Cherchez quatre cellules d’une même maison qui n’ont que quatre chiffres différents à elles quatre. Aucune cellule n’a besoin d’avoir les quatre : des cellules avec 1 et 2, avec 2 et 3, avec 3 et 4, et avec 1 et 4 forment aussi un quadruplet.",
+            "why": "Quatre cellules, quatre chiffres : {{cells}} se partagent {{digits}}, dans un ordre quelconque. Ce qui compte, c’est le nombre de chiffres des quatre cellules ensemble, pas celui d’une seule. Aucune autre cellule de la {{house}} ne peut contenir l’un de ces chiffres.",
+            "trap": "{{missCells}} se ressemblent, mais ont ensemble cinq chiffres : {{missDigits}}. Quatre cellules ne peuvent pas épuiser cinq chiffres, on ne peut donc rien retirer."
+        },
+        "hidden-quadruple": {
+            "look": "Cherchez quatre chiffres qui n’ont leur place que dans les quatre mêmes cellules d’une maison. Commencez par les chiffres qui n’y ont plus que peu de places. Les autres candidats des cellules n’ont pas d’importance au début.",
+            "why": "Les chiffres {{digits}} doivent tous apparaître dans la {{house}}, et {{cells}} sont leurs seules places. Quatre chiffres remplissent quatre cellules, donc tous les autres candidats y sont à retirer.",
+            "trap": "{{missHouse}} : les chiffres {{missDigits}} ont quatre cellules en commun, mais l’un d’eux peut aussi aller dans {{extra}}. Il pourrait s’y trouver, ce n’est donc pas un quadruplet."
+        },
         "x-wing": {
             "look": "Suivez un seul chiffre. Cherchez deux lignes où il peut aller dans exactement deux cellules, situées dans les deux mêmes colonnes. Cela marche de la même façon avec deux colonnes et deux lignes.",
             "why": "Chacune de ces deux maisons ({{houses}}) a besoin d’un {{digits}}. Les deux ne peuvent pas partager une même maison transversale, il y en a donc un dans chacune des maisons {{covers}}. Celles-ci ont ainsi déjà leur {{digits}}, et le reste de leurs cellules ne peut pas en contenir.",
             "trap": "Pour le {{missDigits}}, le motif est presque complet, mais la {{missHouse}} a une troisième place dans {{extra}}. Le chiffre pourrait s’y trouver, ce n’est donc pas un X-Wing."
+        },
+        "swordfish": {
+            "look": "Suivez un seul chiffre. Cherchez trois lignes où il ne peut aller que dans deux ou trois cellules, toutes situées dans les trois mêmes colonnes. Cela marche de la même façon avec trois colonnes et trois lignes.",
+            "why": "Chacune de ces trois maisons ({{houses}}) a besoin d’un {{digits}}. Deux d’entre eux ne peuvent pas partager une même maison transversale, il y en a donc un dans chacune des maisons {{covers}}. Celles-ci ont ainsi déjà leur {{digits}}, et le reste de leurs cellules ne peut pas en contenir. Peu importe que certains des neuf croisements ne soient pas des places possibles.",
+            "trap": "Pour le {{missDigits}}, le motif est presque complet, mais la {{missHouse}} a une autre place dans {{extra}}, en dehors des trois maisons transversales. Le chiffre pourrait s’y trouver, ce n’est donc pas un Swordfish."
+        },
+        "skyscraper": {
+            "look": "Suivez un seul chiffre. Cherchez deux lignes où il peut aller dans exactement deux cellules. Chacune est alors un lien fort : le chiffre se trouve à l’une de ses deux extrémités. Une extrémité de chaque lien doit être dans la même colonne. Cela marche de la même façon avec deux colonnes et une ligne.",
+            "why": "{{joined1}} et {{joined2}} sont toutes deux dans la {{cover}}, elles ne peuvent donc pas contenir toutes deux {{digits}}. Au moins un des deux liens a donc son {{digits}} à l’extrémité libre, dans {{free1}} ou {{free2}}. Une cellule qui voit les deux extrémités libres ne peut pas contenir {{digits}}.",
+            "trap": "{{missCells}} a aussi le candidat {{missDigits}}, mais ne voit qu’une seule des extrémités libres. Le {{missDigits}} est peut-être à l’autre extrémité, donc le candidat reste."
+        },
+        "two-string-kite": {
+            "look": "Suivez un seul chiffre. Cherchez une ligne et une colonne où il peut aller dans exactement deux cellules. Une extrémité de chacune doit être dans la même boîte, dans deux cellules différentes. Les deux autres extrémités sont hors de cette boîte.",
+            "why": "{{joined1}} et {{joined2}} sont toutes deux dans la {{cover}}, elles ne peuvent donc pas contenir toutes deux {{digits}}. Au moins un des deux liens a donc son {{digits}} à l’extrémité extérieure, dans {{free1}} ou {{free2}}. La cellule qui voit les deux extrémités extérieures ne peut pas contenir {{digits}}.",
+            "trap": "{{missCells}} a aussi le candidat {{missDigits}}, mais ne voit qu’une seule des extrémités extérieures. Le {{missDigits}} est peut-être à l’autre extrémité, donc le candidat reste."
         },
         "xy-wing": {
             "look": "Cherchez une cellule à deux candidats, la charnière. Elle doit voir deux autres cellules à deux candidats, les pinces. Chaque pince a un chiffre différent en commun avec la charnière, et les deux pinces ont le même troisième chiffre.",

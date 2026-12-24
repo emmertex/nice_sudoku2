@@ -82,7 +82,7 @@ fun patternsInScope(exercise: Exercise, at: Position = exercise.position()): Lis
         val digit = exercise.scope.digit
         // Naked cells may share two houses, of which the pattern names one
         (house == null || (if (exercise.technique.startsWith("naked-")) house.cells.containsAll(pattern.cells) else house in pattern.houses)) &&
-            // Of the digits of a wing, the question names the one to remove
+            // Of the digits of a wing, the question names the one to remove. Fish and strong links have one digit
             (digit == null || pattern.digits.last() == digit)
     }
 
@@ -96,6 +96,8 @@ fun patternKey(technique: String): String? = when (technique) {
     "x-wing", "swordfish", "jellyfish" -> "fish"
     "xy-wing" -> "xyWing"
     "xyz-wing" -> "xyzWing"
+    "skyscraper" -> "skyscraper"
+    "two-string-kite" -> "kite"
     else -> null
 }
 
@@ -126,18 +128,41 @@ fun nearMisses(pattern: Pattern, at: Position): List<NearMiss> {
             pairs(at.open(h)).filter { cells -> cells.map { at.candidates[it].size }.sorted() == listOf(2, 3) && cells.flatMap { at.candidates[it] }.toSet().size == 3 }
                 .map { cells -> NearMiss(cells.sortedBy { at.candidates[it].size }, cells.flatMap { at.candidates[it] }.distinct().sorted(), data(h)) }
         }
-        // Three cells, but four digits between them
-        "naked-triple" -> House.all.flatMap { h ->
-            at.open(h).filter { at.candidates[it].size in 2..3 }.let { open -> pairs(open).flatMap { pair -> open.filter { it > pair[1] }.map { pair + it } } }
-                .map { cells -> cells to cells.flatMap { at.candidates[it] }.distinct().sorted() }.filter { it.second.size == 4 }
+        // Three cells, but four digits between them. Or four cells and five digits
+        "naked-triple", "naked-quadruple" -> { val size = pattern.cells.size; House.all.flatMap { h ->
+            at.open(h).filter { at.candidates[it].size in 2..size }.combinations(size)
+                .map { cells -> cells to cells.flatMap { at.candidates[it] }.distinct().sorted() }.filter { it.second.size == size + 1 }
                 .map { (cells, digits) -> NearMiss(cells, digits, data(h)) }
-        }
+        } }
         // Two digits share two cells, but one of them has a third place. That cell comes last
         "hidden-pair" -> House.all.flatMap { h ->
             (1..9).flatMap { a -> (1..9).filter { it != a }.map { a to it } }.mapNotNull { (a, b) ->
                 val (first, second) = at.places(h, a) to at.places(h, b)
                 if (first.size == 2 && second.size == 3 && second.containsAll(first)) NearMiss(first + (second - first.toSet()), listOf(a, b), data(h)) else null
             }
+        }
+        // As many digits as cells, but for one digit that has one more place. That cell comes last
+        "hidden-triple", "hidden-quadruple" -> { val size = pattern.digits.size; House.all.flatMap { h ->
+            (1..9).filter { at.places(h, it).size in 2..size + 1 }.combinations(size).flatMap { digits ->
+                val cells = digits.flatMap { at.places(h, it) }.distinct().sorted()
+                if (cells.size != size + 1) emptyList() else cells.filter { cell -> digits.count { at.has(cell, it) } == 1 }
+                    .map { extra -> NearMiss(cells - extra + extra, digits, data(h)) }
+            }
+        } }
+        // Three lines share three crossing lines, but for one place outside them. That cell comes last
+        "swordfish" -> listOf(House.rows to House.columns, House.columns to House.rows).flatMap { (bases, covers) ->
+            (1..9).flatMap { digit -> bases.filter { at.places(it, digit).size in 2..4 }.combinations(3).flatMap { lines ->
+                val cells = lines.flatMap { at.places(it, digit) }.sorted()
+                val cover = covers.filter { line -> cells.any { it in line.cells } }
+                if (cover.size != 4) emptyList() else cover.mapNotNull { line -> cells.filter { it in line.cells }.singleOrNull() }
+                    .map { extra -> NearMiss(cells - extra + extra, listOf(digit), data(lines.first { extra in it.cells })) }
+            } }
+        }
+        // A cell that sees one free end only
+        "skyscraper", "two-string-kite" -> {
+            val digit = pattern.digits.single()
+            val (a, b) = pattern.links.map { it.free }
+            (0..80).filter { it !in pattern.cells && at.has(it, digit) && sees(it, a) != sees(it, b) }.map { NearMiss(listOf(it), listOf(digit)) }
         }
         // Two lines share two crossing lines, but one has a third place. That cell comes last
         "x-wing" -> listOf(House.rows to House.columns, House.columns to House.rows).flatMap { (bases, covers) ->

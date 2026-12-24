@@ -677,7 +677,10 @@
                 "lookalike": "Looks similar: {{value}}",
                 "place": "Place: {{value}}",
                 "remove": "Remove: {{value}}",
-                "digitsIn": "{{digits}} in {{cells}}"
+                "digitsIn": "{{digits}} in {{cells}}",
+                "links": "Strong links: {{value}}",
+                "joint": "Joined in: {{value}}",
+                "ends": "Free ends: {{value}}"
             },
             "cell": {
                 "pattern": "part of the pattern",
@@ -685,8 +688,87 @@
                 "place": "{{digit}} goes here",
                 "remove": "{{digits}} can be removed",
                 "chosenPlace": "your answer: {{digit}}",
-                "chosenRemove": "marked for removal: {{digits}}"
+                "chosenRemove": "marked for removal: {{digits}}",
+                "end": "free end of a strong link"
             }
+        },
+        "practice": {
+            "title": "Practice session",
+            "desc": "A few questions chosen for you, from what is due and what is new. No clock, and you can stop at any time.",
+            "beginner": "New here? Start with {{techniques}}: a few short questions, no clock, and you can stop at any time.",
+            "start": {
+                "one": "Start {{count}} question",
+                "other": "Start {{count}} questions"
+            },
+            "options": "Choose questions",
+            "resume": "Resume session",
+            "resumeAt": "Unfinished session: question {{number}} of {{total}}",
+            "discard": "Discard session",
+            "discarded": "Session discarded. The answers you have given stay in your progress.",
+            "unreadable": "An unfinished session could not be read. It is kept for the recovery export.",
+            "size": "How many questions",
+            "source": "What to practise",
+            "recommended": "Recommended for me",
+            "family": "A technique family",
+            "techniques": "Specific techniques",
+            "recognition": "Recognise the technique first",
+            "recognitionDesc": "The name of the technique stays hidden. Say which one applies before you look for the move.",
+            "planned": {
+                "one": "This session has {{count}} question.",
+                "other": "This session has {{count}} questions."
+            },
+            "short": "Fewer positions are ready than you asked for. Others come back on a later day.",
+            "none": "Nothing is ready today. Choose other techniques or come back tomorrow.",
+            "hiddenPlan": "The techniques are named as you recognise them.",
+            "question": "Question {{number}} of {{total}}",
+            "whichHouse": "One of these techniques can be used in {{house}}. Which one?",
+            "whichDigit": "One of these techniques removes {{digit}} from at least one cell. Which one?",
+            "choices": "Techniques",
+            "pickFirst": "Choose a technique first.",
+            "identified": "Yes: {{technique}}. Now find the move.",
+            "notThis": "{{technique}} does not apply here. Look again, or reveal the technique.",
+            "told": "The technique is {{technique}}. Now find the move. It counts as solved with help.",
+            "revealTechnique": "Reveal technique",
+            "skip": "Skip",
+            "next": "Next question",
+            "finish": "See summary",
+            "exit": "Exit session",
+            "ended": "This session was ended or reset in another tab. Nothing was recorded.",
+            "answeredElsewhere": "This question was already answered in another tab.",
+            "resetElsewhere": "Learning progress was reset in another tab. This answer was not recorded.",
+            "reasons": {
+                "helped": "You needed help with it last time",
+                "due": "Due for review",
+                "same_technique": "New position: you needed help with this technique",
+                "new": "A position you have not tried yet",
+                "start": "A good place to begin",
+                "early": "Not due yet, but it fits your choice"
+            },
+            "summary": "Session finished",
+            "counts": {
+                "alone": "On your own: {{count}}",
+                "helped": "With help: {{count}}",
+                "skipped": "Skipped: {{count}}"
+            },
+            "outcomes": {
+                "alone": "on your own",
+                "helped": "with help",
+                "skipped": "skipped"
+            },
+            "nextLesson": "Suggested next lesson: {{technique}}",
+            "again": "New session",
+            "mine": "My practice",
+            "mineEmpty": "Nothing practised yet. Your first exercise will appear here.",
+            "mineNote": "“Tried” only says that you have worked on an exercise. “On your own” says that you once solved it at the first answer, without help. Neither is a mark for skill: what is due for review shows where another look makes sense.",
+            "stored": "For each exercise, this browser keeps whether you solved it on your own or with help, the day you last tried it, and when it is due again. That is one record for each exercise and one unfinished session, not a list of every attempt.",
+            "details": "Details by technique",
+            "tried": "Tried: {{done}} of {{total}}",
+            "due": "Due for review: {{count}}",
+            "last": "Last practised: {{date}}",
+            "help": "A practice session asks three, five or ten questions, one after another. Choose what it asks, or take the recommendation: what is due and what needed help comes first, then new positions. If you leave, you can resume it later. With “Recognise the technique first”, you name the technique before you look for the move.",
+            "schedule": "When exercises come back",
+            "scheduleText": "If you solve an exercise on your own, it comes back after a while. The intervals are {{days}} days and grow with each success on a later day. After help or a wrong answer, it comes back the next day and the intervals start again. An exercise moves on at most once a day. Nothing expires: what is overdue simply waits. Opening a lesson, answering quickly or using hints in a game does not count.",
+            "resetAlso": "An unfinished practice session ends too."
         },
         "house": {
             "row": "row {{number}}",
@@ -707,7 +789,13 @@
             "hidden-pair": "Two digits in {{house}} form a Hidden Pair. Which other candidates can be removed from its two cells?",
             "x-wing": "There is an X-Wing for {{digit}}. From which cells can {{digit}} be removed?",
             "xy-wing": "An XY-Wing proves that some cells cannot be {{digit}}. From which cells can {{digit}} be removed?",
-            "xyz-wing": "An XYZ-Wing proves that some cells cannot be {{digit}}. From which cells can {{digit}} be removed?"
+            "xyz-wing": "An XYZ-Wing proves that some cells cannot be {{digit}}. From which cells can {{digit}} be removed?",
+            "hidden-triple": "Three digits in {{house}} form a Hidden Triple. Which other candidates can be removed from its three cells?",
+            "naked-quadruple": "Four cells in {{house}} form a Naked Quadruple. What can be removed from the other cells of {{house}}?",
+            "hidden-quadruple": "Four digits in {{house}} form a Hidden Quadruple. Which other candidates can be removed from its four cells?",
+            "swordfish": "There is a Swordfish for {{digit}}. From which cells can {{digit}} be removed?",
+            "skyscraper": "A Skyscraper proves that at least one cell cannot be {{digit}}. From which cells can {{digit}} be removed?",
+            "two-string-kite": "A Two-String Kite proves that one cell cannot be {{digit}}. From which cell can {{digit}} be removed?"
         },
         "feedback": {
             "empty": "Select a cell and choose a digit first.",
@@ -734,7 +822,9 @@
             "hiddenSubset": "{{house}}: the digits {{digits}} fit only in {{cells}}. There are as many cells as digits.",
             "fish": "{{houses}}: all candidates for {{digits}} are in {{cells}}. These cells all lie in {{covers}} too.",
             "xyWing": "The hinge {{hinge}} can be {{x}} or {{y}}. It sees both pincers: {{pincer1}} with {{x}} and {{z}}, and {{pincer2}} with {{y}} and {{z}}.",
-            "xyzWing": "The hinge {{hinge}} can be {{x}}, {{y}} or {{z}}. It sees both pincers: {{pincer1}} with {{x}} and {{z}}, and {{pincer2}} with {{y}} and {{z}}."
+            "xyzWing": "The hinge {{hinge}} can be {{x}}, {{y}} or {{z}}. It sees both pincers: {{pincer1}} with {{x}} and {{z}}, and {{pincer2}} with {{y}} and {{z}}.",
+            "skyscraper": "{{line1}}: {{digits}} fits only in {{joined1}} and {{free1}}; {{line2}}: only in {{joined2}} and {{free2}}. These are two strong links. The ends {{joined1}} and {{joined2}} both lie in {{cover}}, and {{free1}} and {{free2}} are the free ends.",
+            "kite": "{{line1}}: {{digits}} fits only in {{joined1}} and {{free1}}; {{line2}}: only in {{joined2}} and {{free2}}. These are two strong links. The inner ends {{joined1}} and {{joined2}} are two different cells of {{cover}}, and {{free1}} and {{free2}} are the outer ends."
         },
         "progressive": {
             "setting": "Step-by-step hints",

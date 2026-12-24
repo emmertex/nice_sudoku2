@@ -16,7 +16,7 @@ The first run may download test dependencies; add `--offline` only after the req
 
 ### Browser workflows
 
-`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, the first-run choice and play styles, keyboard focus and accessible names, swipes, hint placement and diagram alignment, lessons and practice, step-by-step hints and failed hint requests, daily puzzles across midnight and time zones, statistics, bookmarks, all languages, and layout at six sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
+`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, the first-run choice and play styles, keyboard focus and accessible names, swipes, hint placement and diagram alignment, lessons and practice, practice sessions with recognition, step-by-step hints and failed hint requests, daily puzzles across midnight and time zones, statistics, bookmarks, all languages, and layout at six sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
 
 ```sh
 ./gradlew :web:jsBrowserProductionWebpack
@@ -24,7 +24,7 @@ CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs          # 
 CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs import   # only matching ones
 ```
 
-The hint scenarios need a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and are reported as skipped without one. `SHARD=1/3` runs one of three equal parts; the parts can run at the same time. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme. Set `PREVIOUS_BUILD` to a folder with the served files of the previous release (its `productionExecutable` and `processedResources/js/main` merged) to also test the upgrade and a rollback with that version. `scripts/fixtures/storage-1.5.0.json` and `storage-1.6.0.json` are what real builds of those versions had stored, and are checked every time. `STORAGE_OUT` makes the upgrade scenario write such a file for the version in `PREVIOUS_BUILD`.
+The hint scenarios need a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and are reported as skipped without one. `SHARD=1/3` runs one of three equal parts; the parts can run at the same time. Do not run more than three at once, each with a backend of its own on another `PORT`: StormDoku searches use a lot of processor time, and with six parts hint scenarios ran into their ten-second limit. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme. Set `PREVIOUS_BUILD` to a folder with the served files of the previous release (its `productionExecutable` and `processedResources/js/main` merged) to also test the upgrade and a rollback with that version. `scripts/fixtures/storage-1.5.0.json`, `storage-1.6.0.json` and `storage-1.7.0.json` are what real builds of those versions had stored, and are checked every time. `STORAGE_OUT` makes the upgrade scenario write such a file for the version in `PREVIOUS_BUILD`.
 
 ### Game screen layout
 
@@ -67,15 +67,31 @@ Everything is in `localStorage`, under these keys besides those of 1.5:
 | Technique IDs, levels, families, and the solver names that map to them | `shared/.../domain/learn/TechniqueCatalog.kt` |
 | Finding a pattern on a board, independently of StormDoku | `Patterns.kt` (`PatternFinder`) |
 | Exercise format, near misses and `problemsOf`, which checks a position | `Exercise.kt` |
-| Judging an answer, sessions, choosing the next exercise | `Practice.kt` |
+| Judging an answer, one exercise at a time, mixed review | `Practice.kt` |
+| When an exercise is due, choosing the questions of a session, choices for recognition | `Review.kt` |
 | Screen, texts, loading, records | `web/.../LearnScreen.kt`, `LearnController.kt`, `LearnTexts.kt`, `LearnLibrary.kt`, `LearnProgress.kt` |
+| Session setup, questions, summary, My practice, and their records | `web/.../PracticeScreen.kt`, `PracticeLog.kt` |
 | Positions and lesson texts | `web/src/jsMain/resources/learn/` |
 
 - Names, summaries, questions and feedback are `ui` texts in the language files. The longer lesson texts are in `learn/<language>.json` and are fetched only when Learn opens. All of these files are in the service worker's list, so they work offline.
 - Technique and exercise IDs are stored in players' browsers. Do not rename or reuse them. When the solver gets a new technique, add it to the catalogue; a test fails if a bundled puzzle names one that is missing.
 - Text and board are both derived from the same pattern. Do not write cells or digits into lesson texts; use the placeholders that `patternValues` fills.
 
-**Exercises.** `./gradlew :shared:generateExercises -PoutputFile=/tmp/exercises.json` searches the bundled puzzles for positions, five for each technique and each from another puzzle. It keeps one only if `problemsOf` finds nothing wrong: the pattern is there, its effects follow from it, the solution survives, and the question has no second answer. The published file is frozen by a digest in `BundledExercisesTest`, because records refer to its IDs: add positions under new IDs instead of changing old ones. `ExerciseSolverTest` in the backend confirms every position with StormDoku on the same pencil marks, using its full search rather than the ten hints the app lists.
+**Exercises.** The positions are in `learn/exercises.json` (50, from 1.7) and `learn/exercises-2.json` (62, from 1.8). Both are frozen: `BundledExercisesTest` and `scripts/check_resources.py` compare their SHA-256, because records in players' browsers refer to the IDs. Add positions in a further file, `exercises-3.json`, and list it in `LearnLibrary.kt`, `ExerciseSolverTest`, `BundledExercisesTest`, `service-worker.js`, `check_resources.py` and `test_service_worker.cjs`.
+
+The generator only ever adds. It reads the published files, keeps their IDs, does not use a puzzle twice for one technique, and writes the additions alone:
+
+```sh
+./gradlew :shared:generateExercises -PdryRun                          # to a temporary file under shared/build
+./gradlew :shared:generateExercises -PoutputFile=/tmp/exercises-3.json
+./gradlew :shared:generateExercises -PdryRun -PbuildOn=1              # repeat how exercises-2.json was made
+```
+
+A position is kept only if `problemsOf` finds nothing wrong: the pattern is there, its effects follow from it, the solution survives, and the question has no second answer that is not accepted. `ExerciseSolverTest` in the backend confirms every accepted answer of every position with StormDoku on the same pencil marks, using its full search rather than the ten hints the app lists. A position that StormDoku names differently is replaced, not excused in the test.
+
+**Reviews.** `reviewAfter` in `Review.kt` holds the whole policy, without storage or clock. An independent success brings an exercise back after 1, 3, 7, then always 14 days. After help or a wrong answer it starts again on the next day. The interval grows at most once for each exercise and date, also if the clock is set back. `suggestExercises` chooses the questions: what needed help, what is due, unseen positions of a technique that needed help, other unseen positions. It takes the date and a tie breaker as arguments, so the same records give the same questions all day. The ordinary hint button, opening a lesson and speed play no part.
+
+**Recognition.** `recognitionChoices` offers three or four techniques of which exactly one is right. `PatternFinder` must prove that the others do not apply to what the question names. Until the technique is recognised or revealed, no text, label or mark on the page may name it; a browser scenario looks for leaks.
 
 **The game while Learn is open.** Practice uses `PracticeSession` only. It never touches `GameEngine`, `currentGame` or `PlayHistory`. `openLearn` saves and pauses the game, and `leaveLearn` resumes it only if it was running. Both go through the same code as pausing, so newer progress from another tab wins.
 
@@ -85,7 +101,12 @@ Everything is in `localStorage`, under these keys besides those of 1.5:
 |---|---|
 | `nice_sudoku_learn_<exercise ID>` | Viewed, solved alone, solved with help, last day tried |
 | `nice_sudoku_learn_state` | How often learning progress was reset |
+| `nice_sudoku_practice_<exercise ID>` | When the exercise is due again (`ReviewState`), one record for each exercise |
+| `nice_sudoku_practice_session` | The unfinished session, with the outcome of each question |
+| `nice_sudoku_unreadable_practice_session` | A session that could not be read, kept for the recovery export |
 | `nice_sudoku_progressive_hints` | Preference for step-by-step hints |
+
+The practice keys are separate because 1.7 drops unknown fields when it rewrites its records, and reports every key under `nice_sudoku_learn_` that it does not know as damaged. Each practice record carries the generation of `nice_sudoku_learn_state` and counts only while the two are equal. So a reset ends all of it, also one made in 1.7 or in another tab. What 1.7 recorded has a last day but no result; `knownReview` treats it as due on the day after that and invents nothing.
 
 ### Hints step by step
 
