@@ -22,6 +22,14 @@ enum class MultiSelectAction {
     CLEAR_OTHER      // Clear pencil marks NOT in selected numbers from clicked cell
 }
 
+/** The three ways of entering numbers, as shown on the toolbar. */
+enum class EntryMode { PLACE, NOTES, MULTI }
+
+enum class MarksDisplay {
+    ALWAYS,       // Pencil marks are always on the board
+    WHEN_NEEDED   // Only while taking notes or looking at hints
+}
+
 enum class MistakeDetectionMode {
     OFF,         // No mistake detection
     PLACEMENT,   // Only detect wrong number placements

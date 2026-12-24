@@ -1,3 +1,26 @@
+# v1.5.0 - 2026-12-24
+
+### Improvements
+- A larger board on phones, with the controls right below it. On a phone held sideways, the controls move beside the board
+- New toolbar with icons and labels for Place, Notes, Multi, Undo, Erase and Hint, and a line that says what your next tap will do
+- A locked number shows a lock, and one tap releases it. Multi-select notes shows whether a tap removes the selected notes or all others
+- New play styles: Relaxed, Classic and Training. Choose one when you first play, skip, or find them later in Settings
+- New settings to hide the clock, show pencil marks only when needed, and open hints as a guided explanation
+- Hints explain why they are off when you write your own pencil marks, and offer to switch
+- Keyboard navigation across the board, with named cells and screen reader announcements in all 11 languages
+- Clearer 3×3 boundaries, stronger contrast in all four themes, and markings that do not rely on colour alone
+- The version number and changelog are now in About
+
+### Fixes
+- Fixed the board being cut off on phones held sideways, and on small phones with hints open
+- Fixed keyboard focus being lost after moves and when closing dialogs
+- Fixed the numbers of a paused game remaining readable to screen readers
+- Pausing hides open hints until you resume
+- Switching play styles protects pencil marks saved in another tab
+- Fixed hint diagrams drifting from the pencil marks when the window or text size changes
+- Animations respect the reduced motion setting of your device
+
+
 # v1.4.1 - 2026-12-24
 
 ### Improvements

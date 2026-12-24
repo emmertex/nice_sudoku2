@@ -43,6 +43,10 @@ object GameStateManager {
     private const val TRACK_PLAY_TIME_KEY = "nice_sudoku_track_play_time"
     private const val HINT_PLACEMENT_KEY = "nice_sudoku_hint_placement"
     private const val KEEP_NUMBER_KEY = "nice_sudoku_keep_number_selected"
+    private const val PRESET_KEY = "nice_sudoku_preset"
+    private const val SHOW_TIMER_KEY = "nice_sudoku_show_timer"
+    private const val MARKS_DISPLAY_KEY = "nice_sudoku_marks_display"
+    private const val GUIDED_HINTS_KEY = "nice_sudoku_guided_hints"
     
     private val json = Json { 
         ignoreUnknownKeys = true
@@ -397,6 +401,43 @@ object GameStateManager {
         }
     }
     
+    private fun preference(key: String): String? = try { localStorage[key] } catch (e: Throwable) { null }
+
+    private fun setPreference(key: String, value: String) {
+        try {
+            localStorage[key] = value
+        } catch (e: Throwable) {
+            console.log("Error saving $key: ${e.message}")
+        }
+    }
+
+    /**
+     * True when this browser has never held a game or a preference. Storage that cannot be read counts as used:
+     * it could not remember that the first-run choice was made either.
+     */
+    fun isFirstRun(): Boolean = try {
+        (0 until localStorage.length).mapNotNull { localStorage.key(it) }
+            .none { it.startsWith("nice_sudoku_") && it != LAST_SEEN_VERSION_KEY }
+    } catch (e: Throwable) {
+        false
+    }
+
+    /** The play style last applied, or "SKIPPED". Informational: the individual preferences are what counts. */
+    fun getPreset(): String? = preference(PRESET_KEY)
+    fun setPreset(name: String) = setPreference(PRESET_KEY, name)
+
+    /** Whether the clock is on the game screen (default: true). Time is recorded either way: see [getTrackPlayTime]. */
+    fun getShowTimer(): Boolean = preference(SHOW_TIMER_KEY) != "false"
+    fun setShowTimer(show: Boolean) = setPreference(SHOW_TIMER_KEY, "$show")
+
+    fun getMarksDisplay(): MarksDisplay =
+        MarksDisplay.entries.find { it.name == preference(MARKS_DISPLAY_KEY) } ?: MarksDisplay.ALWAYS
+    fun setMarksDisplay(display: MarksDisplay) = setPreference(MARKS_DISPLAY_KEY, display.name)
+
+    /** Whether hints open with their explanation instead of a list (default: false). */
+    fun getGuidedHints(): Boolean = preference(GUIDED_HINTS_KEY) == "true"
+    fun setGuidedHints(guided: Boolean) = setPreference(GUIDED_HINTS_KEY, "$guided")
+
     /**
      * Whether a number stays selected after being entered into a selected cell (default: false).
      */

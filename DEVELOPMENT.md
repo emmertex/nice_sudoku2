@@ -16,7 +16,7 @@ The first run may download test dependencies; add `--offline` only after the req
 
 ### Browser workflows
 
-`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, and layout at five sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
+`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, the first-run choice and play styles, keyboard focus and accessible names, swipes, hint placement and diagram alignment, all languages, and layout at six sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
 
 ```sh
 ./gradlew :web:jsBrowserProductionWebpack
@@ -24,7 +24,13 @@ CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs          # 
 CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs import   # only matching ones
 ```
 
-The hint scenario needs a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and is reported as skipped without one. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme.
+The hint scenarios need a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and are reported as skipped without one. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme.
+
+### Game screen layout
+
+`GameLayout.kt` is the only place that decides where the parts of the game screen go and how large the board is. It measures the window and the controls as laid out, sets classes and custom properties on `.game`, and `view/GameStyles.kt` has a rule for each outcome. Do not add size queries for the game screen to the stylesheet. `BoardGeometry` holds the proportions of the board; the CSS and the chain diagrams both use it, so change them there. Icons are inline SVG in `view/Icons.kt` and need no caching.
+
+Text that screen readers should hear goes through `announce()`, whose live region sits outside `#app` because every render replaces what is inside. Buttons need a `data-key` to keep focus across renders.
 
 ## Running the application
 

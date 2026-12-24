@@ -4,6 +4,11 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 
 ## Navigation
 
+### Moving around the page
+- **Tab** / **Shift + Tab**: Move between the board, the controls and the hints. The board is a single stop; use the arrow keys inside it
+- **Enter**: On a cell, the same as clicking it: select it, or enter the locked number there. On a button, press it
+- When a dialog closes, focus returns to the control that opened it. Dialogs that delete or replace something start on Cancel
+
 ### Cell Selection
 - **Arrow Keys (↑ ← ↓ →)**: Move the cursor between cells
 - **Ctrl + Arrow Keys**: Jump to the next unsolved cell in that direction
@@ -16,7 +21,7 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 
 ### Place Mode
 - **1-9** with an empty cell selected: Enter the number in that cell (or toggle a pencil mark when Notes mode is on). The number is then released, so the next cell you choose is only selected
-- **1-9** otherwise: Select the number on the number bar, or deselect it if it is already selected. Each empty cell you then click receives it
+- **1-9** otherwise: Lock the number on the number bar, or release it if it is already locked. Each empty cell you then click receives it
 - To keep a number selected after entering it in a cell, choose **Settings → Number Entry → Keep number selected**
 
 ### Candidate Entry (Pencil Marks)
@@ -38,11 +43,14 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 
 ### Hint System
 - **H**: Toggle hint panel (show/hide available solving techniques)
-  - Requires backend connection and Auto candidate mode
-  - When hints are visible:
+  - Requires backend connection and Auto candidate mode. In Manual mode the Hint button explains this and offers to switch
+  - When hints are visible and focus is not on the board (on the board, the arrow keys keep moving between cells):
     - **Arrow Up/Down**: Navigate through available hints
     - **Page Up**: Jump to first hint
     - **Page Down**: Jump to last hint
+
+### Pause
+- **P**: Pause or resume
 
 ## Screen Navigation
 
@@ -60,12 +68,12 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 ### Place Mode
 - Cell first: select an empty cell, then a number to enter it
 - Number first: with no empty cell selected, select a number, then click each cell that should receive it. Select it again or press **Escape** to stop
-- With Notes (✏️) on, the same flows toggle pencil marks instead
+- With **Notes** on, the same flows toggle pencil marks instead
 
-### Multi-Select Notes Mode (✏️✏️)
+### Multi-Select Notes Mode (Multi)
 - Select one or more numbers on the number bar
-- Choose **Clr Sel** (clear selected candidates) or **Clr Oth** (clear all other candidates)
-- Click a cell to apply the chosen clear action
+- Choose **Remove selected** (removes the selected candidates) or **Remove others** (removes all other candidates)
+- Click a cell to apply the chosen action. The line above the buttons says what the next click will remove
 
 ## Notes
 

@@ -18,12 +18,9 @@ internal fun SudokuApp.renderHelpModal() {
                 }
             }
             div("modal-content help-modal") {
-                button(classes = "modal-close") {
-                    +"✕"
-                    onClickFunction = {
-                        showHelpModal = false
-                        render()
-                    }
+                modalClose {
+                    showHelpModal = false
+                    render()
                 }
                 
                 h1 { +LanguageConfig.getString("ui.help.title") }
@@ -50,6 +47,10 @@ internal fun SudokuApp.renderHelpModal() {
                     
                     h3 { +LanguageConfig.getString("ui.help.cellSelection") }
                     ul {
+                        li {
+                            strong { +"Tab" }
+                            +LanguageConfig.getString("ui.help.tabDesc")
+                        }
                         li {
                             strong { +LanguageConfig.getString("ui.help.arrowKeys") }
                             +LanguageConfig.getString("ui.help.arrowKeysDesc")
@@ -85,6 +86,10 @@ internal fun SudokuApp.renderHelpModal() {
                         li {
                             strong { +LanguageConfig.getString("ui.help.numberKeys") }
                             +LanguageConfig.getString("ui.help.numberKeysDesc")
+                        }
+                        li {
+                            strong { +"Enter" }
+                            +LanguageConfig.getString("ui.help.enterDesc")
                         }
                     }
                     
@@ -173,6 +178,10 @@ internal fun SudokuApp.renderHelpModal() {
                 div("help-section") {
                     h2 { +LanguageConfig.getString("ui.help.screenNavigation") }
                     ul {
+                        li {
+                            strong { +"P" }
+                            +LanguageConfig.getString("ui.help.pDesc")
+                        }
                         li {
                             strong { +LanguageConfig.getString("ui.help.m") }
                             +LanguageConfig.getString("ui.help.mDesc")

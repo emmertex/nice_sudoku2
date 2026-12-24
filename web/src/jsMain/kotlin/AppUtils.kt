@@ -1,10 +1,4 @@
-import kotlinx.browser.document
 import kotlinx.browser.window
-import kotlinx.html.*
-import kotlinx.html.dom.append
-import kotlinx.html.js.onClickFunction
-import org.w3c.fetch.Response
-import kotlin.js.Promise
 
 /**
  * Utility extension functions for SudokuApp.
@@ -25,15 +19,19 @@ internal fun SudokuApp.formatTime(ms: Long): String {
     }
 }
 
+private fun toastRegion() = persistentElement("toast") {
+    setAttribute("role", "status")
+}
+
+/** Show a passing message. It lives outside the screen, so neither needs the other to be redrawn. */
 internal fun SudokuApp.showToast(message: String) {
     clearToast()
     toastMessage = message
-    render()
-    toastTimeoutId = window.setTimeout({
-        // Not a full render, which would discard text being typed on the screen
-        clearToast()
-        document.querySelector(".toast")?.remove()
-    }, 2000)
+    toastRegion().apply {
+        className = "toast"
+        textContent = message
+    }
+    toastTimeoutId = window.setTimeout({ clearToast() }, 2500)
 }
 
 /** Drop the toast and its timer, so an old timer cannot cut a newer toast short. */
@@ -41,9 +39,13 @@ internal fun SudokuApp.clearToast() {
     toastTimeoutId?.let { window.clearTimeout(it) }
     toastTimeoutId = null
     toastMessage = null
+    toastRegion().apply {
+        className = ""
+        textContent = ""
+    }
 }
 
-internal const val APP_VERSION = "v1.4.1"
+internal const val APP_VERSION = "v1.5.0"
 
 internal fun SudokuApp.loadChangelog() {
     changelogLoading = true
@@ -57,7 +59,12 @@ internal fun SudokuApp.loadChangelog() {
         if (!text.startsWith("# $APP_VERSION - ")) throw IllegalStateException("Release notes do not match this version")
         changelogContent = text
         changelogLoading = false
-        if (GameStateManager.getLastSeenVersion() != APP_VERSION) showVersionModal = true
+        when {
+            GameStateManager.getLastSeenVersion() == APP_VERSION -> {}
+            // Nothing is new to someone who has never played
+            firstRun -> GameStateManager.setLastSeenVersion(APP_VERSION)
+            else -> showVersionModal = true
+        }
         render()
     }.catch {
         changelogLoading = false
@@ -65,16 +72,3 @@ internal fun SudokuApp.loadChangelog() {
         render()
     }
 }
-
-internal fun SudokuApp.renderVersionIndicator() {
-    appRoot.append {
-        div("version-indicator") {
-            +currentVersion
-            onClickFunction = {
-                showVersionModal = true
-                render()
-            }
-        }
-    }
-}
-

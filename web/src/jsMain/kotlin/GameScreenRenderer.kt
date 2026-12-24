@@ -1,372 +1,267 @@
-import adapter.CandidateLocationDto
 import adapter.ExplanationStepDto
-import adapter.GroupDto
-import adapter.LineDto
 import adapter.TechniqueMatchInfo
 import domain.*
 import domain.getLocalizedDisplayName
-import i18n.LanguageConfig
 import kotlinx.browser.document
-import kotlinx.browser.window
 import kotlinx.html.*
 import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
-import org.w3c.dom.Element
-import org.w3c.dom.HTMLElement
-import org.w3c.dom.asList
-import org.w3c.dom.events.Event
 import view.*
-import kotlin.js.Date
-import kotlin.math.abs
 
 internal fun SudokuApp.renderGameScreen() {
     val grid = gameEngine.getCurrentGrid()
     val game = currentGame
-    val puzzleTitleTrimmed = game?.title?.trim().orEmpty()
-    document.title = when {
-        game == null -> "Nice Sudoku"
-        puzzleTitleTrimmed.isEmpty() -> "Nice Sudoku"
-        else -> "Nice Sudoku - $puzzleTitleTrimmed"
-    }
+    val title = game?.title?.trim().orEmpty()
+    document.title = if (title.isEmpty()) "Nice Sudoku" else "Nice Sudoku - $title"
 
-    // Compute highlights
-    val primaryCells = getPrimaryHighlightCells(grid)
+    val paused = isPaused && trackPlayTime
+    val hints = if (showHints) gameEngine.getHints() else emptyList()
+    currentHintList = hints  // Cache for event delegation
+    val selectedHint = hints.getOrNull(selectedHintIndex)
+    val sidebar = currentLayout().hintSidebar
+    renderedSidebar = sidebar
+    // The card always explains the selected hint; the sidebar lists the hints until one is opened
+    val step = selectedHint?.takeIf { showExplanation || !sidebar }?.explanationSteps?.getOrNull(explanationStepIndex)
 
     appRoot.append {
-        div("sudoku-container-wrapper") {
-            val containerClass = if (showHints && useHintSidebar) "sudoku-container hints-expanded" else "sudoku-container"
-            div(containerClass) {
-            // Header with nav
-            div("header") {
-                div("nav-row") {
-                    // Single menu button that opens settings
-                    button(classes = "nav-btn menu-btn") {
-                        +LanguageConfig.getString("ui.gameScreen.menu")
-                        attributes["aria-label"] = LanguageConfig.getString("ui.buttonHelp.menuBtn")
-                        onClickFunction = {
-                            prepareLeaveGameScreen()
-                            currentScreen = AppScreen.SETTINGS
-                            render()
-                        }
-                    }
-                    div("header-brand") {
-                        h1 {
-                            +LanguageConfig.getString("ui.gameScreen.title")
-                        }
-                        if (game != null && puzzleTitleTrimmed.isNotEmpty()) {
-                            span("game-header-puzzle-title") {
-                                +puzzleTitleTrimmed
-                                onClickFunction = {
-                                    puzzleInfoTarget = game
-                                    showPuzzleInfoModal = true
-                                    render()
-                                }
-                            }
-                        }
-                        div("powered-by") {
-                            a(
-                                href = "https://github.com/strmckr",
-                                target = "_blank",
-                                classes = "powered-by-link"
-                            ) {
-                                attributes["rel"] = "noopener noreferrer"
-                                +LanguageConfig.getString("ui.gameScreen.poweredBy")
-                            }
-                        }
-                    }
-                    // Show current mode indicators and selected numbers
-                    div("mode-indicators") {
-                        // Help button - opens button help modal
-                        button(classes = "help-btn") {
-                            +"?"
-                            attributes["aria-label"] = LanguageConfig.getString("ui.settings.help")
-                            onClickFunction = {
-                                showButtonHelpModal = true
-                                render()
-                            }
-                        }
-                        // Selected digit badge (kept visible on small screens)
-                        if (selectedNumbers1.isNotEmpty()) {
-                            span("selected-num primary") { +selectedNumbers1.sorted().joinToString(",") }
-                        }
-                    }
-                }
-                if (game != null) {
-                    div("game-info") {
-                        span("category ${game.category.name.lowercase()}") {
-                            +game.category.getLocalizedDisplayName()
-                        }
-                        span("difficulty") { +"★ ${game.difficulty}" }
-                        span("timer-container") {
-                            span("timer") { +"⏱ ${displayedPlayTime()}" }
-                            if (trackPlayTime && !isGameCompleted()) {
-                                button(classes = "pause-btn") {
-                                    +(if (isPaused) "▶" else "⏸")
-                                    attributes["aria-label"] = if (isPaused) {
-                                        LanguageConfig.getString("ui.puzzleBrowser.resume")
-                                    } else {
-                                        LanguageConfig.getString("ui.buttonHelp.pauseBtn")
-                                    }
-                                    attributes["title"] = if (isPaused) {
-                                        LanguageConfig.getString("ui.puzzleBrowser.resume")
-                                    } else {
-                                        LanguageConfig.getString("ui.buttonHelp.pauseBtn")
-                                    }
-                                    onClickFunction = {
-                                        togglePause()
-                                    }
-                                }
-                            }
-                        }
-                        span("mistakes") { +"❌ ${game.mistakeCount}" }
-                        span("hints") { +"💡 ${game.hintCount}" }
-                    }
-                }
-            }
+        div("game-wrapper") {
+            attributes["data-screen"] = "game"
+            main("game") {
+                gameHeader(this@renderGameScreen, title, paused)
 
-            // Main content wrapper - flex row in landscape, column in portrait
-            val hints = if (showHints) gameEngine.getHints() else emptyList()
-            currentHintList = hints  // Cache for event delegation
-            val selectedHint = hints.getOrNull(selectedHintIndex)
-
-            // Get current explanation step if showing explanation OR if in portrait mode with hints
-            // In portrait mode, hints always show explanations inline
-            val currentExplanationStep = if (selectedHint != null && (showExplanation || (showHints && !useHintSidebar))) {
-                selectedHint.explanationSteps.getOrNull(explanationStepIndex)
-            } else null
-
-            div("main-content ${if (showHints && useHintSidebar) "landscape-hints" else ""}") {
-            // Game area
-            div("game-area") {
-                // Board area: flexes to fill leftover space and centres the square board
                 div("board-area") {
-                // Sudoku grid container with SVG overlay
-                div("sudoku-grid-container${if (isPaused && trackPlayTime) " paused" else ""}${if (isNotesMode) " notes-mode" else ""}") {
-                    // Sudoku grid
-        div("sudoku-grid") {
-                        attributes["role"] = "grid"
-                        attributes["aria-label"] = LanguageConfig.getString("ui.gameScreen.title")
-                        for (row in 0..8) {
-                            div("sudoku-row") {
-                                for (col in 0..8) {
-                                    val cellIndex = row * 9 + col
-                                    val cell = grid.getCell(cellIndex)
-                                    val isPrimary = cellIndex in primaryCells
-                        renderCell(this@renderGameScreen, cellIndex, cell, isPrimary, grid, selectedHint, currentExplanationStep)
-                                }
-                            }
-                        }
-                    }
-
-                    // SVG overlay for chain lines (when hint with lines is selected)
-                    if (selectedHint != null && selectedHint.lines.isNotEmpty()) {
-                        renderChainLinesSvg(this@renderGameScreen, selectedHint, currentExplanationStep)
-                    }
-
-                    // Pause overlay (blur effect when paused)
-                    if (isPaused && trackPlayTime) {
-                        div("pause-overlay") {
-                            onClickFunction = {
-                                resumeGame()
-                            }
-                            div("pause-message") {
-                                div("pause-icon") { +"⏸" }
-                                div("pause-text") { +LanguageConfig.getString("ui.gameScreen.paused") }
-                                div("pause-subtext") { +LanguageConfig.getString("ui.gameScreen.clickToResume") }
-                                div("pause-notification") {
-                                    +LanguageConfig.getString("ui.gameScreen.pauseNotification")
-                                }
-                            }
-                        }
-                    }
-                }
-                } // Close board-area
-
-                // Controls row - Notes, Multi-select Notes, Undo, Hint, and actions
-                div("controls") {
-                    // Notes toggle (pencil marks) - only relevant in Place mode
-                        button(classes = "toggle-btn ${if (isNotesMode) "active" else ""}") {
-                            +"✏️"
-                            attributes["title"] = LanguageConfig.getString("ui.buttonHelp.notesBtnDesc")
-                            attributes["aria-label"] = LanguageConfig.getString("ui.buttonHelp.notesBtn")
-                            onClickFunction = {
-                                if (isNotesMode) {
-                                    isNotesMode = false
-                                } else {
-                                    isNotesMode = true
-                                    if (playMode == PlayMode.MULTI_SELECT_NOTES) {
-                                        playMode = PlayMode.PLACE
-                                        GameStateManager.setPlayMode(playMode)
-                                        selectedNumbers1.clear()
-                                        selectedCell = null
+                    div("sudoku-grid-container${if (paused) " paused" else ""}${if (isNotesMode) " notes-mode" else ""}") {
+                        attributes["dir"] = "ltr"
+                        div("sudoku-grid") {
+                            attributes["role"] = "grid"
+                            attributes["aria-label"] = localized("ui.a11y.grid")
+                            // Paused values are not in the page at all; the empty cells keep the board's shape
+                            if (paused) { attributes["aria-hidden"] = "true"; attributes["inert"] = "" }
+                            val highlighted = if (paused) emptySet() else getPrimaryHighlightCells(grid)
+                            for (row in 0..8) {
+                                div("sudoku-row") {
+                                    attributes["role"] = "row"
+                                    for (col in 0..8) {
+                                        val index = row * 9 + col
+                                        if (paused) div("cell")
+                                        else renderCell(this@renderGameScreen, index, grid.getCell(index), index in highlighted, grid, selectedHint, step)
                                     }
                                 }
-                                render()
                             }
                         }
-
-
-                    // Multi-select notes mode toggle button (2 pencil marks)
-                    button(classes = "toggle-btn multi-notes-btn ${if (playMode == PlayMode.MULTI_SELECT_NOTES) "active" else ""}") {
-                        +"✏️✏️"
-                        attributes["title"] = LanguageConfig.getString("ui.buttonHelp.notes2BtnDesc")
-                        attributes["aria-label"] = LanguageConfig.getString("ui.buttonHelp.notes2Btn")
-                        onClickFunction = {
-                            playMode = if (playMode == PlayMode.MULTI_SELECT_NOTES) PlayMode.PLACE else PlayMode.MULTI_SELECT_NOTES
-                            GameStateManager.setPlayMode(playMode)
-                            isNotesMode = false
-                            selectedNumbers1.clear()
-                            selectedCell = null
-                            if (highlightMode == HighlightMode.RCB_SELECTED) {
-                                highlightMode = HighlightMode.PENCIL
-                                GameStateManager.setHighlightMode(HighlightMode.PENCIL)
-                            }
-                            render()
+                        if (!paused && selectedHint != null && selectedHint.lines.isNotEmpty()) {
+                            renderChainLinesSvg(this@renderGameScreen, selectedHint, step)
                         }
-                    }
-
-                    button(classes = "erase-btn") {
-                        +"⌫"
-                        attributes["title"] = LanguageConfig.getString("ui.buttonHelp.eraseBtnDesc")
-                        attributes["aria-label"] = LanguageConfig.getString("ui.buttonHelp.eraseBtn")
-                        onClickFunction = {
-                            handleErase(grid)
-                        }
-                    }
-
-                    button(classes = "undo-btn ${if (!gameEngine.canUndo()) "disabled" else ""}") {
-                        +"↶"
-                        attributes["title"] = LanguageConfig.getString("ui.buttonHelp.undoBtnDesc")
-                        attributes["aria-label"] = LanguageConfig.getString("ui.buttonHelp.undoBtn")
-                        onClickFunction = {
-                            handleUndo()
-                        }
-                    }
-
-                    button(classes = "hint-btn ${if (candidateMode == CandidateMode.MANUAL || isGameCompleted()) "disabled" else ""} ${if (showHints) "active" else ""} ${if (isLoadingHints) "loading" else ""}") {
-                        if (isLoadingHints) +"🔄" else +"💡"
-                        if (candidateMode == CandidateMode.MANUAL) {
-                            attributes["title"] = "Hints are disabled in Manual mode"
-                        } else if (isLoadingHints) {
-                            attributes["title"] = "Loading hints..."
-                        }
-                        onClickFunction = {
-                            toggleHints()
-                        }
-                    }
-
-                    // Multi-select notes action buttons
-                    if (playMode == PlayMode.MULTI_SELECT_NOTES) {
-                        button(classes = "action-btn clr-sel-btn ${if (multiSelectAction == MultiSelectAction.CLEAR_SELECTED) "active" else ""}") {
-                            +"Clr Sel"
-                            attributes["title"] = "Clear selected numbers' pencil marks from clicked cell"
-                            onClickFunction = {
-                                multiSelectAction = MultiSelectAction.CLEAR_SELECTED
-                                render()
-                            }
-                        }
-                        button(classes = "action-btn clr-oth-btn ${if (multiSelectAction == MultiSelectAction.CLEAR_OTHER) "active" else ""}") {
-                            +"Clr Oth"
-                            attributes["title"] = "Clear all pencil marks except selected numbers from clicked cell"
-                            onClickFunction = {
-                                multiSelectAction = MultiSelectAction.CLEAR_OTHER
-                                render()
-                            }
-                        }
-                    }
-
-                    // Clear selection button
-                    if (selectedNumbers1.isNotEmpty()) {
-                        button(classes = "action-btn clear-btn") {
-                            +"✕"
-                            onClickFunction = {
-                                selectedNumbers1.clear()
-                                render()
-                            }
-                        }
+                        if (paused) pauseOverlay(this@renderGameScreen)
                     }
                 }
 
-                // Number pad
-                val numberCounts = IntArray(10) { 0 }
-                for (cell in grid.cells) {
-                    if (cell.isSolved && cell.value != null) {
-                        numberCounts[cell.value!!]++
-                    }
+                div("play-panel") {
+                    if (paused) attributes["inert"] = ""
+                    actionLine(this@renderGameScreen)
+                    controls(this@renderGameScreen, grid)
+                    numberPad(this@renderGameScreen, grid)
                 }
 
-                div("number-pad") {
-                    for (num in 1..9) {
-                        val isPrimaryNum = num in selectedNumbers1
-                        val isCompleted = numberCounts[num] >= 9
-                        val numClass = when {
-                            isCompleted -> "num-btn completed"
-                            isPrimaryNum -> "num-btn primary"
-                            else -> "num-btn"
-                        }
-                        button(classes = numClass) {
-                            if (!isCompleted) {
-                                +"$num"
-                                onClickFunction = {
-                                    handleNumberClick(num, grid)
-                                }
-                                attributes["aria-pressed"] = "$isPrimaryNum"
-                            }
-                            if (isCompleted) {
-                                attributes["disabled"] = "true"
-                            }
-                        }
-                    }
+                if (showHints && !paused) {
+                    if (sidebar) renderHintSidebar(this@renderGameScreen, hints, selectedHint)
+                    else renderHintCard(this@renderGameScreen, hints, selectedHint)
                 }
-
-                // Portrait hint navigation (below number pad)
-                    if (showHints && !useHintSidebar && hints.isNotEmpty()) {
-                        renderPortraitHintCard(this@renderGameScreen, hints, selectedHint)
-                    }
             }
+        }
+    }
+}
 
-            // Landscape hint sidebar (right of game area)
-                if (showHints && useHintSidebar) {
-                    renderLandscapeHintSidebar(this@renderGameScreen, hints, selectedHint)
+private fun FlowContent.gameHeader(app: SudokuApp, title: String, paused: Boolean) {
+    val game = app.currentGame
+    header("game-header") {
+        div("nav-row") {
+            iconButton("menu-btn", Icon.MENU, localized("ui.gameScreen.menu"), "menu") {
+                app.prepareLeaveGameScreen()
+                app.currentScreen = AppScreen.SETTINGS
+                app.render()
+            }
+            div("header-brand") {
+                h1 { +localized("ui.gameScreen.title") }
+                if (game != null && title.isNotEmpty()) {
+                    button(classes = "game-header-puzzle-title", type = ButtonType.button) {
+                        attributes["data-key"] = "puzzle-title"
+                        +title
+                        onClickFunction = {
+                            app.puzzleInfoTarget = game
+                            app.showPuzzleInfoModal = true
+                            app.render()
+                        }
+                    }
                 }
-            } // Close main-content div
+            }
+            if (game != null && app.trackPlayTime && !app.isGameCompleted()) {
+                val label = localized(if (paused) "ui.puzzleBrowser.resume" else "ui.buttonHelp.pauseBtn")
+                iconButton("pause-btn", if (paused) Icon.PLAY else Icon.PAUSE, label, "pause") { app.togglePause() }
+            }
+            iconButton("help-btn", Icon.HELP, localized("ui.settings.help"), "help") {
+                app.showButtonHelpModal = true
+                app.render()
+            }
+        }
+        if (game != null) {
+            div("game-info") {
+                span("category ${game.category.name.lowercase()}") { +game.category.getLocalizedDisplayName() }
+                stat("difficulty", Icon.STAR, localized("ui.buttonHelp.difficulty"), "${game.difficulty}")
+                if (app.showTimer) stat("timer", Icon.CLOCK, localized("ui.buttonHelp.timer"), app.displayedPlayTime())
+                stat("mistakes", Icon.MISTAKE, localized("ui.buttonHelp.mistakes"), "${game.mistakeCount}")
+                stat("hints", Icon.HINT, localized("ui.buttonHelp.hintsUsed"), "${game.hintCount}")
+            }
+        }
+    }
+}
 
-            } // Close sudoku-container
-        } // Close sudoku-container-wrapper
+/** An icon with a figure. [name] is the class of the figure alone, so that the clock can be updated in place. */
+private fun FlowContent.stat(name: String, icon: Icon, label: String, value: String) {
+    span("stat-badge") {
+        attributes["title"] = label
+        icon(icon)
+        span("visually-hidden") { +"$label: " }
+        span(name) { +value }
+    }
+}
+
+private fun FlowContent.iconButton(classes: String, icon: Icon, label: String, key: String, action: () -> Unit) {
+    button(classes = "icon-btn $classes", type = ButtonType.button) {
+        attributes["aria-label"] = label
+        attributes["title"] = label
+        attributes["data-key"] = key
+        icon(icon)
+        onClickFunction = { action() }
+    }
+}
+
+private fun FlowContent.pauseOverlay(app: SudokuApp) {
+    div("pause-overlay") {
+        onClickFunction = { app.resumeGame() }
+        div("pause-message") {
+            div("pause-text") { +localized("ui.gameScreen.paused") }
+            // Its click reaches the overlay
+            button(classes = "pause-resume", type = ButtonType.button) {
+                attributes["data-key"] = "resume"
+                icon(Icon.PLAY)
+                +localized("ui.puzzleBrowser.resume")
+            }
+            div("pause-notification") { +localized("ui.gameScreen.pauseNotification") }
+        }
+    }
+}
+
+/** What a tap will do now, with the choices that change it. */
+private fun FlowContent.actionLine(app: SudokuApp) {
+    val action = app.nextAction()
+    div("action-line") {
+        p("action-text") { +action.text }
+        if (app.selectedNumbers1.isNotEmpty()) {
+            button(classes = "action-btn clear-btn", type = ButtonType.button) {
+                attributes["data-key"] = "release"
+                icon(Icon.CLOSE)
+                +localized("ui.controls.release", "digits" to joinDigits(app.selectedNumbers1))
+                onClickFunction = {
+                    app.selectedNumbers1.clear()
+                    app.render()
+                }
+            }
+        }
+        if (app.playMode == PlayMode.MULTI_SELECT_NOTES) {
+            div("action-choice") {
+                attributes["role"] = "group"
+                attributes["aria-label"] = localized("ui.controls.multiAction")
+                for ((choice, name, key) in listOf(
+                    Triple(MultiSelectAction.CLEAR_SELECTED, "clr-sel-btn", "removeSelected"),
+                    Triple(MultiSelectAction.CLEAR_OTHER, "clr-oth-btn", "removeOthers"))) {
+                    val active = app.multiSelectAction == choice
+                    button(classes = "action-btn $name${if (active) " active" else ""}", type = ButtonType.button) {
+                        attributes["aria-pressed"] = "$active"
+                        attributes["data-key"] = name
+                        if (active) icon(Icon.CHECK)
+                        +localized("ui.controls.$key")
+                        onClickFunction = {
+                            app.multiSelectAction = choice
+                            app.render()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun FlowContent.controls(app: SudokuApp, grid: SudokuGrid) {
+    val multi = app.playMode == PlayMode.MULTI_SELECT_NOTES
+    div("controls") {
+        attributes["role"] = "group"
+        attributes["aria-label"] = localized("ui.buttonHelp.controls")
+        tool("place-btn", Icon.PLACE, "ui.controls.place", localized("ui.controls.placeDesc"), pressed = !multi && !app.isNotesMode) {
+            app.chooseEntryMode(EntryMode.PLACE)
+        }
+        tool("toggle-btn notes-btn", Icon.NOTES, "ui.controls.notes", localized("ui.buttonHelp.notesBtnDesc"), pressed = !multi && app.isNotesMode) {
+            app.chooseEntryMode(if (app.isNotesMode) EntryMode.PLACE else EntryMode.NOTES)
+        }
+        tool("toggle-btn multi-notes-btn", Icon.MULTI, "ui.controls.multi", localized("ui.buttonHelp.notes2BtnDesc"), pressed = multi) {
+            app.chooseEntryMode(if (multi) EntryMode.PLACE else EntryMode.MULTI)
+        }
+        tool("undo-btn", Icon.UNDO, "ui.controls.undo", localized("ui.buttonHelp.undoBtnDesc"), available = app.gameEngine.canUndo()) {
+            app.handleUndo()
+        }
+        tool("erase-btn", Icon.ERASE, "ui.controls.erase", localized("ui.buttonHelp.eraseBtnDesc"), available = app.canErase(grid)) {
+            app.handleErase(grid)
+        }
+        val manual = app.candidateMode == CandidateMode.MANUAL
+        tool("hint-btn${if (app.isLoadingHints) " loading" else ""}", Icon.HINT, "ui.controls.hint",
+            localized(if (manual) "ui.hintPanel.manualTitle" else if (app.isLoadingHints) "ui.hintPanel.searching" else "ui.buttonHelp.hintBtnDesc"),
+            pressed = app.showHints, available = !manual && !app.isGameCompleted()) {
+            app.toggleHints()
+        }
     }
 }
 
 /**
- * Compute the board edge length for the current viewport and hint layout, and
- * publish it as the --board-size CSS variable. The grid, number pad, controls and
- * game-area column all size from this, so it replaces the old measure-then-scale
- * pipeline (applyContainerScaling) with a single deterministic calculation — no
- * transform, no wrapper juggling, no re-measure round-trip.
- *
- * The estimate is intentionally a touch conservative; the CSS max-width/max-height
- * on .sudoku-grid-container is a safety net that clamps the board to its area if so.
+ * A toolbar button. One that has nothing to do now is dimmed rather than disabled, so it keeps keyboard focus and
+ * can say why. [pressed] is null for buttons that are not switches.
  */
-internal fun SudokuApp.applyBoardSize() {
-    val root = document.documentElement as? HTMLElement ?: return
-    val w = window.innerWidth.toDouble()
-    val h = window.innerHeight.toDouble()
+private fun FlowContent.tool(classes: String, icon: Icon, labelKey: String, description: String,
+                             pressed: Boolean? = null, available: Boolean = true, action: () -> Unit) {
+    button(classes = "tool $classes${if (pressed == true) " active" else ""}${if (available) "" else " disabled"}", type = ButtonType.button) {
+        attributes["title"] = description
+        attributes["data-key"] = labelKey
+        if (pressed != null) attributes["aria-pressed"] = "$pressed"
+        if (!available) attributes["aria-disabled"] = "true"
+        icon(icon)
+        span("tool-label") { +localized(labelKey) }
+        onClickFunction = { action() }
+    }
+}
 
-    // Horizontal room taken by the sidebar (mirrors --hint-sidebar-w + the 20px gap).
-    val sidebar = if (showHints && useHintSidebar) (0.28 * w).coerceIn(240.0, 340.0) + 20.0 else 0.0
-    // Vertical room taken by the portrait hint card (mirrors its max-height: 32vh).
-    val cardBelow = if (showHints && !useHintSidebar) 0.32 * h else 0.0
-
-    val outerPad = 56.0   // body + card padding/margins
-    val chromeV = 180.0   // header + game-info + controls + gaps (board itself excluded)
-
-    val availW = w - sidebar - outerPad
-    // The number pad sits below the board with square buttons, so its height ≈ board/9.
-    // Solve board + board/9 + chrome ≤ availableHeight  ⇒  board ≤ availableHeight / (1 + 1/9).
-    val availH = h - chromeV - cardBelow - outerPad
-    val boardByHeight = availH / (1.0 + 1.0 / 9.0)
-
-    val board = minOf(availW, boardByHeight, 900.0).coerceAtLeast(180.0)
-    root.style.setProperty("--board-size", "${board}px")
+private fun FlowContent.numberPad(app: SudokuApp, grid: SudokuGrid) {
+    val placed = grid.cells.filter { it.isSolved }.groupingBy { it.value }.eachCount()
+    div("number-pad") {
+        attributes["role"] = "group"
+        attributes["aria-label"] = localized("ui.buttonHelp.numberPads")
+        attributes["dir"] = "ltr"
+        for (num in 1..9) {
+            val active = num in app.selectedNumbers1
+            val done = (placed[num] ?: 0) >= 9
+            button(classes = "num-btn${if (done) " completed" else if (active) " primary" else ""}", type = ButtonType.button) {
+                attributes["data-key"] = "digit-$num"
+                span("digit") { +"$num" }
+                if (done) {
+                    attributes["disabled"] = "true"
+                    attributes["aria-label"] = localized("ui.a11y.digitDone", "digit" to num)
+                    icon(Icon.CHECK)
+                } else {
+                    attributes["aria-pressed"] = "$active"
+                    if (active) icon(if (app.playMode == PlayMode.MULTI_SELECT_NOTES) Icon.CHECK else Icon.LOCK)
+                    onClickFunction = { app.handleNumberClick(num, grid) }
+                }
+            }
+        }
+    }
 }
 
 private fun FlowContent.renderCell(
@@ -455,27 +350,25 @@ private fun FlowContent.renderCell(
     val hintSolvedDigit = selectedHint?.solvedCells?.find { it.cell == cellIndex }?.digit
 
     // Check if ALL candidates in this cell are covered by selected numbers
-    val allCandidatesCovered = !cell.isSolved &&
+    val allCandidatesCovered = !cell.isSolved && app.marksShown() &&
         cell.displayCandidates.isNotEmpty() &&
         app.selectedNumbers1.isNotEmpty() &&
         cell.displayCandidates.all { it in app.selectedNumbers1 }
     val coveredClass = if (allCandidatesCovered) " all-candidates-covered" else ""
 
-    // 3×3 block boundaries (pairs with .box-left / .box-top in Styles.kt for gutters + optional lines)
-    val boxSepClass = buildString {
-        if (col > 0 && col % 3 == 0) append(" box-left")
-        if (row > 0 && row % 3 == 0) append(" box-top")
-    }
-
     val solvedClass = if (cell.isSolved && !cell.isGiven) " solved" else ""
-    div("cell${if (isSelected) " selected" else ""}${if (cell.isGiven) " given" else ""}$solvedClass${if (hasMistake) " mistake" else ""}$highlightClass$hintClass$coveredClass$boxSepClass") {
+    val marks = if (!cell.isSolved && app.marksShown()) cell.displayCandidates.toSet() else emptySet()
+    div("cell${if (isSelected) " selected" else ""}${if (cell.isGiven) " given" else ""}$solvedClass${if (hasMistake) " mistake" else ""}$highlightClass$hintClass$coveredClass") {
         attributes["role"] = "gridcell"
-        attributes["tabindex"] = if (isSelected) "0" else "-1"
-        attributes["aria-selected"] = if (isSelected) "true" else "false"
+        attributes["tabindex"] = if (cellIndex == app.selectedCell ?: app.cursorCell) "0" else "-1"
+        attributes["aria-selected"] = "$isSelected"
+        attributes["aria-readonly"] = "${cell.isGiven}"
+        attributes["aria-label"] = app.cellName(cell, marks, hasMistake)
         if (cell.isSolved) {
             span("cell-value") { +"${cell.value}" }
-        } else if (cell.displayCandidates.isNotEmpty()) {
+        } else if (marks.isNotEmpty()) {
             div("candidates") {
+                attributes["aria-hidden"] = "true"  // They are in the cell's name
                 for (n in 1..9) {
                     val inPrimary = n in app.selectedNumbers1
                     val pencilHighlightClass = if ((app.highlightMode == HighlightMode.PENCIL || app.showExplanation) && inPrimary) {

@@ -40,6 +40,35 @@ internal fun SudokuApp.handleNumberClick(num: Int, grid: SudokuGrid) {
     render()
 }
 
+/** Switch between placing, notes and multi-select notes. Entering or leaving multi-select drops the selection. */
+internal fun SudokuApp.chooseEntryMode(mode: EntryMode) {
+    val multi = playMode == PlayMode.MULTI_SELECT_NOTES
+    if (multi != (mode == EntryMode.MULTI)) {
+        playMode = if (mode == EntryMode.MULTI) PlayMode.MULTI_SELECT_NOTES else PlayMode.PLACE
+        GameStateManager.setPlayMode(playMode)
+        selectedNumbers1.clear()
+        selectedCell = null
+        if (highlightMode == HighlightMode.RCB_SELECTED && mode != EntryMode.NOTES) {
+            highlightMode = HighlightMode.PENCIL
+            GameStateManager.setHighlightMode(HighlightMode.PENCIL)
+        }
+    }
+    isNotesMode = mode == EntryMode.NOTES
+    marksRevealed = false
+    render()
+}
+
+/** Whether pencil marks are on the board now. */
+internal fun SudokuApp.marksShown(): Boolean = !(firstRun && showPresets) &&
+    (marksDisplay == MarksDisplay.ALWAYS || marksRevealed ||
+        isNotesMode || playMode == PlayMode.MULTI_SELECT_NOTES || showHints)
+
+/** Whether Erase has something to clear. Marks that are not on show are left alone. */
+internal fun SudokuApp.canErase(grid: SudokuGrid): Boolean {
+    val cell = selectedCell?.let { grid.getCell(it) } ?: return false
+    return !cell.isGiven && (cell.isSolved || cell.displayCandidates.isNotEmpty() && marksShown())
+}
+
 /** Put [num] into an empty cell, or toggle it as a pencil mark in notes mode. */
 private fun SudokuApp.enterNumber(cellIndex: Int, num: Int, grid: SudokuGrid) {
     if (isNotesMode) {
@@ -54,6 +83,7 @@ private fun SudokuApp.enterNumber(cellIndex: Int, num: Int, grid: SudokuGrid) {
     // The number pad retires a digit once all nine are placed, so it cannot stay active either
     if (gameEngine.getCurrentGrid().cells.count { it.value == num } >= 9) selectedNumbers1.remove(num)
     saveCurrentState()
+    announceCell(cellIndex)
     if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongNumber"))
 }
 
@@ -67,7 +97,9 @@ internal fun SudokuApp.togglePencilMark(cellIndex: Int, num: Int, grid: SudokuGr
         else gameEngine.createAddCandidateAction(cellIndex, num)
     )
     gameEngine.toggleCandidate(cellIndex, num)
+    marksRevealed = true  // Ctrl+digit works outside notes mode, where the marks may be hidden
     saveCurrentState()
+    announceCell(cellIndex)
     if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
 }
 
@@ -77,15 +109,19 @@ internal fun SudokuApp.togglePencilMark(cellIndex: Int, num: Int, grid: SudokuGr
  */
 internal fun SudokuApp.handleErase(grid: SudokuGrid) {
     if (isPaused || hasOpenModal()) return
+    if (!canErase(grid)) {
+        showToast(localized("ui.action.nothingToErase"))
+        return
+    }
     val cellIndex = selectedCell ?: return
     val cell = grid.getCell(cellIndex)
-    if (cell.isGiven) return
 
     if (cell.isSolved && cell.value != null) {
         val previous = cell.value!!
         gameEngine.recordAction(gameEngine.createClearAction(cellIndex, previous))
         gameEngine.setCellValue(cellIndex, null)
         saveCurrentState()
+        announceCell(cellIndex)
         render()
         return
     }
@@ -98,6 +134,7 @@ internal fun SudokuApp.handleErase(grid: SudokuGrid) {
             gameEngine.toggleCandidate(cellIndex, num)
         }
         saveCurrentState()
+        announceCell(cellIndex)
         render()
     }
 }
@@ -105,6 +142,7 @@ internal fun SudokuApp.handleErase(grid: SudokuGrid) {
 internal fun SudokuApp.handleCellClick(cellIndex: Int, grid: SudokuGrid) {
     if (isPaused || hasOpenModal()) return
     val cell = grid.getCell(cellIndex)
+    cursorCell = cellIndex
 
     if (playMode == PlayMode.PLACE) {
         val selectedNum = selectedNumbers1.singleOrNull()
@@ -122,39 +160,17 @@ internal fun SudokuApp.handleCellClick(cellIndex: Int, grid: SudokuGrid) {
 
     if (playMode == PlayMode.MULTI_SELECT_NOTES) {
         if (!cell.isGiven && !cell.isSolved && selectedNumbers1.isNotEmpty()) {
-            when (multiSelectAction) {
-                MultiSelectAction.CLEAR_SELECTED -> {
-                    val toRemove = selectedNumbers1.filter { it in cell.displayCandidates }.toSet()
-                    var hadMistake = false
-                    toRemove.forEach { num ->
-                        if (checkCandidateRemovalMistake(cellIndex, num, true)) hadMistake = true
-                    }
-                    if (toRemove.isNotEmpty()) {
-                        // R11 fix: Group multi-note gesture into one undo entry
-                        gameEngine.recordAction(gameEngine.createClearCandidatesAction(cellIndex, toRemove))
-                        toRemove.forEach { num ->
-                            gameEngine.toggleCandidate(cellIndex, num)
-                        }
-                    }
-                    if (hadMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                    if (toRemove.isNotEmpty()) saveCurrentState()
-                }
-                MultiSelectAction.CLEAR_OTHER -> {
-                    val toRemove = cell.displayCandidates.filter { it !in selectedNumbers1 }.toSet()
-                    var hadMistake = false
-                    toRemove.forEach { num ->
-                        if (checkCandidateRemovalMistake(cellIndex, num, true)) hadMistake = true
-                    }
-                    if (toRemove.isNotEmpty()) {
-                        // R11 fix: Group multi-note gesture into one undo entry
-                        gameEngine.recordAction(gameEngine.createClearCandidatesAction(cellIndex, toRemove))
-                        toRemove.forEach { num ->
-                            gameEngine.toggleCandidate(cellIndex, num)
-                        }
-                    }
-                    if (hadMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                    if (toRemove.isNotEmpty()) saveCurrentState()
-                }
+            val toRemove = cell.displayCandidates.filter {
+                (it in selectedNumbers1) == (multiSelectAction == MultiSelectAction.CLEAR_SELECTED)
+            }.toSet()
+            if (toRemove.isNotEmpty()) {
+                val hadMistake = toRemove.count { checkCandidateRemovalMistake(cellIndex, it, true) } > 0
+                // R11 fix: Group multi-note gesture into one undo entry
+                gameEngine.recordAction(gameEngine.createClearCandidatesAction(cellIndex, toRemove))
+                toRemove.forEach { gameEngine.toggleCandidate(cellIndex, it) }
+                saveCurrentState()
+                announceCell(cellIndex)
+                if (hadMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
             }
         }
         render()
@@ -196,5 +212,6 @@ internal fun SudokuApp.handleUndo() {
     if (isPaused || hasOpenModal() || !gameEngine.canUndo()) return
     gameEngine.undoLastAction()
     saveCurrentState()
+    announce(localized("ui.a11y.undone"))
     render()
 }

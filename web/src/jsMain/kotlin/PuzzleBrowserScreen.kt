@@ -18,15 +18,8 @@ internal fun SudokuApp.renderPuzzleBrowser() {
     
     appRoot.append {
         div("sudoku-container browser") {
-            div("header") {
-                button(classes = "back-btn") {
-                    +LanguageConfig.getString("ui.puzzleBrowser.back")
-                    onClickFunction = {
-                        returnToGame()
-                    }
-                }
-                h1 { +LanguageConfig.getString("ui.puzzleBrowser.title") }
-            }
+            attributes["data-screen"] = "browser"
+            screenHeader("ui.puzzleBrowser.title", "ui.puzzleBrowser.back") { returnToGame() }
             
             // Resume incomplete games
             if (incompleteSummaries.isNotEmpty()) {
@@ -39,23 +32,12 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             div("game-item") {
                                 // Show title if available
                                 if (summary.title.isNotEmpty()) {
-                                    span("game-title") { 
+                                    button(classes = "game-title", type = ButtonType.button) {
                                         +summary.title
-                                        // Info button if there's any metadata
-                                        if (summary.author.isNotEmpty() || summary.description.isNotEmpty()) {
-                                            +" ℹ️"
-                                        }
-                                    }
-                                    attributes["data-has-info"] = "true"
-                                    onClickFunction = { event ->
-                                        val target = event.target
-                                        val classList = (target as? org.w3c.dom.HTMLElement)?.classList
-                                        // Only show info if clicking on the title or info icon
-                                        if (classList?.contains("game-title") == true || 
-                                            (target as? org.w3c.dom.Element)?.textContent?.contains("ℹ️") == true) {
-                                            val saved = GameStateManager.loadGame(summary.puzzleId)
-                                            if (saved != null) {
-                                                puzzleInfoTarget = saved
+                                        attributes["title"] = LanguageConfig.getString("ui.puzzleBrowser.puzzleInfo")
+                                        onClickFunction = {
+                                            GameStateManager.loadGame(summary.puzzleId)?.let {
+                                                puzzleInfoTarget = it
                                                 showPuzzleInfoModal = true
                                                 render()
                                             }
@@ -99,6 +81,8 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                     div("category-tabs") {
                         for (cat in DifficultyCategory.entries) {
                             button(classes = "tab-btn ${if (selectedCategory == cat) "active" else ""}") {
+                                attributes["aria-pressed"] = "${selectedCategory == cat}"
+                                attributes["data-key"] = "category-${cat.name}"
                                 +cat.getLocalizedDisplayName()
                                 onClickFunction = {
                                     selectedCategory = cat
@@ -159,8 +143,11 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             puzzle.title
                         }
                         div("puzzle-item ${if (isCompleted) "completed" else ""} ${if (puzzle.id == browserSelectedPuzzleId) "puzzle-item-selected" else ""}") {
-                            span("puzzle-num puzzle-num-select") {
+                            button(classes = "puzzle-num puzzle-num-select", type = ButtonType.button) {
                                 +"#${index + 1}"
+                                attributes["aria-label"] = "#${index + 1}, ${localized("ui.puzzleBrowser.puzzleDetails")}"
+                                attributes["aria-pressed"] = "${puzzle.id == browserSelectedPuzzleId}"
+                                attributes["data-key"] = "details-${puzzle.id}"
                                 onClickFunction = {
                                     browserSelectedPuzzleId =
                                         if (browserSelectedPuzzleId == puzzle.id) null else puzzle.id
@@ -199,6 +186,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             }
                             button(classes = "info-btn") {
                                 +"ℹ️"
+                                attributes["aria-label"] = "${LanguageConfig.getString("ui.puzzleBrowser.puzzleInfo")}, #${index + 1}"
                                 attributes["title"] = LanguageConfig.getString("ui.puzzleBrowser.puzzleInfo")
                                 onClickFunction = {
                                     puzzleInfoTarget = puzzle
@@ -274,11 +262,13 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                             if (multiline) {
                                                 textArea(classes = "detail-textarea") {
                                                     id = inputId
+                                                    attributes["aria-label"] = LanguageConfig.getString(labelKey)
                                                     +fieldValue
                                                 }
                                             } else {
                                                 input(InputType.text, classes = "detail-input") {
                                                     id = inputId
+                                                    attributes["aria-label"] = LanguageConfig.getString(labelKey)
                                                     value = fieldValue
                                                 }
                                             }
@@ -348,8 +338,8 @@ private fun SudokuApp.requestDelete(id: String, name: String, custom: Boolean) {
             }
             deleteSavedGame(id)
             val message = if (custom) "customPuzzleDeleted" else "gameDeleted"
-            showToast(LanguageConfig.getString("ui.puzzleBrowser.$message"))
             render()
+            showToast(LanguageConfig.getString("ui.puzzleBrowser.$message"))
         }
     }
     render()

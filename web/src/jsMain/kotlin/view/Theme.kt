@@ -84,10 +84,10 @@ val THEME_COLOURS = mapOf(
         gridNeutral = Triple(64, 64, 75),
         gridNo = Triple(244, 67, 54),
         desat = WHITE,
-        onSuccess = WHITE,
+        onSuccess = BLACK,
         onInfo = BLACK,
         onWarning = BLACK,
-        onError = WHITE,
+        onError = BLACK,
         btnOpacity = 0.15,
         btnHoverOpacity = 0.3
     ),
@@ -107,9 +107,9 @@ val THEME_COLOURS = mapOf(
         gridNeutral = Triple(180, 180, 180),
         gridNo = Triple(220, 38, 38),
         desat = Triple(15, 23, 42),
-        onSuccess = WHITE,
+        onSuccess = BLACK,
         onInfo = WHITE,
-        onWarning = WHITE,
+        onWarning = BLACK,
         onError = WHITE,
         btnOpacity = 0.10,
         btnHoverOpacity = 0.18
@@ -193,6 +193,23 @@ fun applyTheme(theme: Theme) {
     style.setProperty("--colour-accent-desat", rgbToString(colours.desat))
     // "Both" selection: tertiary amber/warning scale (replaces hard-coded purple)
     style.setProperty("--colour-accent-both", rgbToString(colours.accentTertiary))
+
+    // The board's cells: a tint that shows on both the darkest and the lightest background
+    style.setProperty("--colour-cell", when (theme) {
+        Theme.DARK -> "150, 150, 150"
+        Theme.BLUE -> "80, 135, 220"
+        Theme.LIGHT -> "100, 116, 139"
+        Theme.EPAPER -> "200, 200, 200"
+    })
+    // Unlike any other mark on the board, so that keyboard focus is never mistaken for a selection
+    style.setProperty("--colour-focus", when (theme) {
+        Theme.DARK, Theme.BLUE -> rgbToString(colours.accentTertiary)
+        Theme.LIGHT -> "190, 24, 93"
+        Theme.EPAPER -> "0, 0, 0"
+    })
+
+    // Native scrollbars and form controls follow the theme too
+    style.setProperty("color-scheme", if (theme == Theme.DARK || theme == Theme.BLUE) "dark" else "light")
 
     // Border colour: theme-specific for visibility
     val borderColour = when (theme) {

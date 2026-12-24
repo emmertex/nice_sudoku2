@@ -17,6 +17,11 @@ import kotlin.js.Date
 class SudokuApp {
     internal val gameEngine = GameEngine()
     internal var selectedCell: Int? = null
+        set(value) {
+            field = value
+            if (value != null) cursorCell = value
+        }
+    internal var cursorCell = 0  // The one cell Tab can reach: the last one selected or played
     internal var isNotesMode = false
 
     // Current game state
@@ -43,13 +48,17 @@ class SudokuApp {
     internal var hintPlacement = GameStateManager.getHintPlacement()
     internal var trackPlayTime = GameStateManager.getTrackPlayTime()
     internal var keepNumberSelected = GameStateManager.getKeepNumberSelected()
+    internal var showTimer = GameStateManager.getShowTimer()
+    internal var marksDisplay = GameStateManager.getMarksDisplay()
+    internal var marksRevealed = false  // Hidden pencil marks were just edited, so show them for now
+    internal var guidedHints = GameStateManager.getGuidedHints()
     internal var selectedNumbers1: MutableSet<Int> = mutableSetOf()  // Selected numbers (light blue)
     internal var multiSelectAction: MultiSelectAction = MultiSelectAction.CLEAR_SELECTED
     
     // Hint system state
     internal var showHints = false  // Whether hint panel is visible
     internal var selectedHintIndex: Int = 0  // Currently selected hint in the list
-    internal var useHintSidebar = false  // Place hints in a right-hand sidebar (vs a card below)
+    internal var renderedSidebar = false  // Whether the hints on screen are in a sidebar (vs a card below)
     internal var isBackendAvailable = false  // Whether hint system can be used
     internal var expandedHintIndex: Int? = null  // Which hint is expanded in landscape mode (null = none)
     internal var isLoadingHints = false  // Whether backend is currently processing hints
@@ -75,6 +84,15 @@ class SudokuApp {
     internal var nextGameOffer: NextGameOffer? = null    // Choices when a category has no new puzzles
     internal var showVersionModal = false
     internal var showPuzzleInfoModal = false
+    internal var showPresets = false
+    internal var chosenPreset: Preset? = null  // The one being looked at in the preset dialog
+    internal var firstRun = false  // Until the first-run choice has been made or something else was opened
+
+    // Accessibility: where focus goes next (a data-key), where it returns to after dialogs, and the last mode announced
+    internal var focusRequest: String? = null
+    internal val focusReturns = mutableListOf<FocusSpot?>()
+    internal var announcedMode: String? = null
+    private var shownWarning: String? = null
     internal var puzzleInfoTarget: Any? = null  // Puzzle or SavedGameState to show info for
     
     // Version info (loaded from CHANGELOG.md)
@@ -117,6 +135,8 @@ class SudokuApp {
             }
             // Don't handle if focus is in an input/textarea
             val target = keyEvent.target
+            // The browser presses the focused control with these
+            if ((key == " " || key == "Enter") && (target as? HTMLElement)?.closest("button, a, summary, select") != null) return@addEventListener
             val tagName = (target?.tagName as? String)?.lowercase() ?: ""
             if (tagName != "input" && tagName != "textarea") {
                 val grid = gameEngine.getCurrentGrid()
@@ -159,13 +179,14 @@ class SudokuApp {
         }, passiveListener)
         document.addEventListener("touchend", { event ->
             val isTap = changedTouches(event).count { tapStarts.remove(it.identifier as Int) != null } > 0
-            val target = (event.target as? HTMLElement).takeIf { isTap }
-            if (target != null) {
-                // Check if target or parent is a button or cell
-                val clickable = target.closest("button, .cell") as? HTMLElement
-                if (clickable != null) {
-                    event.preventDefault()
+            // Check if target or parent is a button or cell
+            val clickable = (event.target as? HTMLElement)?.closest("button, .cell") as? HTMLElement
+            if (clickable != null) {
+                // Also after a short swipe, which the browser itself might still take for a tap
+                if (event.cancelable) event.preventDefault()
+                if (isTap) {
                     lastSynthClickTime = Date.now()
+                    clickable.focus()  // As a mouse click would
                     clickable.click()
                 }
             }
@@ -190,25 +211,9 @@ class SudokuApp {
         // Global event delegation for chain notation interactions
         setupChainInteractionDelegation()
         
-        // Resolve hint placement (sidebar vs card-below) from the user's preference
-        // and, in Auto mode, from available space.
-        useHintSidebar = resolveUseHintSidebar()
-
-        // Re-evaluate placement on resize. The board itself fits via pure CSS now,
-        // so JS only needs to re-render when the sidebar/below decision actually flips.
-        var resizeTimeout: Int? = null
-        window.addEventListener("resize", {
-            resizeTimeout?.let { window.clearTimeout(it) }
-            resizeTimeout = window.setTimeout({
-                if (currentScreen == AppScreen.GAME) {
-                    val next = resolveUseHintSidebar()
-                    val flipped = next != useHintSidebar
-                    useHintSidebar = next
-                    // A full re-render re-runs applyBoardSize; otherwise just resize the board.
-                    if (flipped && showHints) render() else applyBoardSize()
-                }
-            }, 100)
-        })
+        window.addEventListener("resize", { refit() })
+        // Web fonts change the height of the controls
+        document.asDynamic().fonts?.ready?.then { refit() }
         
         // Set up window focus/blur listeners for auto-pause
         window.addEventListener("blur", {
@@ -230,12 +235,13 @@ class SudokuApp {
         // Check backend availability for hint system
         gameEngine.checkBackendAvailable { available ->
             isBackendAvailable = available
-            render()  // Re-render to update hint button state
+            // Only the hint panel shows this. Redrawing anything else could swallow a click in progress
+            if (showHints) render()
         }
         
         // Set up callback for when hints are ready
         gameEngine.onHintsReady = {
-            render()  // Re-render to show hints
+            hintsReady()
         }
         
         // Set up callback for loading state changes
@@ -263,7 +269,8 @@ class SudokuApp {
             return
         }
         
-        openInitialGame()
+        firstRun = GameStateManager.isFirstRun()
+        if (firstRun) offerPresets() else openInitialGame()
     }
 
     /** Resume the last active game if it is unfinished, otherwise start a puzzle that has no saved game yet. */
@@ -277,7 +284,7 @@ class SudokuApp {
     }
 
     internal fun render() {
-        val focusState = captureDialogFocus()
+        val focusState = captureFocus()
         appRoot.innerHTML = ""
         
         // Stop timer when switching away from game screen
@@ -290,14 +297,6 @@ class SudokuApp {
             AppScreen.PUZZLE_BROWSER -> renderPuzzleBrowser()
             AppScreen.IMPORT_EXPORT -> renderImportExport()
             AppScreen.SETTINGS -> renderSettings()
-        }
-        toastMessage?.let { message ->
-            appRoot.append {
-                div("toast") {
-                    attributes["role"] = "status"
-                    +message
-                }
-            }
         }
         if (currentScreen != AppScreen.GAME) {
             document.title = "Nice Sudoku"
@@ -336,18 +335,17 @@ class SudokuApp {
             renderPuzzleInfoModal(puzzleInfoTarget!!)
         }
 
+        // Play styles, on the first run and from Settings
+        if (showPresets) renderPresetModal()
+
         // Confirmation for destructive actions, above everything else
         confirmRequest?.let { renderConfirmModal(it) }
-        
-        // Always show version number in bottom left corner (if loaded)
-        if (currentVersion.isNotEmpty()) {
-            renderVersionIndicator()
-        }
         
         GameStateManager.storageWarning?.let { message ->
             appRoot.append {
                 div("storage-warning") {
-                    attributes["role"] = "alert"
+                    // Read out when it appears, not again with every render
+                    if (message != shownWarning) attributes["role"] = "alert"
                     +message
                     a {
                         +" Export recovery data"
@@ -359,12 +357,15 @@ class SudokuApp {
                 }
             }
         }
-        restoreDialogFocus(focusState)
+        shownWarning = GameStateManager.storageWarning
 
-        // Size the board for the current viewport + hint layout (sets --board-size).
+        // Before focus moves, so that nothing scrolls to a place that is about to change
         if (currentScreen == AppScreen.GAME) {
             applyBoardSize()
+            watchLayout()
+            announceMode()
         }
+        restoreFocus(focusState)
 
         // Tick while a game is being played; a completed game's time is final
         if (currentScreen == AppScreen.GAME && currentGame != null && !isGameCompleted()) {
@@ -374,36 +375,23 @@ class SudokuApp {
         }
     }
 
-    /**
-     * Resolve where the hint panel belongs (right-hand sidebar vs. a card below
-     * the board) from the user's Hint Placement preference. AUTO decides from
-     * available space via [computeUseHintSidebar]; SIDEBAR and BELOW force a
-     * fixed layout.
-     */
-    internal fun resolveUseHintSidebar(): Boolean {
-        return when (hintPlacement) {
-            HintPlacement.SIDEBAR -> true
-            HintPlacement.BELOW -> false
-            HintPlacement.AUTO -> computeUseHintSidebar()
-        }
+    /** Fit the board again. The hints are only drawn anew if they have to move between the sidebar and the card. */
+    private fun refit() {
+        if (currentScreen != AppScreen.GAME) return
+        if (showHints && currentLayout().hintSidebar != renderedSidebar) render() else applyBoardSize()
     }
 
-    /**
-     * Decide whether hints belong in a right-hand sidebar (true) or a card below
-     * the board (false). The rule is about *room*, not viewport aspect ratio:
-     * place the board as it would sit in the below layout (limited by leftover
-     * height), and use a sidebar only if that leaves enough horizontal slack for
-     * a usable one. This is correct at every aspect ratio, unlike a fixed cutoff.
-     */
-    private fun computeUseHintSidebar(): Boolean {
-        val w = window.innerWidth.toDouble()
-        val h = window.innerHeight.toDouble()
-        // Approx. non-board chrome stacked with the board in the below layout
-        // (header + controls + number pad + gaps/padding).
-        val chrome = 240.0
-        val boardIfBelow = minOf(w, h - chrome)
-        val slack = w - boardIfBelow
-        return slack >= 300.0  // ~ sidebar min width (240–340) + gap
+    private val layoutObserver: dynamic by lazy {
+        val changed = { window.requestAnimationFrame { refit() } }
+        js("typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(function () { changed(); })")
+    }
+
+    /** Refit when the window, the text size or the wording changes how much room the board has. */
+    private fun watchLayout() {
+        layoutObserver?.disconnect()
+        for (part in listOf(".game-wrapper", ".game-header", ".action-line", ".controls")) {
+            document.querySelector(part)?.let { layoutObserver?.observe(it) }
+        }
     }
 
     private fun startTimer() {
@@ -430,7 +418,7 @@ class SudokuApp {
         
         // Find and update the timer element
         val timerElement = document.querySelector(".timer") as? HTMLElement
-        timerElement?.textContent = "⏱ ${displayedPlayTime()}"
+        timerElement?.textContent = displayedPlayTime()
     }
     
     internal fun pauseGame() {
@@ -438,6 +426,8 @@ class SudokuApp {
         
         isPaused = true  // Before saving, so no new segment is opened
         saveCurrentState(passive = true)
+        focusRequest = "resume"
+        announce(localized("ui.gameScreen.paused"))
         render()
     }
     
@@ -449,6 +439,8 @@ class SudokuApp {
         
         segmentStart = clock()
         isPaused = false
+        focusRequest = "cell"
+        announce(localized("ui.a11y.resumed"))
         render()
     }
     
@@ -490,6 +482,7 @@ fun main() {
         
         // Detect language from URL path (e.g., /en/, /zh/, /de/, /es/)
         detectAndApplyLanguageFromUrl()
+        applyDocumentLanguage()
         
         // Start the app
         val app = SudokuApp()
@@ -532,12 +525,20 @@ private fun detectAndApplyLanguageFromUrl() {
     }
 }
 
+/** Tell the browser and screen readers the language, and lay the page out from the right for Arabic and Urdu. */
+internal fun applyDocumentLanguage() {
+    val root = document.documentElement ?: return
+    root.setAttribute("lang", LanguageConfig.currentLanguage)
+    root.setAttribute("dir", if (LanguageConfig.currentLanguage in setOf("ar", "ur")) "rtl" else "ltr")
+}
+
 /**
  * Update URL to include language code and save preference
  */
 fun setLanguageWithUrl(languageCode: String) {
     val success = LanguageConfig.setLanguage(languageCode)
     if (success) {
+        applyDocumentLanguage()
         // Save to localStorage
         try {
             window.localStorage.setItem("sudoku_language", languageCode)

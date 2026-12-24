@@ -1,5 +1,6 @@
 package view
 
+import BoardGeometry
 import SudokuApp
 import adapter.ExplanationStepDto
 import adapter.TechniqueMatchInfo
@@ -213,6 +214,10 @@ internal fun TagConsumer<HTMLElement>.renderInteractiveDescription(app: SudokuAp
     }
 }
 
+/** Centre of a pencil mark in the diagram, whose units are those of [BoardGeometry]. */
+private fun markPosition(row: Int, col: Int, candidate: Int): Pair<Int, Int> =
+    BoardGeometry.markCentre(col, (candidate - 1) % 3) to BoardGeometry.markCentre(row, (candidate - 1) / 3)
+
 /**
  * Render SVG overlay for chain lines on the main game board
  */
@@ -224,28 +229,15 @@ internal fun FlowContent.renderChainLinesSvg(app: SudokuApp,
     val linesToDraw = currentStep?.lines?.takeIf { it.isNotEmpty() } ?: hint.lines
     val groupsToDraw = currentStep?.groups?.takeIf { it.isNotEmpty() } ?: hint.groups
 
-    // SVG viewBox is set to match a 9x9 grid where each cell is 100 units
-    // This allows us to position lines relative to cell/candidate positions
     div("chain-lines-container") {
+        attributes["aria-hidden"] = "true"
         val svgContent = buildString {
             append("""<svg class="chain-lines-overlay" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">""")
 
             // Draw lines first (behind candidate highlights)
             linesToDraw.forEach { line ->
-                // Calculate positions
-                val fromCellX = line.from.col * 100
-                val fromCellY = line.from.row * 100
-                val fromCandCol = (line.from.candidate - 1) % 3
-                val fromCandRow = (line.from.candidate - 1) / 3
-                val fromX = fromCellX + 20 + fromCandCol * 30
-                val fromY = fromCellY + 20 + fromCandRow * 30
-
-                val toCellX = line.to.col * 100
-                val toCellY = line.to.row * 100
-                val toCandCol = (line.to.candidate - 1) % 3
-                val toCandRow = (line.to.candidate - 1) / 3
-                val toX = toCellX + 20 + toCandCol * 30
-                val toY = toCellY + 20 + toCandRow * 30
+                val (fromX, fromY) = markPosition(line.from.row, line.from.col, line.from.candidate)
+                val (toX, toY) = markPosition(line.to.row, line.to.col, line.to.candidate)
 
                 val strokeClass = if (line.isStrongLink) "strong-link" else "weak-link"
 
@@ -271,15 +263,7 @@ internal fun FlowContent.renderChainLinesSvg(app: SudokuApp,
                     else -> "group-default"
                 }
                 group.candidates.forEach { loc ->
-                    // Calculate position within the cell
-                    // Each cell is 100x100 units, candidates are in a 3x3 grid within
-                    val cellX = loc.col * 100
-                    val cellY = loc.row * 100
-                    // Candidate position within cell (1-9 maps to 3x3 grid)
-                    val candCol = (loc.candidate - 1) % 3
-                    val candRow = (loc.candidate - 1) / 3
-                    val cx = cellX + 20 + candCol * 30
-                    val cy = cellY + 20 + candRow * 30
+                    val (cx, cy) = markPosition(loc.row, loc.col, loc.candidate)
                     append("""<circle class="board-candidate-highlight $colourClass" cx="$cx" cy="$cy" r="12" />""")
                 }
             }
@@ -570,13 +554,7 @@ private fun SudokuApp.updateChainHighlights(cells: List<Int>, candidate: Int, hi
 
         // Check if this circle matches any of our cells and candidate
         cells.forEach { cellIndex ->
-            val row = cellIndex / 9
-            val col = cellIndex % 9
-            val candCol = (candidate - 1) % 3
-            val candRow = (candidate - 1) / 3
-            val expectedCx = col * 100.0 + 20.0 + candCol * 30.0
-            val expectedCy = row * 100.0 + 20.0 + candRow * 30.0
-
+            val (expectedCx, expectedCy) = markPosition(cellIndex / 9, cellIndex % 9, candidate)
             if (kotlin.math.abs(cx - expectedCx) < 5 && kotlin.math.abs(cy - expectedCy) < 5) {
                 circleEl.classList.add("svg-highlight")
             }

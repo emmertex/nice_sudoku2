@@ -2,6 +2,8 @@ import kotlinx.html.*
 import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
 import org.w3c.dom.Element
+import view.Icon
+import view.icon
 import view.parseMarkdownToHtml
 import domain.PuzzleDefinition
 import domain.SavedGameState
@@ -14,6 +16,15 @@ import GameStateManager
  * Note: Help modal is in HelpModal.kt due to its size.
  */
 
+internal fun FlowContent.modalClose(close: () -> Unit) {
+    button(classes = "modal-close", type = ButtonType.button) {
+        attributes["aria-label"] = localized("ui.modals.completion.close")
+        attributes["data-key"] = "modal-close"
+        icon(Icon.CLOSE)
+        onClickFunction = { close() }
+    }
+}
+
 internal fun SudokuApp.renderAboutModal() {
     appRoot.append {
         div("modal-overlay") {
@@ -25,12 +36,9 @@ internal fun SudokuApp.renderAboutModal() {
                 }
             }
             div("modal-content about-modal") {
-                button(classes = "modal-close") {
-                    +"✕"
-                    onClickFunction = {
-                        showAboutModal = false
-                        render()
-                    }
+                modalClose {
+                    showAboutModal = false
+                    render()
                 }
                 
                 h1 { +LanguageConfig.getString("ui.modals.about.title") }
@@ -39,6 +47,17 @@ internal fun SudokuApp.renderAboutModal() {
                     +LanguageConfig.getString("ui.modals.about.tagline")
                 }
                 
+                p("about-version") {
+                    button(classes = "version-btn", type = ButtonType.button) {
+                        attributes["data-key"] = "version"
+                        +"${localized("ui.modals.about.version", "version" to APP_VERSION.removePrefix("v"))} · ${localized("ui.modals.version.title")}"
+                        onClickFunction = {
+                            showVersionModal = true
+                            render()
+                        }
+                    }
+                }
+
                 p("about-description") {
                     +LanguageConfig.getString("ui.modals.about.description")
                 }
@@ -115,15 +134,12 @@ internal fun SudokuApp.renderCompletionModal() {
                 }
             }
             div("modal-content completion-modal") {
-                button(classes = "modal-close") {
-                    +"✕"
-                    onClickFunction = {
-                        showCompletionModal = false
-                        render()
-                    }
+                modalClose {
+                    showCompletionModal = false
+                    render()
                 }
                 
-                div("completion-icon") { +"🎉" }
+                div("completion-icon") { icon(Icon.CHECK) }
                 h1 { +LanguageConfig.getString("ui.modals.completion.title") }
                 
                 div("completion-content") {
@@ -131,22 +147,22 @@ internal fun SudokuApp.renderCompletionModal() {
                     
                     div("completion-stats") {
                         div("stat") {
-                            span("stat-icon") { +"⏱️" }
+                            span("stat-icon") { icon(Icon.CLOCK) }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.time") }
                             span("stat-value") { +recordedTime(game.elapsedTimeMs, true, game.timeUntracked) }
                         }
                         div("stat") {
-                            span("stat-icon") { +"❌" }
+                            span("stat-icon") { icon(Icon.MISTAKE) }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.mistakes") }
                             span("stat-value") { +"${game.mistakeCount}" }
                         }
                         div("stat") {
-                            span("stat-icon") { +"💡" }
+                            span("stat-icon") { icon(Icon.HINT) }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.hints") }
                             span("stat-value") { +"${game.hintCount}" }
                         }
                         div("stat") {
-                            span("stat-icon") { +"📊" }
+                            span("stat-icon") { icon(Icon.STAR) }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.difficulty") }
                             span("stat-value") { +game.category.getLocalizedDisplayName() }
                         }
@@ -269,12 +285,8 @@ internal fun SudokuApp.renderVersionModal() {
                 }
             }
             div("modal-content version-modal") {
-                button(classes = "modal-close") {
-                    attributes["aria-label"] = "Close release notes"
-                    +"✕"
-                    onClickFunction = {
-                        closeVersionModal()
-                    }
+                modalClose {
+                    closeVersionModal()
                 }
                 
                 h1 { +LanguageConfig.getString("ui.modals.version.title") }
@@ -367,13 +379,10 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                 }
             }
             div("modal-content puzzle-info-modal") {
-                button(classes = "modal-close") {
-                    +"✕"
-                    onClickFunction = {
-                        showPuzzleInfoModal = false
-                        puzzleInfoTarget = null
-                        render()
-                    }
+                modalClose {
+                    showPuzzleInfoModal = false
+                    puzzleInfoTarget = null
+                    render()
                 }
                 h2 { +LanguageConfig.getString("ui.modals.puzzleInfo.title") }
                 

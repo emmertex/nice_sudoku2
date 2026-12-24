@@ -24,21 +24,74 @@ internal fun SudokuApp.closeHints() {
     currentHintList = emptyList()
 }
 
+/** Close the hint panel at the player's request and return focus to the button that opened it. */
+internal fun SudokuApp.dismissHints() {
+    closeHints()
+    focusRequest = "ui.controls.hint"
+    render()
+}
+
+internal fun SudokuApp.showHint(index: Int) {
+    selectedHintIndex = index
+    showHintStep(0)
+}
+
+internal fun SudokuApp.showHintStep(index: Int) {
+    explanationStepIndex = index
+    render()
+}
+
 /** Open or close the hint panel. Opening requests a fresh search and counts as one hint. */
 internal fun SudokuApp.toggleHints() {
-    if (isLoadingHints || candidateMode != CandidateMode.AUTO) return
+    if (showHints && !isLoadingHints) {
+        dismissHints()
+        return
+    }
+    if (isLoadingHints || isPaused || hasOpenModal() || isGameCompleted()) return
+    if (candidateMode == CandidateMode.MANUAL) {
+        // Say why there are none, and offer the way out
+        requestCandidateMode(CandidateMode.AUTO, localized("ui.hintPanel.manualTitle"), localized("ui.hintPanel.manualMessage"))
+        return
+    }
+    closeHints()
+    showHints = true
+    selectedCell = null
+    selectedNumbers1.clear()
+    focusRequest = "hints"
+    gameEngine.findAllTechniques()
+    saveCurrentState(newHint = true)
+    render()
+}
+
+/** Hints have arrived: open the first explanation if the player likes to be guided, and say how many there are. */
+internal fun SudokuApp.hintsReady() {
     if (showHints) {
-        closeHints()
-    } else {
-        if (isPaused || hasOpenModal() || isGameCompleted()) return
-        closeHints()
-        showHints = true
-        selectedCell = null
-        selectedNumbers1.clear()
-        gameEngine.findAllTechniques()
-        saveCurrentState(newHint = true)
+        val count = gameEngine.getHints().size
+        if (guidedHints && count > 0) showExplanation = true
+        if (!isPaused) announce(if (count > 0) localized("ui.hintPanel.found", "count" to count) else localized("ui.hintPanel.none"))
     }
     render()
+}
+
+/** Ask before switching how pencil marks are managed, which resets the ones on the board. */
+internal fun SudokuApp.requestCandidateMode(mode: CandidateMode, title: String, message: String) {
+    confirmRequest = ConfirmRequest(title, message, localized(if (mode == CandidateMode.AUTO) "ui.controls.useAuto" else "ui.controls.useManual")) {
+        applyCandidateMode(mode)
+        render()
+    }
+    render()
+}
+
+internal fun SudokuApp.applyCandidateMode(mode: CandidateMode): Boolean {
+    // A confirmation for this board cannot authorize clearing another tab's newer notes.
+    newerSave()?.let {
+        resumeGame(it)
+        return false
+    }
+    candidateMode = mode
+    GameStateManager.setCandidateMode(mode)
+    resetPencilMarks()
+    return true
 }
 
 /**
@@ -57,6 +110,9 @@ internal fun SudokuApp.resetTransientState() {
     puzzleInfoTarget = null
     confirmRequest = null
     nextGameOffer = null
+    showPresets = false
+    marksRevealed = false
+    announcedMode = null
 }
 
 /** Bank the active puzzle's progress and play time before another puzzle takes its place. */
@@ -83,6 +139,8 @@ private fun SudokuApp.restoreBoard(puzzleString: String, state: String, actionSt
 
 /** Make [game] the active puzzle. The single entry point for new, resumed, imported and restarted games. */
 private fun SudokuApp.activateGame(game: SavedGameState) {
+    // A shared link can arrive through hashchange while the first-run choices are open.
+    firstRun = false
     resetTransientState()
     restoreBoard(game.puzzleString, game.currentState, game.actionStack)
     // As the engine writes it, so that comparing a later save against it shows whether the board was played
@@ -170,11 +228,10 @@ private fun SudokuApp.verifySolution(game: SavedGameState, announce: Boolean) {
         if (currentGame?.puzzleId == game.puzzleId) {
             solution = found
             currentGame = currentGame?.copy(solution = found)
+            render()
             if (announce && mistakeDetectionMode != MistakeDetectionMode.OFF) {
                 showToast(LanguageConfig.getString(
                     if (found != null) "ui.toasts.solutionReady" else "ui.toasts.solutionUnverified"))
-            } else {
-                render()
             }
         }
     }
@@ -184,8 +241,7 @@ private fun SudokuApp.verifySolution(game: SavedGameState, announce: Boolean) {
  * Start an unstarted puzzle of the default difficulty. When none remain, open the puzzle browser so the
  * player can choose, unless they are just leaving a menu ([offerBrowser] false).
  */
-internal fun SudokuApp.startDefaultGame(offerBrowser: Boolean = true) {
-    val category = DifficultyCategory.EASY
+internal fun SudokuApp.startDefaultGame(offerBrowser: Boolean = true, category: DifficultyCategory = DifficultyCategory.EASY) {
     PuzzleLibrary.getPuzzlesForCategoryAsync(category) { puzzles ->
         // The player may have opened a puzzle or a menu while the library was loading.
         if (currentGame == null && currentScreen == AppScreen.GAME) {
@@ -196,6 +252,7 @@ internal fun SudokuApp.startDefaultGame(offerBrowser: Boolean = true) {
                 else -> {
                     selectedCategory = category
                     currentScreen = AppScreen.PUZZLE_BROWSER
+                    render()
                     showToast(categoryString("ui.toasts.noUnstarted", category))
                 }
             }
@@ -422,6 +479,7 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
                             if (currentGame?.puzzleId == puzzle.id) {
                                 currentGame = currentGame?.copy(difficulty = updated.difficulty, category = category, solution = verified)
                                 solution = verified
+                                render()
                                 showToast("✓ Graded as ${category.getLocalizedDisplayName()} (difficulty: $difficulty)")
                             }
                         }
@@ -491,7 +549,7 @@ private fun SudokuApp.restartPuzzle(puzzleId: String, openAfter: Boolean) {
         lastPlayedTimestamp = GameStateManager.nextPlayTimestamp(replaced)
     )
     GameStateManager.saveGame(reset)
-    if (openAfter || currentGame?.puzzleId == puzzleId) resumeGame(reset)
+    if (openAfter || currentGame?.puzzleId == puzzleId) resumeGame(reset) else render()
     showToast(LanguageConfig.getString("ui.puzzleBrowser.resetDone"))
 }
 
@@ -561,6 +619,7 @@ internal fun SudokuApp.loadNextUncompletedGame(category: DifficultyCategory) {
             } else if (puzzles.isEmpty() && category != DifficultyCategory.CUSTOM) {
                 selectedCategory = category
                 currentScreen = AppScreen.PUZZLE_BROWSER
+                render()
                 showToast(LanguageConfig.getString("ui.puzzleBrowser.noPuzzlesAvailable"))
             } else {
                 val resumable = saved.values

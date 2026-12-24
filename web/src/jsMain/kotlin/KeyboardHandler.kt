@@ -1,4 +1,6 @@
 import domain.SudokuGrid
+import kotlinx.browser.document
+import org.w3c.dom.asList
 
 /**
  * Keyboard handling functions extracted from SudokuApp
@@ -22,21 +24,7 @@ class KeyboardHandler {
                 if (app.showExplanation) {
                     app.showExplanation = false
                     app.explanationStepIndex = 0
-                    app.render()
-                    return true
-                }
-                if (app.showAboutModal) {
-                    app.showAboutModal = false
-                    app.render()
-                    return true
-                }
-                if (app.showHelpModal) {
-                    app.showHelpModal = false
-                    app.render()
-                    return true
-                }
-                if (app.showVersionModal) {
-                    app.showVersionModal = false
+                    app.focusRequest = "hints"
                     app.render()
                     return true
                 }
@@ -45,8 +33,7 @@ class KeyboardHandler {
                     return true
                 }
                 if (app.showHints) {
-                    app.closeHints()
-                    app.render()
+                    app.dismissHints()
                     return true
                 }
                 // Clear selections in game screen
@@ -86,12 +73,6 @@ class KeyboardHandler {
         ): Boolean {
             // R10 fix: Gate gameplay mutations on interaction state
             
-            // If a modal is open, block gameplay keys (Escape is handled at top level)
-            if (app.showAboutModal || app.showHelpModal || app.showCompletionModal ||
-                app.showVersionModal || app.showPuzzleInfoModal || app.showExplanation) {
-                return false
-            }
-            
             // If paused, only allow pause/resume commands (space or p)
             if (app.isPaused && app.trackPlayTime) {
                 if (key == " " || key == "p") {
@@ -102,78 +83,34 @@ class KeyboardHandler {
             }
             
             // Hint navigation takes priority when hints are shown
-            if (app.showHints && (key == "ArrowUp" || key == "ArrowDown" || key == "PageUp" || key == "PageDown")) {
-                when (key) {
-                    "ArrowUp" -> {
-                        if (app.selectedHintIndex > 0) {
-                            app.selectedHintIndex--
-                            app.explanationStepIndex = 0
-                            app.render()
-                            return true
-                        }
-                    }
-                    "ArrowDown" -> {
-                        val hints = app.gameEngine.getHints()
-                        if (app.selectedHintIndex < hints.size - 1) {
-                            app.selectedHintIndex++
-                            app.explanationStepIndex = 0
-                            app.render()
-                            return true
-                        }
-                    }
-                    "PageUp" -> {
-                        app.selectedHintIndex = 0
-                        app.explanationStepIndex = 0
-                        app.render()
-                        return true
-                    }
-                    "PageDown" -> {
-                        val hints = app.gameEngine.getHints()
-                        app.selectedHintIndex = (hints.size - 1).coerceAtLeast(0)
-                        app.explanationStepIndex = 0
-                        app.render()
-                        return true
-                    }
-                }
+            // unless the player has moved focus to the board
+            val focused = document.activeElement?.takeIf { it.classList.contains("cell") }
+            val inGrid = focused != null
+            // Assistive technology can focus any cell directly; continue from there
+            if (focused != null) document.querySelectorAll(".cell").asList().indexOf(focused).takeIf { it >= 0 && it != app.cursorCell }?.let {
+                app.selectedCell = null
+                app.cursorCell = it
             }
-
-            if (ctrlKey && (key == "Home" || key == "End")) {
-                app.selectedCell = if (key == "Home") 0 else 80
-                app.render()
+            if (app.showHints && !inGrid && (key == "ArrowUp" || key == "ArrowDown" || key == "PageUp" || key == "PageDown")) {
+                val last = app.gameEngine.getHints().lastIndex
+                val target = when (key) {
+                    "ArrowUp" -> app.selectedHintIndex - 1
+                    "ArrowDown" -> app.selectedHintIndex + 1
+                    "PageUp" -> 0
+                    else -> last
+                }
+                if (target in 0..last) app.showHint(target)
                 return true
             }
-            // Arrow key navigation for cells
-            when (key) {
-                "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" -> {
-                    return handleArrowNavigation(app, key, ctrlKey, shiftKey, grid)
-                }
-                "Home" -> {
-                    app.selectedCell?.let { cellIndex ->
-                        val row = cellIndex / 9
-                        app.selectedCell = row * 9  // Move to first column of current row
-                        app.render()
-                        return true
-                    }
-                }
-                "End" -> {
-                    app.selectedCell?.let { cellIndex ->
-                        val row = cellIndex / 9
-                        app.selectedCell = row * 9 + 8  // Move to last column of current row
-                        app.render()
-                        return true
-                    }
-                }
-            }
 
-            // Ctrl+Home/End for row navigation
-            if (ctrlKey && (key == "Home" || key == "End")) {
-                if (key == "Home") {
-                    app.selectedCell = 0  // Top-left
-                    app.render()
-                    return true
-                } else {
-                    app.selectedCell = 80  // Bottom-right
-                    app.render()
+            // Move between cells
+            val current = app.selectedCell ?: app.cursorCell
+            when (key) {
+                "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" -> return handleArrowNavigation(app, key, ctrlKey, grid)
+                "Home" -> return moveTo(app, if (ctrlKey) 0 else current / 9 * 9)
+                "End" -> return moveTo(app, if (ctrlKey) 80 else current / 9 * 9 + 8)
+                "Enter" -> if (inGrid) {
+                    app.handleCellClick(app.cursorCell, grid)
                     return true
                 }
             }
@@ -231,18 +168,7 @@ class KeyboardHandler {
             when (key.lowercase()) {
                 "n" -> {
                     if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
-                        if (app.isNotesMode) {
-                            app.isNotesMode = false
-                        } else {
-                            app.isNotesMode = true
-                            if (app.playMode == PlayMode.MULTI_SELECT_NOTES) {
-                                app.playMode = PlayMode.PLACE
-                                GameStateManager.setPlayMode(app.playMode)
-                                app.selectedNumbers1.clear()
-                                app.selectedCell = null
-                            }
-                        }
-                        app.render()
+                        app.chooseEntryMode(if (app.isNotesMode) EntryMode.PLACE else EntryMode.NOTES)
                         return true
                     }
                 }
@@ -309,61 +235,26 @@ class KeyboardHandler {
             return false
         }
 
-        private fun handleArrowNavigation(app: SudokuApp, key: String, ctrlKey: Boolean, shiftKey: Boolean, grid: SudokuGrid): Boolean {
-            val current = app.selectedCell ?: 0
-            var row = current / 9
-            var col = current % 9
-
-            when (key) {
-                "ArrowUp" -> {
-                    if (ctrlKey) {
-                        // Ctrl+Up: Jump to next unsolved cell above
-                        val result = findNextUnsolvedCell(app, row, col, -1, 0, grid)
-                        app.selectedCell = result
-                        app.render()
-                        return true
-                    } else {
-                        row = (row - 1 + 9) % 9
-                    }
-                }
-                "ArrowDown" -> {
-                    if (ctrlKey) {
-                        // Ctrl+Down: Jump to next unsolved cell below
-                        val result = findNextUnsolvedCell(app, row, col, 1, 0, grid)
-                        app.selectedCell = result
-                        app.render()
-                        return true
-                    } else {
-                        row = (row + 1) % 9
-                    }
-                }
-                "ArrowLeft" -> {
-                    if (ctrlKey) {
-                        // Ctrl+Left: Jump to next unsolved cell to the left
-                        val result = findNextUnsolvedCell(app, row, col, 0, -1, grid)
-                        app.selectedCell = result
-                        app.render()
-                        return true
-                    } else {
-                        col = (col - 1 + 9) % 9
-                    }
-                }
-                "ArrowRight" -> {
-                    if (ctrlKey) {
-                        // Ctrl+Right: Jump to next unsolved cell to the right
-                        val result = findNextUnsolvedCell(app, row, col, 0, 1, grid)
-                        app.selectedCell = result
-                        app.render()
-                        return true
-                    } else {
-                        col = (col + 1) % 9
-                    }
-                }
-            }
-
-            app.selectedCell = row * 9 + col
+        private fun moveTo(app: SudokuApp, cell: Int): Boolean {
+            app.selectedCell = cell
+            app.focusRequest = "cell"
             app.render()
             return true
+        }
+
+        /** Wraps around at the edges. With Ctrl, stops only at cells that are still open. */
+        private fun handleArrowNavigation(app: SudokuApp, key: String, ctrlKey: Boolean, grid: SudokuGrid): Boolean {
+            val current = app.selectedCell ?: app.cursorCell
+            val row = current / 9
+            val col = current % 9
+            val (down, right) = when (key) {
+                "ArrowUp" -> -1 to 0
+                "ArrowDown" -> 1 to 0
+                "ArrowLeft" -> 0 to -1
+                else -> 0 to 1
+            }
+            return moveTo(app, if (ctrlKey) findNextUnsolvedCell(app, row, col, down, right, grid)
+                else (row + down + 9) % 9 * 9 + (col + right + 9) % 9)
         }
 
         private fun findNextUnsolvedCell(app: SudokuApp, startRow: Int, startCol: Int, rowDelta: Int, colDelta: Int, grid: SudokuGrid): Int {

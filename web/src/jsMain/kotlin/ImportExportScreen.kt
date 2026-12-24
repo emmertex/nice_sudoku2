@@ -63,21 +63,15 @@ internal fun SudokuApp.renderImportExport() {
 
     appRoot.append {
         div("sudoku-container import-export") {
-            div("header") {
-                button(classes = "back-btn") {
-                    +LanguageConfig.getString("ui.importExport.back")
-                    onClickFunction = {
-                        returnToGame()
-                    }
-                }
-                h1 { +LanguageConfig.getString("ui.importExport.title") }
-            }
+            attributes["data-screen"] = "import-export"
+            screenHeader("ui.importExport.title", "ui.importExport.back") { returnToGame() }
 
             div("section") {
                 h2 { +LanguageConfig.getString("ui.importExport.export") }
 
                 div("export-panel-scope") {
                     button(classes = "export-scope-btn ${if (exportPanelScope == "original") "active" else ""}") {
+                        attributes["aria-pressed"] = "${exportPanelScope == "original"}"
                         +LanguageConfig.getString("ui.importExport.scopeOriginal")
                         onClickFunction = {
                             exportPanelScope = "original"
@@ -88,6 +82,7 @@ internal fun SudokuApp.renderImportExport() {
                         }
                     }
                     button(classes = "export-scope-btn ${if (exportPanelScope == "current") "active" else ""}") {
+                        attributes["aria-pressed"] = "${exportPanelScope == "current"}"
                         +LanguageConfig.getString("ui.importExport.scopeCurrent")
                         onClickFunction = {
                             exportPanelScope = "current"
@@ -102,6 +97,7 @@ internal fun SudokuApp.renderImportExport() {
                 if (exportPanelScope == "original") {
                     div("export-panel-formats") {
                         button(classes = "export-format-btn ${if (exportPanelSubKey == "81") "active" else ""}") {
+                            attributes["aria-pressed"] = "${exportPanelSubKey == "81"}"
                             +LanguageConfig.getString("ui.importExport.fmt81")
                             onClickFunction = {
                                 exportPanelSubKey = "81"
@@ -109,6 +105,7 @@ internal fun SudokuApp.renderImportExport() {
                             }
                         }
                         button(classes = "export-format-btn ${if (exportPanelSubKey == "coach") "active" else ""}") {
+                            attributes["aria-pressed"] = "${exportPanelSubKey == "coach"}"
                             +LanguageConfig.getString("ui.importExport.fmtCoachComplete")
                             onClickFunction = {
                                 exportPanelSubKey = "coach"
@@ -119,6 +116,7 @@ internal fun SudokuApp.renderImportExport() {
                 } else {
                     div("export-panel-formats") {
                         button(classes = "export-format-btn ${if (exportPanelSubKey == "729") "active" else ""}") {
+                            attributes["aria-pressed"] = "${exportPanelSubKey == "729"}"
                             +LanguageConfig.getString("ui.importExport.fmt729")
                             onClickFunction = {
                                 exportPanelSubKey = "729"
@@ -126,6 +124,7 @@ internal fun SudokuApp.renderImportExport() {
                             }
                         }
                         button(classes = "export-format-btn ${if (exportPanelSubKey == "891") "active" else ""}") {
+                            attributes["aria-pressed"] = "${exportPanelSubKey == "891"}"
                             +LanguageConfig.getString("ui.importExport.fmt891")
                             onClickFunction = {
                                 exportPanelSubKey = "891"
@@ -133,6 +132,7 @@ internal fun SudokuApp.renderImportExport() {
                             }
                         }
                         button(classes = "export-format-btn ${if (exportPanelSubKey == "coach") "active" else ""}") {
+                            attributes["aria-pressed"] = "${exportPanelSubKey == "coach"}"
                             +LanguageConfig.getString("ui.importExport.fmtCoachCurrentFull")
                             onClickFunction = {
                                 exportPanelSubKey = "coach"
@@ -150,6 +150,7 @@ internal fun SudokuApp.renderImportExport() {
                     input(InputType.text, classes = "export-field") {
                         value = exportString
                         readonly = true
+                        attributes["aria-label"] = LanguageConfig.getString("ui.importExport.export")
                     }
                     button(classes = "copy-btn") {
                         +LanguageConfig.getString("ui.importExport.copy")
@@ -185,6 +186,7 @@ internal fun SudokuApp.renderImportExport() {
 
                 textArea(classes = "import-field") {
                     id = "import-input"
+                    attributes["aria-label"] = LanguageConfig.getString("ui.importExport.import")
                     placeholder = LanguageConfig.getString("ui.importExport.placeholder")
                     +importDraft
                     onInputFunction = { importDraft = (it.target as HTMLTextAreaElement).value }

@@ -1,10 +1,35 @@
+import domain.*
+import i18n.LanguageConfig
 import kotlinx.html.*
 import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
-import domain.*
 import view.Theme
 import view.applyTheme
-import i18n.LanguageConfig
+
+/** One choice within a setting. The key names its label, and with "Desc" added, its explanation. */
+private class Choice<T>(val value: T, val labelKey: String, val descKey: String = "${labelKey}Desc")
+
+/** A setting with a few choices, of which one is always active. */
+private fun <T> FlowContent.setting(titleKey: String, current: T, choices: List<Choice<T>>, classes: String = "", choose: (T) -> Unit) {
+    section("section") {
+        h2 { +localized(titleKey) }
+        p("setting-desc") { +localized("${titleKey}Desc") }
+        div("mode-options $classes") {
+            attributes["role"] = "group"
+            attributes["aria-label"] = localized(titleKey)
+            for (choice in choices) {
+                val active = choice.value == current
+                button(classes = "mode-btn${if (active) " active" else ""}", type = ButtonType.button) {
+                    attributes["aria-pressed"] = "$active"
+                    attributes["data-key"] = choice.labelKey
+                    +localized(choice.labelKey)
+                    onClickFunction = { if (!active) choose(choice.value) }
+                }
+            }
+        }
+        div("mode-explanation") { +localized(choices.first { it.value == current }.descKey) }
+    }
+}
 
 /**
  * Extension function for rendering the Settings screen in SudokuApp.
@@ -12,341 +37,135 @@ import i18n.LanguageConfig
 internal fun SudokuApp.renderSettings() {
     appRoot.append {
         div("sudoku-container settings") {
-            div("header") {
-                button(classes = "back-btn") {
-                    +LanguageConfig.getString("ui.settings.back")
-                    onClickFunction = {
-                        returnToGame()
-                    }
-                }
-                h1 { +LanguageConfig.getString("ui.settings.title") }
-            }
+            attributes["data-screen"] = "settings"
+            screenHeader("ui.settings.title", "ui.settings.back") { returnToGame() }
 
-            // Navigation section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.navigation") }
+            section("section") {
+                h2 { +localized("ui.settings.navigation") }
                 div("nav-grid") {
-                    button(classes = "settings-nav-btn") {
-                        +LanguageConfig.getString("ui.settings.puzzles")
-                        onClickFunction = {
-                            currentScreen = AppScreen.PUZZLE_BROWSER
-                            render()
-                        }
+                    fun entry(key: String, open: () -> Unit) = button(classes = "settings-nav-btn", type = ButtonType.button) {
+                        attributes["data-key"] = key
+                        +localized(key)
+                        onClickFunction = { open(); render() }
                     }
-                    button(classes = "settings-nav-btn") {
-                        +LanguageConfig.getString("ui.settings.importExport")
-                        onClickFunction = {
-                            currentScreen = AppScreen.IMPORT_EXPORT
-                            render()
-                        }
-                    }
-                    button(classes = "settings-nav-btn") {
-                        +LanguageConfig.getString("ui.settings.about")
-                        onClickFunction = {
-                            showAboutModal = true
-                            render()
-                        }
-                    }
-                    button(classes = "settings-nav-btn") {
-                        +LanguageConfig.getString("ui.settings.help")
-                        onClickFunction = {
-                            showHelpModal = true
-                            render()
-                        }
-                    }
+                    entry("ui.settings.puzzles") { currentScreen = AppScreen.PUZZLE_BROWSER }
+                    entry("ui.settings.importExport") { currentScreen = AppScreen.IMPORT_EXPORT }
+                    entry("ui.presets.title") { offerPresets() }
+                    entry("ui.modals.version.title") { showVersionModal = true }
+                    entry("ui.settings.about") { showAboutModal = true }
+                    entry("ui.settings.help") { showHelpModal = true }
                 }
             }
 
-            // Highlight Mode section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.highlightMode") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.highlightModeDesc") }
-
-                div("mode-options") {
-                    val availableModes = listOf(
-                        HighlightMode.PENCIL,
-                        HighlightMode.RCB_ALL,
-                        HighlightMode.RCB_SELECTED,
-                        HighlightMode.PLACED
-                    )
-
-                    for (mode in availableModes) {
-                        val isActive = highlightMode == mode
-                        button(classes = "mode-btn ${if (isActive) "active" else ""}") {
-                            +when (mode) {
-                                HighlightMode.PLACED -> LanguageConfig.getString("ui.modes.placed")
-                                HighlightMode.RCB_SELECTED -> LanguageConfig.getString("ui.modes.rcbSel")
-                                HighlightMode.RCB_ALL -> LanguageConfig.getString("ui.modes.rcbAll")
-                                HighlightMode.PENCIL -> LanguageConfig.getString("ui.modes.pencil")
-                            }
-                            onClickFunction = {
-                                highlightMode = mode
-                                GameStateManager.setHighlightMode(mode)
-                                render()
-                            }
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +when (highlightMode) {
-                        HighlightMode.PLACED -> LanguageConfig.getString("ui.modes.placedDescription")
-                        HighlightMode.RCB_SELECTED -> LanguageConfig.getString("ui.modes.rcbSelectedDescription")
-                        HighlightMode.RCB_ALL -> LanguageConfig.getString("ui.modes.rcbAllDescription")
-                        HighlightMode.PENCIL -> LanguageConfig.getString("ui.modes.pencilDescription")
-                    }
-                }
+            setting("ui.settings.highlightMode", highlightMode, listOf(
+                Choice(HighlightMode.PENCIL, "ui.modes.pencil", "ui.modes.pencilDescription"),
+                Choice(HighlightMode.RCB_ALL, "ui.modes.rcbAll", "ui.modes.rcbAllDescription"),
+                Choice(HighlightMode.RCB_SELECTED, "ui.modes.rcbSel", "ui.modes.rcbSelectedDescription"),
+                Choice(HighlightMode.PLACED, "ui.modes.placed", "ui.modes.placedDescription")
+            )) {
+                highlightMode = it
+                GameStateManager.setHighlightMode(it)
+                render()
             }
 
-            // Theme section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.theme") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.themeDesc") }
-
-                div("mode-options theme-options") {
-                    for (theme in Theme.entries) {
-                        val isActive = currentTheme == theme
-                        button(classes = "mode-btn theme-btn ${theme.name.lowercase()} ${if (isActive) "active" else ""}") {
-                            +when (theme) {
-                                Theme.DARK -> LanguageConfig.getString("ui.settings.dark")
-                                Theme.BLUE -> LanguageConfig.getString("ui.settings.blue")
-                                Theme.LIGHT -> LanguageConfig.getString("ui.settings.light")
-                                Theme.EPAPER -> LanguageConfig.getString("ui.settings.ePaper")
-                            }
-                            onClickFunction = {
-                                currentTheme = theme
-                                GameStateManager.setTheme(theme)
-                                applyTheme(theme)
-                                render()
-                            }
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +when (currentTheme) {
-                        Theme.DARK -> LanguageConfig.getString("ui.settings.darkDesc")
-                        Theme.BLUE -> LanguageConfig.getString("ui.settings.blueDesc")
-                        Theme.LIGHT -> LanguageConfig.getString("ui.settings.lightDesc")
-                        Theme.EPAPER -> LanguageConfig.getString("ui.settings.ePaperDesc")
-                    }
-                }
+            setting("ui.settings.theme", currentTheme, listOf(
+                Choice(Theme.DARK, "ui.settings.dark"), Choice(Theme.BLUE, "ui.settings.blue"),
+                Choice(Theme.LIGHT, "ui.settings.light"), Choice(Theme.EPAPER, "ui.settings.ePaper")
+            ), "theme-options") {
+                currentTheme = it
+                GameStateManager.setTheme(it)
+                applyTheme(it)
+                render()
             }
 
-            // Candidate Mode section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.candidateMode") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.candidateModeDesc") }
-
-                div("mode-options") {
-                    button(classes = "mode-btn ${if (candidateMode == CandidateMode.AUTO) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.auto")
-                        onClickFunction = {
-                            if (candidateMode != CandidateMode.AUTO) {
-                                // Show confirmation before switching
-                                if (kotlinx.browser.window.confirm(LanguageConfig.getString("ui.settings.autoConfirm"))) {
-                                    candidateMode = CandidateMode.AUTO
-                                    GameStateManager.setCandidateMode(CandidateMode.AUTO)
-                                    resetPencilMarks()
-                                    render()
-                                }
-                            }
-                        }
-                    }
-                    button(classes = "mode-btn ${if (candidateMode == CandidateMode.MANUAL) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.manual")
-                        onClickFunction = {
-                            if (candidateMode != CandidateMode.MANUAL) {
-                                // Show confirmation before switching
-                                if (kotlinx.browser.window.confirm(LanguageConfig.getString("ui.settings.manualConfirm"))) {
-                                    candidateMode = CandidateMode.MANUAL
-                                    GameStateManager.setCandidateMode(CandidateMode.MANUAL)
-                                    resetPencilMarks()
-                                    render()
-                                }
-                            }
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +when (candidateMode) {
-                        CandidateMode.AUTO -> LanguageConfig.getString("ui.settings.autoDesc")
-                        CandidateMode.MANUAL -> LanguageConfig.getString("ui.settings.manualDesc")
-                    }
-                }
+            setting("ui.settings.candidateMode", candidateMode, listOf(
+                Choice(CandidateMode.AUTO, "ui.settings.auto"), Choice(CandidateMode.MANUAL, "ui.settings.manual")
+            )) {
+                requestCandidateMode(it, localized("ui.settings.candidateMode"),
+                    localized(if (it == CandidateMode.AUTO) "ui.settings.autoConfirm" else "ui.settings.manualConfirm"))
             }
 
-            // Number Entry section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.numberEntry") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.numberEntryDesc") }
-
-                div("mode-options") {
-                    for ((keep, label) in listOf(false to "numberEntryOnce", true to "numberEntryKeep")) {
-                        button(classes = "mode-btn ${if (keepNumberSelected == keep) "active" else ""}") {
-                            +LanguageConfig.getString("ui.settings.$label")
-                            attributes["aria-pressed"] = "${keepNumberSelected == keep}"
-                            onClickFunction = {
-                                keepNumberSelected = keep
-                                GameStateManager.setKeepNumberSelected(keep)
-                                render()
-                            }
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +LanguageConfig.getString(
-                        if (keepNumberSelected) "ui.settings.numberEntryKeepDesc" else "ui.settings.numberEntryOnceDesc")
-                }
+            setting("ui.settings.marks", marksDisplay, listOf(
+                Choice(MarksDisplay.ALWAYS, "ui.settings.marksAlways"), Choice(MarksDisplay.WHEN_NEEDED, "ui.settings.marksNeeded")
+            )) {
+                marksDisplay = it
+                GameStateManager.setMarksDisplay(it)
+                render()
             }
 
-            // Hint Placement section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.hintPlacement") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.hintPlacementDesc") }
-
-                div("mode-options") {
-                    button(classes = "mode-btn ${if (hintPlacement == HintPlacement.AUTO) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.hintPlacementAuto")
-                        onClickFunction = {
-                            if (hintPlacement != HintPlacement.AUTO) {
-                                hintPlacement = HintPlacement.AUTO
-                                GameStateManager.setHintPlacement(HintPlacement.AUTO)
-                                useHintSidebar = resolveUseHintSidebar()
-                                render()
-                            }
-                        }
-                    }
-                    button(classes = "mode-btn ${if (hintPlacement == HintPlacement.SIDEBAR) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.hintPlacementSide")
-                        onClickFunction = {
-                            if (hintPlacement != HintPlacement.SIDEBAR) {
-                                hintPlacement = HintPlacement.SIDEBAR
-                                GameStateManager.setHintPlacement(HintPlacement.SIDEBAR)
-                                useHintSidebar = resolveUseHintSidebar()
-                                render()
-                            }
-                        }
-                    }
-                    button(classes = "mode-btn ${if (hintPlacement == HintPlacement.BELOW) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.hintPlacementBelow")
-                        onClickFunction = {
-                            if (hintPlacement != HintPlacement.BELOW) {
-                                hintPlacement = HintPlacement.BELOW
-                                GameStateManager.setHintPlacement(HintPlacement.BELOW)
-                                useHintSidebar = resolveUseHintSidebar()
-                                render()
-                            }
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +when (hintPlacement) {
-                        HintPlacement.AUTO -> LanguageConfig.getString("ui.settings.hintPlacementAutoDesc")
-                        HintPlacement.SIDEBAR -> LanguageConfig.getString("ui.settings.hintPlacementSideDesc")
-                        HintPlacement.BELOW -> LanguageConfig.getString("ui.settings.hintPlacementBelowDesc")
-                    }
-                }
+            setting("ui.settings.numberEntry", keepNumberSelected, listOf(
+                Choice(false, "ui.settings.numberEntryOnce"), Choice(true, "ui.settings.numberEntryKeep")
+            )) {
+                keepNumberSelected = it
+                GameStateManager.setKeepNumberSelected(it)
+                render()
             }
 
-            // Mistake Detection section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.mistakeDetection") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.mistakeDetectionDesc") }
-
-                div("mode-options") {
-                    button(classes = "mode-btn ${if (mistakeDetectionMode == MistakeDetectionMode.OFF) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.off")
-                        onClickFunction = {
-                            mistakeDetectionMode = MistakeDetectionMode.OFF
-                            GameStateManager.setMistakeDetectionMode(MistakeDetectionMode.OFF)
-                            render()
-                        }
-                    }
-                    button(classes = "mode-btn ${if (mistakeDetectionMode == MistakeDetectionMode.PLACEMENT) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.placement")
-                        onClickFunction = {
-                            mistakeDetectionMode = MistakeDetectionMode.PLACEMENT
-                            GameStateManager.setMistakeDetectionMode(MistakeDetectionMode.PLACEMENT)
-                            render()
-                        }
-                    }
-                    button(classes = "mode-btn ${if (mistakeDetectionMode == MistakeDetectionMode.CANDIDATE) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.candidate")
-                        onClickFunction = {
-                            mistakeDetectionMode = MistakeDetectionMode.CANDIDATE
-                            GameStateManager.setMistakeDetectionMode(MistakeDetectionMode.CANDIDATE)
-                            render()
-                        }
-                    }
-                }
-
-                div("mode-explanation") {
-                    +when (mistakeDetectionMode) {
-                        MistakeDetectionMode.OFF -> LanguageConfig.getString("ui.settings.offDesc")
-                        MistakeDetectionMode.PLACEMENT -> LanguageConfig.getString("ui.settings.placementDesc")
-                        MistakeDetectionMode.CANDIDATE -> LanguageConfig.getString("ui.settings.candidateDesc")
-                    }
-                }
+            setting("ui.settings.hintPlacement", hintPlacement, listOf(
+                Choice(HintPlacement.AUTO, "ui.settings.hintPlacementAuto"),
+                Choice(HintPlacement.SIDEBAR, "ui.settings.hintPlacementSide"),
+                Choice(HintPlacement.BELOW, "ui.settings.hintPlacementBelow")
+            )) {
+                hintPlacement = it
+                GameStateManager.setHintPlacement(it)
+                render()
             }
 
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.trackPlayTime") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.trackPlayTimeDesc") }
-                div("mode-options") {
-                    button(classes = "mode-btn ${if (trackPlayTime) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.trackPlayTimeOn")
-                        onClickFunction = {
-                            if (!trackPlayTime) {
-                                trackPlayTime = true
-                                GameStateManager.setTrackPlayTime(true)
-                                // Leaving the game pauses it, so the clock must not run in this menu either
-                                isPaused = currentGame != null && !isGameCompleted()
-                                render()
-                            }
-                        }
-                    }
-                    button(classes = "mode-btn ${if (!trackPlayTime) "active" else ""}") {
-                        +LanguageConfig.getString("ui.settings.trackPlayTimeOff")
-                        onClickFunction = {
-                            if (trackPlayTime) {
-                                saveCurrentState(passive = true)
-                                trackPlayTime = false
-                                GameStateManager.setTrackPlayTime(false)
-                                segmentStart = null
-                                isPaused = false
-                                render()
-                            }
-                        }
-                    }
-                }
-                div("mode-explanation") {
-                    +if (trackPlayTime) {
-                        LanguageConfig.getString("ui.settings.trackPlayTimeOnDesc")
-                    } else {
-                        LanguageConfig.getString("ui.settings.trackPlayTimeOffDesc")
-                    }
-                }
+            setting("ui.settings.hintDetail", guidedHints, listOf(
+                Choice(false, "ui.settings.hintList"), Choice(true, "ui.settings.hintGuided")
+            )) {
+                guidedHints = it
+                GameStateManager.setGuidedHints(it)
+                render()
             }
 
-            // Language section
-            div("section") {
-                h2 { +LanguageConfig.getString("ui.settings.language") }
-                p("setting-desc") { +LanguageConfig.getString("ui.settings.languageDesc") }
+            setting("ui.settings.mistakeDetection", mistakeDetectionMode, listOf(
+                Choice(MistakeDetectionMode.OFF, "ui.settings.off"),
+                Choice(MistakeDetectionMode.PLACEMENT, "ui.settings.placement"),
+                Choice(MistakeDetectionMode.CANDIDATE, "ui.settings.candidate")
+            )) {
+                mistakeDetectionMode = it
+                GameStateManager.setMistakeDetectionMode(it)
+                render()
+            }
 
+            setting("ui.settings.clock", showTimer, listOf(
+                Choice(true, "ui.settings.shown"), Choice(false, "ui.settings.hidden")
+            )) {
+                showTimer = it
+                GameStateManager.setShowTimer(it)
+                render()
+            }
+
+            setting("ui.settings.trackPlayTime", trackPlayTime, listOf(
+                Choice(true, "ui.settings.trackPlayTimeOn"), Choice(false, "ui.settings.trackPlayTimeOff")
+            )) {
+                if (it) {
+                    // Leaving the game pauses it, so the clock must not run in this menu either
+                    isPaused = currentGame != null && !isGameCompleted()
+                } else {
+                    saveCurrentState(passive = true)
+                    segmentStart = null
+                    isPaused = false
+                }
+                trackPlayTime = it
+                GameStateManager.setTrackPlayTime(it)
+                render()
+            }
+
+            section("section") {
+                h2 { +localized("ui.settings.language") }
+                p("setting-desc") { +localized("ui.settings.languageDesc") }
                 div("mode-options language-options") {
-                    val availableLanguages = LanguageConfig.getAvailableLanguages()
-                    val currentLang = LanguageConfig.currentLanguage
-
-                    for (lang in availableLanguages) {
-                        val isActive = currentLang == lang.code
-                        button(classes = "mode-btn ${if (isActive) "active" else ""}") {
+                    for (lang in LanguageConfig.getAvailableLanguages()) {
+                        val active = LanguageConfig.currentLanguage == lang.code
+                        button(classes = "mode-btn${if (active) " active" else ""}", type = ButtonType.button) {
+                            attributes["aria-pressed"] = "$active"
+                            attributes["data-key"] = "language-${lang.code}"
+                            attributes["lang"] = lang.code
                             +lang.name
                             onClickFunction = {
-                                if (lang.code != currentLang) {
+                                if (!active) {
                                     setLanguageWithUrl(lang.code)
                                     render()
                                 }
@@ -355,7 +174,21 @@ internal fun SudokuApp.renderSettings() {
                     }
                 }
             }
+        }
+    }
+}
 
+/** The top of every screen but the game: a way back, and the heading that takes focus when the screen opens. */
+internal fun FlowContent.screenHeader(titleKey: String, backKey: String, back: () -> Unit) {
+    header("header") {
+        button(classes = "back-btn", type = ButtonType.button) {
+            attributes["data-key"] = "back"
+            +localized(backKey)
+            onClickFunction = { back() }
+        }
+        h1 {
+            attributes["tabindex"] = "-1"
+            +localized(titleKey)
         }
     }
 }

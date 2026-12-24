@@ -2,7 +2,11 @@ import kotlinx.html.*
 import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
 import org.w3c.dom.Element
+import domain.DifficultyCategory
+import domain.getLocalizedDisplayName
 import i18n.LanguageConfig
+import view.Icon
+import view.icon
 
 /**
  * Extension function for rendering the Button Help modal in SudokuApp.
@@ -19,12 +23,9 @@ internal fun SudokuApp.renderButtonHelpModal() {
                 }
             }
             div("modal-content button-help-modal") {
-                button(classes = "modal-close") {
-                    +"✕"
-                    onClickFunction = {
-                        showButtonHelpModal = false
-                        render()
-                    }
+                modalClose {
+                    showButtonHelpModal = false
+                    render()
                 }
 
                 h1 { +LanguageConfig.getString("ui.buttonHelp.title") }
@@ -36,7 +37,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
                     div("button-help-grid") {
                         // Category badge
                         div("button-help-item") {
-                            div("button-help-icon badge category easy") { +"Easy" }
+                            div("button-help-icon badge category easy") { +DifficultyCategory.EASY.getLocalizedDisplayName() }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.category") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.categoryDesc") }
@@ -45,7 +46,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Difficulty
                         div("button-help-item") {
-                            div("button-help-icon") { +"★ 2.5" }
+                            div("button-help-icon") { icon(Icon.STAR); +"2.5" }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.difficulty") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.difficultyDesc") }
@@ -54,7 +55,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Timer
                         div("button-help-item") {
-                            div("button-help-icon") { +"⏱ 5:23" }
+                            div("button-help-icon") { icon(Icon.CLOCK); +"5m 23s" }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.timer") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.timerDesc") }
@@ -63,7 +64,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Pause button
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"⏸" }
+                            div("button-help-icon btn-preview") { icon(Icon.PAUSE) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.pauseBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.pauseBtnDesc") }
@@ -72,7 +73,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Mistakes
                         div("button-help-item") {
-                            div("button-help-icon") { +"❌ 0" }
+                            div("button-help-icon") { icon(Icon.MISTAKE); +"0" }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.mistakes") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.mistakesDesc") }
@@ -81,7 +82,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Hints used
                         div("button-help-item") {
-                            div("button-help-icon") { +"💡 0" }
+                            div("button-help-icon") { icon(Icon.HINT); +"0" }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.hintsUsed") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.hintsUsedDesc") }
@@ -95,9 +96,16 @@ internal fun SudokuApp.renderButtonHelpModal() {
                     h2 { +LanguageConfig.getString("ui.buttonHelp.controls") }
 
                     div("button-help-grid") {
+                        div("button-help-item") {
+                            div("button-help-icon btn-preview") { icon(Icon.PLACE) }
+                            div("button-help-content") {
+                                div("button-help-name") { +localized("ui.controls.place") }
+                                div("button-help-desc") { +localized("ui.controls.placeDesc") }
+                            }
+                        }
                         // Notes toggle
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"✏️" }
+                            div("button-help-icon btn-preview") { icon(Icon.NOTES) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.notesBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.notesBtnDesc") }
@@ -105,7 +113,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
                         }
                         // Multi Select toggle
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"✏️✏️" }
+                            div("button-help-icon btn-preview") { icon(Icon.MULTI) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.notes2Btn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.notes2BtnDesc") }
@@ -113,7 +121,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
                         }
                         // Undo
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"↶" }
+                            div("button-help-icon btn-preview") { icon(Icon.UNDO) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.undoBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.undoBtnDesc") }
@@ -122,7 +130,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Erase
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"⌫" }
+                            div("button-help-icon btn-preview") { icon(Icon.ERASE) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.eraseBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.eraseBtnDesc") }
@@ -131,7 +139,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Hint
                         div("button-help-item") {
-                            div("button-help-icon btn-preview hint") { +"💡" }
+                            div("button-help-icon btn-preview hint") { icon(Icon.HINT) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.hintBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.hintBtnDesc") }
@@ -140,7 +148,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Clear selection (X)
                         div("button-help-item") {
-                            div("button-help-icon btn-preview") { +"✕" }
+                            div("button-help-icon btn-preview") { icon(Icon.CLOSE) }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.clearBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.clearBtnDesc") }
@@ -177,7 +185,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Clear pencil marks
                         div("button-help-item") {
-                            div("button-help-icon btn-preview clr") { +"Clr Sel" }
+                            div("button-help-icon btn-preview clr") { +localized("ui.controls.removeSelected") }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.clrBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.clrBtnDesc") }
@@ -186,7 +194,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                         // Clear other
                         div("button-help-item") {
-                            div("button-help-icon btn-preview clr-other") { +"Clr Oth" }
+                            div("button-help-icon btn-preview clr-other") { +localized("ui.controls.removeOthers") }
                             div("button-help-content") {
                                 div("button-help-name") { +LanguageConfig.getString("ui.buttonHelp.clrOtherBtn") }
                                 div("button-help-desc") { +LanguageConfig.getString("ui.buttonHelp.clrOtherBtnDesc") }
@@ -200,7 +208,7 @@ internal fun SudokuApp.renderButtonHelpModal() {
                     p("help-link-text") {
                         +LanguageConfig.getString("ui.buttonHelp.moreHelp")
                         +" "
-                        a(classes = "help-link") {
+                        button(classes = "help-link", type = ButtonType.button) {
                             +LanguageConfig.getString("ui.buttonHelp.keyboardShortcuts")
                             onClickFunction = {
                                 showButtonHelpModal = false
