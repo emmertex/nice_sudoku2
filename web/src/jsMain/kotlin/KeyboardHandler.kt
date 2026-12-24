@@ -32,6 +32,10 @@ class KeyboardHandler {
                     app.learnBack()
                     return true
                 }
+                if (app.currentScreen == AppScreen.REVIEW) {
+                    app.leaveReview()
+                    return true
+                }
                 if (app.currentScreen != AppScreen.GAME) {
                     app.returnToGame()
                     return true
@@ -67,6 +71,7 @@ class KeyboardHandler {
                 }
                 AppScreen.PROGRESS -> return false
                 AppScreen.LEARN -> return app.handleLearnKey(key, ctrlKey || metaKey, shiftKey, altKey)
+                AppScreen.REVIEW -> return app.handleReviewKey(key, ctrlKey || metaKey || shiftKey || altKey)
             }
             return false
         }

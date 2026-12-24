@@ -127,6 +127,13 @@ class SudokuApp {
     internal var dailyMonth: CivilDate? = null     // First day of the month on show; null for that of the selected date
     internal var progressSource = ResultSource.LIBRARY
     internal val learn = LearnState()
+    /** Fingers that are down and have not moved, and when the last one came down. */
+    private val tapStarts = mutableMapOf<Int, Pair<Double, Double>>()
+    private var lastTouchStart = 0.0
+    /** A redraw now would lose a click: a button or finger is down. One whose end was never reported is soon forgotten. */
+    internal val pressing: Boolean get() = document.querySelector("#app button:active") != null || tapStarts.isNotEmpty() && Date.now() - lastTouchStart < 1000
+
+    internal var review = SolveReview()
     internal val awaited = mutableSetOf<Pair<DifficultyCategory, AppScreen>>()  // Screens waiting for part of the library
 
     // Timer update interval
@@ -179,7 +186,6 @@ class SudokuApp {
         var lastSynthClickTime = 0.0
         // A swipe also ends in touchend, on the element it started from: only a still finger is a tap.
         // Tracked per finger, so that overlapping taps with two thumbs still register.
-        val tapStarts = mutableMapOf<Int, Pair<Double, Double>>()
         fun changedTouches(event: Event): List<dynamic> {
             val touches = event.asDynamic().changedTouches
             return List(touches.length as Int) { touches[it] }
@@ -189,6 +195,7 @@ class SudokuApp {
             // A finger lifted from an element that was re-rendered meanwhile is never reported
             if (event.asDynamic().touches.length == 1) tapStarts.clear()
             for (touch in changedTouches(event)) tapStarts[touch.identifier as Int] = Pair(touch.clientX as Double, touch.clientY as Double)
+            lastTouchStart = Date.now()
         }, passiveListener)
         document.addEventListener("touchmove", { event ->
             for (touch in changedTouches(event)) {
@@ -204,7 +211,8 @@ class SudokuApp {
         document.addEventListener("touchend", { event ->
             val isTap = changedTouches(event).count { tapStarts.remove(it.identifier as Int) != null } > 0
             // Check if target or parent is a button or cell
-            val clickable = (event.target as? HTMLElement)?.closest("button, .cell") as? HTMLElement
+            // The target can be the drawing of an icon, which is an Element but no HTMLElement
+            val clickable = (event.target as? org.w3c.dom.Element)?.closest("button, .cell") as? HTMLElement
             if (clickable != null) {
                 // Also after a short swipe, which the browser itself might still take for a tap
                 if (event.cancelable) event.preventDefault()
@@ -327,6 +335,7 @@ class SudokuApp {
             AppScreen.DAILY -> renderDaily()
             AppScreen.PROGRESS -> renderProgress()
             AppScreen.LEARN -> renderLearn()
+            AppScreen.REVIEW -> renderReview()
         }
         if (currentScreen != AppScreen.GAME) {
             document.title = "Nice Sudoku"

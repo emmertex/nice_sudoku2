@@ -414,9 +414,22 @@ internal val GAME_STYLES = """
         .learn-stage { --board-size: clamp(240px, min(100dvh - 64px, 100vw - 330px), 640px); }
     }
 
+    /* Looking back at a solve */
+    .review-solve { display: block; min-height: 44px; margin: 0 auto 12px; padding: 8px 14px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; background: transparent; color: rgb(var(--colour-text-primary)); }
+    .review-nav { display: grid; grid-template-columns: 48px 48px 1fr 48px 48px; align-items: center; gap: 6px; }
+    .review-nav .learn-btn { padding: 0; }
+    .review-nav .step-indicator { min-width: 0; text-align: center; }
+    [dir="rtl"] .review-nav .icon { transform: scaleX(-1); }
+    .review .learn-text h2:focus { outline: 3px solid rgb(var(--colour-focus)); outline-offset: 2px; }
+    .review .learn-text p + h2 { margin-top: 8px; }
+    .review-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .review-entry > div { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+    .reviews .progress-note { margin-top: 8px; }
+    .reviews .clear-stats-btn { margin-top: 14px; }
+
     /* Each kind of mark has an outline or shape of its own, so that none depends on colour */
     .learn-board .cell { cursor: default; }
-    .learn-stage.practice .learn-board .cell { cursor: pointer; }
+    .learn:not(.review) .learn-stage.practice .learn-board .cell { cursor: pointer; }
     .cell.mark-area { background: rgba(var(--colour-accent-info), 0.22); }
     .cell.mark-cover { background-image: repeating-linear-gradient(45deg, rgba(var(--colour-text-primary), 0.13), rgba(var(--colour-text-primary), 0.13) 2px, transparent 2px, transparent 7px); }
     .cell.mark-pattern::before, .cell.mark-place::before, .cell.mark-lookalike::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: max(2px, calc(var(--u) * 5)) solid rgb(var(--colour-accent-info)); }
@@ -428,6 +441,8 @@ internal val GAME_STYLES = """
     .learn-links .link-edge { fill: none; stroke: rgb(var(--colour-accent-info)); stroke-width: 12; }
     .learn-links .link-core { fill: none; stroke: rgb(var(--colour-bg-primary)); stroke-width: 4; }
     .cell.mark-lookalike::before { border-style: dashed; border-color: rgb(var(--colour-accent-warning)); }
+    .cell.mark-blocker::before { content: ""; position: absolute; inset: auto 12% 8%; height: max(2px, calc(var(--u) * 6)); border-radius: 2px; pointer-events: none; background: rgb(var(--colour-accent-info)); }
+    .cell.mark-next::after { content: ""; position: absolute; inset: max(3px, calc(var(--u) * 9)); border-radius: inherit; pointer-events: none; border: max(2px, calc(var(--u) * 6)) dotted rgb(var(--colour-text-primary)); }
     .candidate.mark-pattern { font-weight: 700; border-radius: 50%; color: rgb(var(--colour-accent-info-text)); background: rgb(var(--colour-accent-info)); }
     .candidate.mark-lookalike { font-weight: 700; border-radius: 50%; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgb(var(--colour-accent-warning)); }
     .candidate.mark-place { font-weight: 700; border-radius: 50%; color: rgb(var(--colour-accent-success-text)); background: rgb(var(--colour-accent-success)); outline: max(1px, calc(var(--u) * 2)) solid rgb(var(--colour-text-primary)); }
@@ -478,6 +493,8 @@ internal val GAME_STYLES = """
         .learn-btn.disabled { color: GrayText; border-color: GrayText; }
         .learn-btn.main:not(.disabled) { outline: 2px solid Highlight; outline-offset: -3px; }
         .cell.mark-area { border: 2px solid CanvasText; }
+        .cell.mark-blocker::before { background: CanvasText; forced-color-adjust: none; }
+        .review-solve { border: 1px solid ButtonBorder; }
         .candidate.mark-pattern, .candidate.mark-lookalike, .candidate.mark-place, .candidate.mark-remove { forced-color-adjust: none; }
         .cell, .tool, .num-btn, .action-btn, .mode-btn { border: 1px solid ButtonBorder; }
         .cell.selected, .tool.active, .num-btn.primary, .action-btn.active, .mode-btn.active, .hint-item.selected, .preset-card.active { outline: 3px solid Highlight; outline-offset: -3px; }

@@ -84,7 +84,8 @@ internal fun SudokuApp.restoreFocus(before: FocusState) {
             var spot: FocusSpot? = null
             repeat(depth - names.size) { spot = focusReturns.removeLastOrNull() }
             val root = top ?: screen ?: return
-            if (!focusSpot(root, spot ?: FocusSpot("cell", -1)) && top != null) focusFirst(top)
+            // The control that opened the dialog can be gone with what it was about
+            if (!focusSpot(root, spot ?: FocusSpot("cell", -1))) { if (top != null) focusFirst(top) else requested?.let { focusSpot(root, FocusSpot(it, -1)) } }
         }
         top != null -> if (names.last() != before.dialogs.last()) focusFirst(top)
             else before.spot?.let { focusSpot(top, it) } ?: top.focusQuietly()

@@ -32,7 +32,7 @@ internal object PracticeLog {
     private inline fun <reified T> decode(text: String): T? = try { json.decodeFromString<T>(text) } catch (e: Throwable) { null }
 
     private fun write(key: String, value: String): Boolean = try {
-        localStorage.setItem(key, value)
+        store(key, value)
         true
     } catch (e: Throwable) {
         LearnProgress.warn()

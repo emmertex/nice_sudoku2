@@ -4,7 +4,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import org.w3c.dom.get
-import org.w3c.dom.set
 import view.Theme
 import MistakeDetectionMode
 import CandidateMode
@@ -78,7 +77,7 @@ object GameStateManager {
             startedBlind.remove(state.puzzleId)
         }
         try {
-            localStorage[key] = json.encodeToString(state)
+            store(key, json.encodeToString(state))
         } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
         }
@@ -106,7 +105,7 @@ object GameStateManager {
         games[state.puzzleId] = state
         
         try {
-            localStorage[SAVED_GAMES_KEY] = json.encodeToString(games)
+            store(SAVED_GAMES_KEY, json.encodeToString(games))
         } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error saving game: ${e.message}")
@@ -159,7 +158,7 @@ object GameStateManager {
         if (SAVED_GAMES_KEY in unreadableKeys) return
         games.remove(puzzleId)
         try {
-            localStorage[SAVED_GAMES_KEY] = json.encodeToString(games)
+            store(SAVED_GAMES_KEY, json.encodeToString(games))
         } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error deleting game: ${e.message}")
@@ -211,7 +210,7 @@ object GameStateManager {
     fun setCurrentGameId(puzzleId: String?) {
         try {
             if (puzzleId != null) {
-                localStorage[CURRENT_GAME_KEY] = puzzleId
+                store(CURRENT_GAME_KEY, puzzleId)
             } else {
                 localStorage.removeItem(CURRENT_GAME_KEY)
             }
@@ -235,7 +234,7 @@ object GameStateManager {
      * Save highlight mode preference
      */
     fun setHighlightMode(mode: HighlightMode) {
-        localStorage[HIGHLIGHT_MODE_KEY] = mode.name
+        store(HIGHLIGHT_MODE_KEY, mode.name)
     }
     
     /**
@@ -265,7 +264,7 @@ object GameStateManager {
      * Save play mode preference
      */
     fun setPlayMode(mode: PlayMode) {
-        localStorage[PLAY_MODE_KEY] = mode.name
+        store(PLAY_MODE_KEY, mode.name)
     }
     
     /**
@@ -290,7 +289,7 @@ object GameStateManager {
      */
     fun setHideCompleted(hide: Boolean) {
         try {
-            localStorage[HIDE_COMPLETED_KEY] = hide.toString()
+            store(HIDE_COMPLETED_KEY, hide.toString())
         } catch (e: Throwable) {
             console.log("Error saving hide completed preference: ${e.message}")
         }
@@ -323,7 +322,7 @@ object GameStateManager {
      */
     fun setLastSeenVersion(version: String) {
         try {
-            localStorage[LAST_SEEN_VERSION_KEY] = version
+            store(LAST_SEEN_VERSION_KEY, version)
         } catch (e: Throwable) {
             console.log("Error saving last seen version: ${e.message}")
         }
@@ -346,7 +345,7 @@ object GameStateManager {
      */
     fun setTheme(theme: Theme) {
         try {
-            localStorage[THEME_KEY] = theme.name
+            store(THEME_KEY, theme.name)
         } catch (e: Throwable) {
             console.log("Error saving theme preference: ${e.message}")
         }
@@ -369,7 +368,7 @@ object GameStateManager {
      */
     fun setMistakeDetectionMode(mode: MistakeDetectionMode) {
         try {
-            localStorage[MISTAKE_DETECTION_KEY] = mode.name
+            store(MISTAKE_DETECTION_KEY, mode.name)
         } catch (e: Throwable) {
             console.log("Error saving mistake detection mode: ${e.message}")
         }
@@ -392,7 +391,7 @@ object GameStateManager {
      */
     fun setCandidateMode(mode: CandidateMode) {
         try {
-            localStorage[CANDIDATE_MODE_KEY] = mode.name
+            store(CANDIDATE_MODE_KEY, mode.name)
         } catch (e: Throwable) {
             console.log("Error saving candidate mode: ${e.message}")
         }
@@ -415,7 +414,7 @@ object GameStateManager {
     
     fun setTrackPlayTime(enabled: Boolean) {
         try {
-            localStorage[TRACK_PLAY_TIME_KEY] = if (enabled) "true" else "false"
+            store(TRACK_PLAY_TIME_KEY, if (enabled) "true" else "false")
         } catch (e: Throwable) {
             console.log("Error saving track play time preference: ${e.message}")
         }
@@ -438,7 +437,7 @@ object GameStateManager {
      */
     fun setHintPlacement(placement: HintPlacement) {
         try {
-            localStorage[HINT_PLACEMENT_KEY] = placement.name
+            store(HINT_PLACEMENT_KEY, placement.name)
         } catch (e: Throwable) {
             console.log("Error saving hint placement preference: ${e.message}")
         }
@@ -448,7 +447,7 @@ object GameStateManager {
 
     private fun setPreference(key: String, value: String) {
         try {
-            localStorage[key] = value
+            store(key, value)
         } catch (e: Throwable) {
             console.log("Error saving $key: ${e.message}")
         }
@@ -502,7 +501,7 @@ object GameStateManager {
 
     fun setKeepNumberSelected(keep: Boolean) {
         try {
-            localStorage[KEEP_NUMBER_KEY] = keep.toString()
+            store(KEEP_NUMBER_KEY, keep.toString())
         } catch (e: Throwable) {
             console.log("Error saving number entry preference: ${e.message}")
         }
@@ -526,7 +525,7 @@ object GameStateManager {
         }
         
         try {
-            localStorage[CUSTOM_PUZZLES_KEY] = json.encodeToString(puzzles)
+            store(CUSTOM_PUZZLES_KEY, json.encodeToString(puzzles))
         } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error saving custom puzzle: ${e.message}")
@@ -561,7 +560,7 @@ object GameStateManager {
         if (CUSTOM_PUZZLES_KEY in unreadableKeys) return
         puzzles.removeAll { it.id == puzzleId }
         try {
-            localStorage[CUSTOM_PUZZLES_KEY] = json.encodeToString(puzzles)
+            store(CUSTOM_PUZZLES_KEY, json.encodeToString(puzzles))
         } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error deleting custom puzzle: ${e.message}")

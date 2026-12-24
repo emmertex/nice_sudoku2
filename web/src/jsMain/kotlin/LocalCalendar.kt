@@ -72,7 +72,7 @@ internal fun SudokuApp.watchDate() {
 internal fun SudokuApp.refreshToday(returned: Boolean = false) {
     val date = today()
     val shows = when (currentScreen) {
-        AppScreen.GAME, AppScreen.IMPORT_EXPORT, AppScreen.LEARN -> false
+        AppScreen.GAME, AppScreen.IMPORT_EXPORT, AppScreen.LEARN, AppScreen.REVIEW -> false
         AppScreen.DAILY, AppScreen.PROGRESS -> returned || date != renderedToday
         AppScreen.SETTINGS, AppScreen.PUZZLE_BROWSER -> date != renderedToday
     }

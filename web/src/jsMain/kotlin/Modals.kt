@@ -184,6 +184,15 @@ internal fun SudokuApp.renderCompletionModal() {
                     }
                 }
                 
+                reviewOf(game)?.let { replay ->
+                    button(classes = "review-solve", type = ButtonType.button) {
+                        attributes["data-key"] = "review-solve"
+                        // Where the player left from
+                        if (review.returned) attributes["data-focus-first"] = "true"
+                        +localized("ui.replay.offer")
+                        onClickFunction = { openReview(replay.timeline.id) }
+                    }
+                }
                 div("completion-actions") {
                     button(classes = "close-btn") {
                         +LanguageConfig.getString("ui.modals.completion.close")

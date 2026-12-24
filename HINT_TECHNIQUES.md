@@ -267,4 +267,5 @@ variants" above — have no priority entry). Grouped by tier:
 > new ones are Hidden Triple, Naked Quadruple, Hidden Quadruple, Swordfish, Skyscraper and Two-String Kite.
 > A step-by-step hint shows the links and ends of a Skyscraper or Two-String Kite only if `PatternFinder`
 > confirms them on the current marks; otherwise it skips that step. What a player has learned never
-> changes which hints are offered.
+> changes which hints are offered. Since 1.9.0 a review of a finished game can point out the same sixteen
+> techniques. It works without the solver, on the digits of the board, and proves each step it shows.

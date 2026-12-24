@@ -42,7 +42,7 @@ internal object PlayHistory {
     private inline fun <reified T> decode(text: String): T? = try { json.decodeFromString<T>(text) } catch (e: Throwable) { null }
 
     private fun write(key: String, value: String): Boolean = try {
-        localStorage.setItem(key, value)
+        store(key, value)
         true
     } catch (e: Throwable) {
         GameStateManager.storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
@@ -89,9 +89,9 @@ internal object PlayHistory {
         return if (write(key, json.encodeToString(result))) Recorded.STORED else Recorded.FAILED
     }
 
-    /** The number for a new attempt at [saveId]: one that has no result yet, even if the save was deleted. */
+    /** The number for a new attempt at [saveId]: one that has neither a result nor a review yet, even if the save was deleted. */
     fun nextAttempt(saveId: String): Int = try {
-        generateSequence(0) { it + 1 }.first { localStorage.getItem(RESULT_PREFIX + resultId(saveId, it)) == null }
+        generateSequence(0) { it + 1 }.first { resultId(saveId, it).let { id -> localStorage.getItem(RESULT_PREFIX + id) == null && !ReviewStore.has(id) } }
     } catch (e: Throwable) { 0 }
 
     /**
@@ -150,7 +150,7 @@ internal object Bookmarks {
 
     fun set(id: String, on: Boolean) {
         try {
-            if (on) localStorage.setItem(PREFIX + id, "1") else localStorage.removeItem(PREFIX + id)
+            if (on) store(PREFIX + id, "1") else localStorage.removeItem(PREFIX + id)
         } catch (e: Throwable) {
             GameStateManager.storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
         }

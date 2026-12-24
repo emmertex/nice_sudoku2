@@ -1,4 +1,5 @@
 import domain.*
+import domain.review.EventKind
 import i18n.LanguageConfig
 
 /**
@@ -211,7 +212,7 @@ internal fun SudokuApp.checkCandidateRemovalMistake(cellIndex: Int, candidate: I
 internal fun SudokuApp.handleUndo() {
     if (isPaused || hasOpenModal() || !gameEngine.canUndo()) return
     gameEngine.undoLastAction()
-    saveCurrentState()
+    saveCurrentState(kind = EventKind.UNDO)
     announce(localized("ui.a11y.undone"))
     render()
 }

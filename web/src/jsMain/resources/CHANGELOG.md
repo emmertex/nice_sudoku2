@@ -1,3 +1,16 @@
+# v1.9.0 - 2026-12-25
+
+### Improvements
+- Choose Review this solve after a win to walk through your moves at your own pace
+- Explore up to three moments from your game, such as a position where you asked for a hint. Start with a question and reveal the area, pattern, reasoning and move one step at a time
+- Compare your next move with a verified suggestion. Labels distinguish the two even without colour
+- Open a lesson or three practice questions, then return to the same moment. An unfinished practice session stays safe
+- Find up to ten recent solves in Progress. Delete one or all without affecting games, results or statistics
+- Recording is on by default. Turn it off in Settings to remove unfinished recordings. Moves stay in this browser without individual timestamps. Recovery backups include recordings. Shared links and puzzle exports exclude them
+- Review works offline in all 11 languages. With the board focused, use Page Up and Page Down to step through moves
+- Fixed missed taps on button icons during rapid navigation
+
+
 # v1.8.0 - 2026-12-25
 
 ### Improvements

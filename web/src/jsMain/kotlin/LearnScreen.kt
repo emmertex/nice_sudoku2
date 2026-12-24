@@ -16,7 +16,7 @@ import view.icon
 // ---- What is marked on the board ----
 
 /** The part a cell or candidate plays in what is being explained. The name is also its CSS class. */
-internal enum class Role { PATTERN, END, LOOKALIKE, PLACE, REMOVE }
+internal enum class Role { PATTERN, END, LOOKALIKE, PLACE, REMOVE, BLOCKER }
 
 /**
  * Everything marked on a lesson board. The board, its cell names and the list beside it are all drawn from this, so
@@ -31,10 +31,16 @@ internal class BoardMarks(
     /** Strong links, drawn as lines. The legend lists them in words. */
     val links: List<StrongLink> = emptyList(),
     /** Lines of text that say what is marked. */
-    val legend: List<String> = emptyList()
-)
+    val legend: List<String> = emptyList(),
+    /** Cells that the player's own next move changed, in a review. */
+    val next: Set<Int> = emptySet()
+) {
+    /** These marks and some more. A cell keeps the part it already plays. */
+    fun with(cells: Map<Int, Role> = emptyMap(), next: Set<Int> = this.next, legend: List<String>) =
+        BoardMarks(area, cover, cells + this.cells, digits, chosen, links, this.legend + legend, next)
+}
 
-private fun legendLine(key: String, value: String) = localized("ui.learn.legend.$key", "value" to value)
+internal fun legendLine(key: String, value: String) = localized("ui.learn.legend.$key", "value" to value)
 
 /** What to mark for [pattern]. The [cover]ed houses and the [effects] are only added when the text speaks of them. */
 internal fun patternMarks(pattern: Pattern, at: Position, cover: Boolean = false, effects: Boolean = false, chosen: Set<Mark> = emptySet()): BoardMarks {
@@ -66,21 +72,20 @@ internal fun patternMarks(pattern: Pattern, at: Position, cover: Boolean = false
         })
 }
 
+/** Where to begin if no house can be named: the hinge of a wing, or the digit of a fish or of strong links. */
+internal fun startMarks(pattern: Pattern, at: Position): BoardMarks =
+    if (isWing(pattern.technique)) BoardMarks(cells = mapOf(pattern.cells.first() to Role.PATTERN), legend = listOf(legendLine("hinge", cellRef(pattern.cells.first()))))
+    else {
+        val places = (0..80).filter { at.has(it, pattern.digits.single()) }
+        BoardMarks(digits = places.associate { Mark(it, pattern.digits.single()) to Role.PATTERN },
+            legend = listOf(localized("ui.learn.legend.digitsIn", "digits" to pattern.digits.single(), "cells" to cellRefs(places))))
+    }
+
 internal fun lessonMarks(exercise: Exercise, step: LessonStep): BoardMarks {
     val pattern = exercise.pattern()
     val at = exercise.position()
     return when (step) {
-        LessonStep.LOOK -> when {
-            // Where to begin: the hinge of a wing, the digit of a fish or of strong links, or a house
-            isWing(exercise.technique) -> BoardMarks(cells = mapOf(pattern.cells.first() to Role.PATTERN),
-                legend = listOf(legendLine("hinge", cellRef(pattern.cells.first()))))
-            exercise.scope.house == null -> {
-                val places = (0..80).filter { at.has(it, pattern.digits.single()) }
-                BoardMarks(digits = places.associate { Mark(it, pattern.digits.single()) to Role.PATTERN },
-                    legend = listOf(localized("ui.learn.legend.digitsIn", "digits" to pattern.digits.single(), "cells" to cellRefs(places))))
-            }
-            else -> exercise.scope.house!!.house.let { BoardMarks(area = listOf(it), legend = listOf(legendLine("area", houseName(it)))) }
-        }
+        LessonStep.LOOK -> exercise.scope.house?.house?.let { BoardMarks(area = listOf(it), legend = listOf(legendLine("area", houseName(it)))) } ?: startMarks(pattern, at)
         LessonStep.PATTERN -> patternMarks(pattern, at)
         LessonStep.WHY -> patternMarks(pattern, at, cover = true)
         LessonStep.MOVE -> patternMarks(pattern, at, cover = true, effects = true)
@@ -160,6 +165,10 @@ internal fun FlowContent.textButton(classes: String, labelKey: String, key: Stri
         onClickFunction = { if (available) action() }
     }
 }
+
+/** The way out of Learn, named after where it leads. */
+internal fun FlowContent.returnButton(app: SudokuApp) =
+    textButton("learn-btn", if (app.learn.fromReview) "ui.replay.return" else "ui.learn.returnToGame", "learn-return") { app.leaveLearn() }
 
 /** [waiting] means that a lesson was asked for and its files are on their way. */
 private fun FlowContent.guide(app: SudokuApp, waiting: Boolean) {
@@ -284,7 +293,7 @@ private fun FlowContent.lesson(app: SudokuApp, view: LearnView.Lesson) {
     val marks = lessonMarks(exercise, step)
     titledHeader(techniqueName(view.technique), "learn-heading") { app.learnBack() }
     div("learn-stage") {
-        board(app, exercise, marks)
+        board(exercise.givens, exercise.position(), marks, app.learn.cursor, localized("ui.learn.board"))
         div("learn-panel") {
             div("learn-nav") {
                 textButton("learn-btn", "ui.learn.back", "lesson-back", view.step > 0) { app.showLessonStep(view.step - 1) }
@@ -300,14 +309,14 @@ private fun FlowContent.lesson(app: SudokuApp, view: LearnView.Lesson) {
             div("learn-actions") {
                 textButton("learn-btn", "ui.learn.resetExample", "lesson-reset", view.step > 0) { app.showLessonStep(0) }
                 textButton("learn-btn${if (step == LessonStep.MOVE) " main" else ""}", "ui.learn.practise", "lesson-practise") { app.practise(view.technique) }
-                textButton("learn-btn", "ui.learn.returnToGame", "learn-return") { app.leaveLearn() }
+                returnButton(app)
             }
             source(exercise)
         }
     }
 }
 
-private fun FlowContent.legend(marks: BoardMarks) {
+internal fun FlowContent.legend(marks: BoardMarks) {
     if (marks.legend.isEmpty()) return
     div("learn-legend") {
         h3 { +localized("ui.learn.legend.title") }
@@ -348,7 +357,11 @@ private fun FlowContent.practice(app: SudokuApp, view: LearnView.Practice) {
                 +if (session.identified) askText(exercise) else recogniseText(exercise)
             }
         }
-        board(app, exercise, marks, session)
+        board(exercise.givens, exercise.position(), marks, app.learn.cursor, localized("ui.learn.board"), places = exercise.places) { cell ->
+            app.learn.cursor = cell
+            app.focusRequest = "cell"
+            app.render()
+        }
         div("learn-panel") {
             app.learn.notice?.let { notice -> feedback(right = session.identified && !session.told, notice, key = "learn-notice") }
             if (!session.identified) recognition(app, session) else answering(app, view)
@@ -360,7 +373,7 @@ private fun FlowContent.practice(app: SudokuApp, view: LearnView.Practice) {
                 }
                 if (question == null) {
                     if (!session.solved) textButton("learn-btn", "ui.learn.another", "learn-another") { app.anotherExercise() }
-                    textButton("learn-btn", "ui.learn.returnToGame", "learn-return") { app.leaveLearn() }
+                    returnButton(app)
                 } else {
                     if (!session.solved) textButton("learn-btn", if (session.revealed) question.nextLabel() else "ui.practice.skip", "session-skip") { app.nextQuestion() }
                     textButton("learn-btn", "ui.practice.exit", "session-exit") { app.learnBack() }
@@ -481,44 +494,39 @@ private fun FlowContent.linkLines(links: List<StrongLink>) {
     }
 }
 
-/** The position of [exercise] with [marks]. Cells can be chosen only while there is a [session] to answer. */
-private fun FlowContent.board(app: SudokuApp, exercise: Exercise, marks: BoardMarks, session: PracticeSession? = null) {
-    val at = exercise.position()
+/** A position with [marks], named [label]. Without [choose] it can only be read. [places] says what is chosen: a digit to place, or some to remove. */
+internal fun FlowContent.board(givens: String, at: Position, marks: BoardMarks, cursor: Int, label: String, places: Boolean = false, choose: ((Int) -> Unit)? = null) {
     val area = marks.area.flatMap { it.cells }.toSet()
     val cover = marks.cover.flatMap { it.cells }.toSet() - area
     div("sudoku-grid-container learn-board") {
         attributes["dir"] = "ltr"
         div("sudoku-grid") {
             attributes["role"] = "grid"
-            attributes["aria-label"] = localized("ui.learn.board")
-            if (session == null) attributes["aria-readonly"] = "true"
+            attributes["aria-label"] = label
+            if (choose == null) attributes["aria-readonly"] = "true"
             for (row in 0..8) div("sudoku-row") {
                 attributes["role"] = "row"
                 for (cell in row * 9..row * 9 + 8) {
                     val value = at.values[cell]
                     val role = marks.cells[cell]
-                    val current = app.learn.cursor == cell
-                    div(listOfNotNull("cell", "given".takeIf { exercise.givens[cell] != '0' }, "solved".takeIf { value != 0 && exercise.givens[cell] == '0' },
+                    val current = cursor == cell
+                    div(listOfNotNull("cell", "given".takeIf { givens[cell] != '0' }, "solved".takeIf { value != 0 && givens[cell] == '0' },
                         "mark-area".takeIf { cell in area }, "mark-cover".takeIf { cell in cover }, role?.let { "mark-${it.name.lowercase()}" },
-                        "selected".takeIf { session != null && current }).joinToString(" ")) {
+                        "mark-next".takeIf { cell in marks.next }, "selected".takeIf { choose != null && current }).joinToString(" ")) {
                         attributes["role"] = "gridcell"
                         attributes["tabindex"] = if (current) "0" else "-1"
-                        if (session != null) attributes["aria-selected"] = "$current"
-                        attributes["aria-label"] = learnCellName(exercise, at, cell, marks, session != null && exercise.places)
+                        if (choose != null) attributes["aria-selected"] = "$current"
+                        attributes["aria-label"] = learnCellName(givens, at, cell, marks, choose != null && places)
                         if (value != 0) span("cell-value") { +"$value" } else div("candidates") {
                             attributes["aria-hidden"] = "true"  // They are in the cell's name
                             for (digit in 1..9) {
                                 val mark = Mark(cell, digit)
-                                val chosen = if (mark in marks.chosen) " chosen" + (if (exercise.places) " mark-place" else " mark-remove") else null
+                                val chosen = if (mark in marks.chosen) " chosen" + (if (places) " mark-place" else " mark-remove") else null
                                 span("candidate" + (if (digit in at.candidates[cell]) "" else " hidden") +
                                     (chosen ?: marks.digits[mark]?.let { " mark-${it.name.lowercase()}" }.orEmpty())) { +"$digit" }
                             }
                         }
-                        if (session != null) onClickFunction = {
-                            app.learn.cursor = cell
-                            app.focusRequest = "cell"
-                            app.render()
-                        }
+                        if (choose != null) onClickFunction = { choose(cell) }
                     }
                 }
             }
@@ -529,7 +537,7 @@ private fun FlowContent.board(app: SudokuApp, exercise: Exercise, marks: BoardMa
 }
 
 /** What a screen reader says for a cell of a lesson or exercise, including how it is marked. */
-private fun learnCellName(exercise: Exercise, at: Position, cell: Int, marks: BoardMarks, places: Boolean): String {
+private fun learnCellName(givens: String, at: Position, cell: Int, marks: BoardMarks, places: Boolean): String {
     val value = at.values[cell]
     fun digits(role: Role) = marks.digits.filter { it.key.cell == cell && it.value == role }.keys.map { it.digit }
     val chosen = marks.chosen.filter { it.cell == cell }.map { it.digit }
@@ -537,7 +545,7 @@ private fun learnCellName(exercise: Exercise, at: Position, cell: Int, marks: Bo
         localized("ui.a11y.cell", "row" to cell / 9 + 1, "column" to cell % 9 + 1),
         when {
             value == 0 -> localized("ui.a11y.empty")
-            exercise.givens[cell] != '0' -> localized("ui.a11y.given", "digit" to value)
+            givens[cell] != '0' -> localized("ui.a11y.given", "digit" to value)
             else -> "$value"
         },
         if (value == 0) localized("ui.a11y.marks", "digits" to joinDigits(at.candidates[cell])) else null,
@@ -545,10 +553,12 @@ private fun learnCellName(exercise: Exercise, at: Position, cell: Int, marks: Bo
             Role.PATTERN, Role.PLACE -> localized("ui.learn.cell.pattern")
             Role.END -> localized("ui.learn.cell.end")
             Role.LOOKALIKE -> localized("ui.learn.cell.lookalike")
+            Role.BLOCKER -> localized("ui.replay.cell.blocker")
             else -> null
         },
         digits(Role.PLACE).firstOrNull()?.let { localized("ui.learn.cell.place", "digit" to it) },
         digits(Role.REMOVE).takeIf { it.isNotEmpty() }?.let { localized("ui.learn.cell.remove", "digits" to joinDigits(it)) },
+        if (cell in marks.next) localized("ui.replay.cell.next") else null,
         chosen.takeIf { it.isNotEmpty() }?.let {
             if (places) localized("ui.learn.cell.chosenPlace", "digit" to it.first()) else localized("ui.learn.cell.chosenRemove", "digits" to joinDigits(it))
         }

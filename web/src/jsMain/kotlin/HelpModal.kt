@@ -21,6 +21,9 @@ internal fun FlowContent.learnHelp(app: SudokuApp) {
         p { +localized("ui.practice.help") }
         h3 { +localized("ui.practice.schedule") }
         p { +localized("ui.practice.scheduleText", "days" to reviewDays()) }
+        h3 { +localized("ui.replay.title") }
+        p { +localized("ui.replay.help") }
+        p { +localized("ui.replay.kept", "count" to ReviewStore.MOST) }
         h3 { +localized("ui.progressive.setting") }
         p { +localized("ui.progressive.onDesc") }
     }

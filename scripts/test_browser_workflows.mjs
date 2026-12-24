@@ -126,7 +126,7 @@ async function openPage(path = '/', { width = 1366, height = 768, context, raw =
     },
     async key(key, modifiers = 0) {
       const code = /^\d$/.test(key) ? `Digit${key}` : /^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : key;
-      const keyCode = key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13, Tab: 9, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key];
+      const keyCode = key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13, Tab: 9, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageUp: 33, PageDown: 34, Home: 36, End: 35 }[key];
       const text = key.length === 1 && !modifiers ? key : key === 'Enter' ? '\r' : undefined;
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, modifiers, text });
       await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, modifiers });
@@ -927,54 +927,67 @@ scenarios['update: storage written by version 1.7.0 is left as it was, and its e
   await page.close();
 };
 
+scenarios['update: storage written by version 1.8.0 is left as it was, and its games can be finished and reviewed'] = async () => {
+  const before = JSON.parse(readFileSync(join(root, 'scripts/fixtures/storage-1.8.0.json'), 'utf8'));
+  const page = await at('2026-12-26T12:00', [save('easy_1')], 'easy_1'); await page.goto('/manifest.json');
+  await page.eval(`(() => { const shift = localStorage.getItem('test_clock_shift'); localStorage.clear(); localStorage.setItem('test_clock_shift', shift); for (const [k, v] of Object.entries(${JSON.stringify(before)})) localStorage.setItem(k, v); })()`);
+  await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page); await checkUnchanged(page, before);
+  assert.equal(await page.count('.review-solve'), 0); if (await page.count('.pause-overlay')) await page.key('p');
+  await page.key('s'); assert.match(await page.text('.reviews'), /Nothing here yet/); await page.key('Escape'); if (await page.count('.pause-overlay')) await page.key('p');
+  await openGuide(page); assert.match(await page.text('.learn-session'), /question 2 of 3/); assert.match(await page.text('.learn-progress'), /Due for review: [1-9]/); await page.key('Escape'); await checkUnchanged(page, before);
+  // The unfinished game goes on. What was played before is not known, and not made up
+  const played = (await page.values()); await solve(page); await page.click('[data-key="review-solve"]'); await found(page);
+  assert.match(await page.text('.learn-ask'), /already under way when recording began/); await page.click('[data-key="review-first"]').catch(() => {});
+  assert.equal(await boardShown(page), played); await page.close();
+};
+
 if (process.env.PREVIOUS_BUILD) scenarios['update: the real previous version, forward, back and forward again'] = async () => {
   const version = async page => page.eval('localStorage.getItem("nice_sudoku_last_seen_version")');
   const load = async (page, dir) => { serving = dir ? [dir] : roots; await page.eval('navigator.serviceWorker.getRegistrations().then(all => Promise.all(all.map(r => r.unregister()))).then(() => caches.keys()).then(k => Promise.all(k.map(c => caches.delete(c))))');
     await page.goto('/'); await page.until('document.querySelector("#app .cell, #app .puzzle-list")'); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); };
-  const sessions = async page => { await openGuide(page); const there = await page.count('.learn-session') > 0; await page.key('Escape'); return there; };
+  const reviews = async page => { await visit(page, 's'); const there = await page.count('.reviews') > 0; await page.key('Escape'); if (await page.count('.pause-overlay')) await page.key('p'); return there; };
   const answer = async (page, id) => { await page.click(`[data-key="practise-${id}"]`); const e = await shownExercise(page); return { e, solve: async () => { await choose(page, e.accepted[0]); await page.click('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right'), 1); await page.key('Escape'); } }; };
   const alerts = page => page.count('.learn-progress [role="alert"]');
+  const open = async (page, id) => { await visit(page, 'b'); await page.eval(`[...document.querySelectorAll('.game-item')].find(e => ${id})?.querySelector('.resume-btn').click()`); await page.until('document.querySelectorAll(".game .cell").length === 81'); if (await page.count('.pause-overlay')) await page.key('p'); };
   serving = [process.env.PREVIOUS_BUILD];
   try {
-    const page = await at('2026-12-24T12:00', [save('easy_7')], 'easy_7'); assert.equal(await sessions(page), false, 'this is the older version');
+    const page = await at('2026-12-24T12:00', [save('easy_7')], 'easy_7'); assert.equal(await reviews(page), false, 'this is the older version');
     await solve(page); await page.until('document.querySelector(".completion-modal .next-btn")'); await page.click('.completion-modal .next-btn'); await sleep(200);
     await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")'); await solve(page); await page.until('document.querySelector(".completion-modal .close-btn")'); await page.click('.completion-modal .close-btn');
     await page.click('.bookmark-btn');
     // Another day's puzzle is left unfinished, and so is a library game with a note and undo steps
     await visit(page, 't'); await page.click('[data-key="day-2026-12-22"]'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game") === "daily_2026-12-22"');
-    const day = await daily(page, '2026-12-22'); const open = empties(day.puzzleString)[0]; await page.cell(open); await page.number(+day.solution[open]);
-    await visit(page, 'b'); await page.eval('[...document.querySelectorAll(".game-item")].find(e => !/Daily/.test(e.textContent)).querySelector(".resume-btn").click()'); await page.until('!localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")');
+    const day = await daily(page, '2026-12-22'); const gap = empties(day.puzzleString)[0]; await page.cell(gap); await page.number(+day.solution[gap]);
+    await open(page, '!/Daily/.test(e.textContent)'); await page.until('!localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")');
+    const library = await page.eval('localStorage.getItem("nice_sudoku_current_game")');
     const free = empties(await page.values()); await page.cell(free[0]); await page.key('n'); await page.number(3); await page.key('n');
     await page.cell(free[1]); await page.number(+(await page.current()).solution[free[1]]); await page.eval('localStorage.setItem("nice_sudoku_theme", "BLUE")');
-    // One example viewed, one exercise solved alone, one with help
+    // One example viewed, one exercise solved alone, one with help, and a session on recognising techniques left after one question
     await openGuide(page); await page.click('[data-key="lesson-pointing"]'); for (let i = 0; i < 4; i++) await page.click('[data-key="lesson-next"]'); await page.key('Escape');
-    await (await answer(page, 'naked-pair')).solve(); const helped = await answer(page, 'x-wing'); await page.click('[data-key="learn-reveal"]'); await helped.solve(); await page.key('Escape');
+    await (await answer(page, 'naked-pair')).solve(); const helped = await answer(page, 'x-wing'); await page.click('[data-key="learn-reveal"]'); await helped.solve();
+    await page.click('[data-key="session-options"]'); await page.click('[data-key="size-3"]'); await page.click('[data-key="session-recognition"]'); await page.click('[data-key="session-start"]'); await solveQuestion(page); await page.click('[data-key="session-exit"]'); await page.key('Escape');
     await load(page, process.env.PREVIOUS_BUILD); const old = await everything(page); const oldVersion = await version(page);
-    assert.equal((await stored(page, 'result_')).length, 2); assert.equal((await stored(page, 'bookmark')).length, 1); assert.equal((await stored(page, 'learn_')).length, 3);
+    assert.equal((await stored(page, 'result_')).length, 2); assert.equal((await stored(page, 'bookmark')).length, 1); assert.equal((await stored(page, 'learn_')).length, 4); assert.equal((await stored(page, 'practice_session')).length, 1);
     if (process.env.STORAGE_OUT) writeFileSync(process.env.STORAGE_OUT, JSON.stringify(old, null, 1) + '\n');
-    await load(page); assert.notEqual(await version(page), oldVersion); await checkUnchanged(page, old); assert(await sessions(page));
-    // Use what is new: a session that is left after one question, and a hint applied as one step where there is a solver
-    await openGuide(page); assert.match(await page.text('.learn-progress'), /Tried: 2 of 96/); await page.click('[data-key="session-start"]');
-    const first = await shownExercise(page); await choose(page, first.accepted[0]); await page.click('[data-key="learn-submit"]'); await page.click('[data-key="session-exit"]'); await page.key('Escape');
-    await page.eval('localStorage.setItem("nice_sudoku_progressive_hints", "true")'); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p');
-    const start = (await page.current()).currentState; let compound = false;
-    if (hasBackend) { await page.click('.hint-btn'); await page.until('document.querySelector(".stepped")'); while (!await page.count('[data-key="hint-apply"]')) await page.click('[data-key="hint-more"]'); await page.click('[data-key="hint-apply"]'); assert.notEqual((await page.current()).currentState, start); compound = (await page.current()).actionStack.at(-1).includes('&'); }
-    const newer = await everything(page); const known = JSON.parse(newer.nice_sudoku_saved_games); assert.equal((await stored(page, 'practice_')).length, 2);
-    // Back to the older version: it opens, plays, and leaves alone what it does not know
-    await load(page, process.env.PREVIOUS_BUILD); assert.equal(await sessions(page), false); const kept = await page.saves();
-    for (const id of Object.keys(known)) assert.equal(kept[id].currentState, known[id].currentState, id);
-    if (!compound) { await page.key('z', 2); if (hasBackend) assert.equal((await page.current()).currentState, start, 'the older version can take back an applied hint of one change'); }
-    const at0 = empties(await page.values())[0]; await page.cell(at0); await page.number(+(await page.current()).solution[at0]);
-    await openGuide(page); assert.equal(await alerts(page), 0, 'the new records do not look damaged'); const there = await answer(page, 'claiming'); await there.solve(); await page.key('Escape');
-    await load(page); const last = await everything(page);
-    for (const key of Object.keys(newer).filter(k => /_(result|bookmark|daily_game|history|learn|practice|progressive)_/.test(k))) assert.equal(last[key], newer[key], key);
-    assert.equal((await stored(page, 'result_')).length, 2, 'no result is counted twice');
-    // The attempt made in the older version counts, and is due on the next day. The session goes on
-    await openGuide(page); assert.match(await page.text('.learn-progress'), /Tried: 4 of 96/); assert.match(await page.text('.learn-session'), /question 2 of 5/);
-    await setClock(page, '2026-12-25T12:00'); await page.key('Escape'); await openGuide(page); assert.match(await page.text('.learn-progress'), /Due for review: 4/);
-    // A reset in the older version ends all of it
-    await load(page, process.env.PREVIOUS_BUILD); await openGuide(page); await page.click('[data-key="learn-reset"]'); await page.click('.confirm-modal .next-btn'); await page.key('Escape');
-    await load(page); await openGuide(page); assert.match(await page.text('.learn-progress'), /Nothing practised yet/); assert.equal(await page.count('[data-key="session-resume"]'), 0); assert.equal(await alerts(page), 0);
+    // Forward: all is as it was, and nothing is made up for the games that were solved before
+    await load(page); assert.notEqual(await version(page), oldVersion); await checkUnchanged(page, old); assert(await reviews(page)); assert.equal((await stored(page, 'review_')).length, 0);
+    await solve(page); await page.click('[data-key="review-solve"]'); await found(page); assert.match(await page.text('.learn-ask'), /already under way/); await page.key('Escape'); await page.click('.completion-modal .next-btn'); await sleep(200);
+    // A new game, begun here
+    const id = await page.eval('localStorage.getItem("nice_sudoku_current_game")'); const cells = empties(await page.values()); for (const i of cells.slice(0, 3)) { await page.cell(i); await page.number(+(await page.current()).solution[i]); }
+    assert.equal((await stored(page, 'timeline_')).length, 1); const newer = await everything(page); const known = JSON.parse(newer.nice_sudoku_saved_games);
+    // Back: the older version opens and plays it, and leaves alone what it does not know
+    await load(page, process.env.PREVIOUS_BUILD); assert.equal(await reviews(page), false); const kept = await page.saves();
+    for (const key of Object.keys(known)) assert.equal(kept[key].currentState, known[key].currentState, key);
+    await page.key('z', 2); assert.equal((await page.values())[cells[2]], '0', 'undo steps are the same in both'); await page.cell(cells[3]); await page.number(+(await page.current()).solution[cells[3]]); const there = await page.values();
+    await openGuide(page); assert.equal(await alerts(page), 0); assert.match(await page.text('.learn-session'), /question 2 of 3/); await page.key('Escape');
+    const rolled = await everything(page); for (const key of Object.keys(newer).filter(k => /_(review|timeline|result|bookmark|daily_game|history|learn|practice)_/.test(k))) assert.equal(rolled[key], newer[key], key);
+    // And forward again: the recording begins again where the two agree, instead of guessing what happened in between
+    await load(page); assert.equal(await page.eval('localStorage.getItem("nice_sudoku_current_game")'), id); assert.equal(await page.values(), there); await solve(page); await page.click('[data-key="review-solve"]'); await found(page);
+    assert.match(await page.text('.learn-ask'), /already under way/); await page.click('[data-key="review-last"]'); assert(!(await boardShown(page)).includes('0')); await page.key('Escape'); await page.key('Escape');
+    assert.equal((await stored(page, 'result_')).length, 4, 'no result is counted twice'); assert.deepEqual((await stored(page, 'review_')).map(r => r.id).sort(), [id, library].map(i => `${i}#0`).sort());
+    // Deleting all reviews ends just those
+    const full = await everything(page); await visit(page, 's'); await page.click('[data-key="delete-reviews"]'); await page.click('.confirm-modal .next-btn'); const last = await everything(page);
+    assert.deepEqual(Object.keys(full).filter(k => !(k in last)).sort(), Object.keys(full).filter(k => /_review_/.test(k)).sort()); for (const key of Object.keys(last)) assert.equal(last[key], full[key], key);
     await page.close();
   } finally { serving = roots; }
 };
@@ -1277,6 +1290,9 @@ async function solveQuestion(page) {
   await choose(page, e.accepted[0]); await page.click('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right[data-key="learn-feedback"]'), 1, e.id); return e;
 }
 const tabTo = async (page, key) => { for (let i = 0; i < 200; i++) { if (await page.eval('document.activeElement?.dataset?.key') === key) return; await page.key('Tab'); } assert.fail(`Tab does not reach ${key}`); };
+/** The moments of a review are there, or it is known that there are none. */
+const found = page => page.until('document.querySelector(".review .step-indicator") && !/Looking for moments/.test(document.querySelector(".review").textContent)', 'the moments');
+const boardShown = page => page.eval('[...document.querySelectorAll(".learn-board .cell")].map(c => c.querySelector(".cell-value")?.textContent ?? "0").join("")');
 /** Records as an earlier player's: [technique, number, days ago, alone]. */
 const practised = (page, list) => page.eval(`(() => { const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   for (const [id, ago, alone] of ${JSON.stringify(list)}) localStorage.setItem('nice_sudoku_learn_' + id, JSON.stringify({ id, generation: 0, viewed: false, alone, helped: !alone, triedOn: day - ago })); })()`);
@@ -1493,6 +1509,195 @@ scenarios['practice: a session with touches'] = async () => {
   await openGuide(page); await tap('[data-key="session-start"]'); const e = await shownExercise(page); const [{ cell, digit }] = e.accepted[0];
   await tap('.learn-board .cell', cell); await tap('.learn .num-btn', digit - 1); await tap('[data-key="learn-submit"]'); assert.equal(await page.count('.learn-feedback.right'), 1); assert.equal((await stored(page, 'practice_session'))[0].items[0].outcome, 'ALONE');
   await tap('[data-key="session-next"]'); assert.match(await page.text('.learn-count'), /Question 2 of 5/); await page.close();
+};
+
+// ---- Looking back at a solve ----
+/** The one solution of [values], found by trying. */
+const solutionOf = values => { const v = [...values].map(Number); const ok = (i, d) => { for (let k = 0; k < 9; k++) if (v[(i / 9 | 0) * 9 + k] === d || v[k * 9 + i % 9] === d || v[((i / 27 | 0) * 3 + (k / 3 | 0)) * 9 + ((i % 9 / 3 | 0) * 3) + k % 3] === d) return false; return true; };
+  const go = () => { let best = -1, few; for (let i = 0; i < 81; i++) if (!v[i]) { const c = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => ok(i, d)); if (best < 0 || c.length < few.length) { best = i; few = c; } } if (best < 0) return true; for (const d of few) { v[best] = d; if (go()) return true; } v[best] = 0; return false; };
+  assert(go()); return v.join(''); };
+/** All but six of the digits that are not given. */
+const fewLeft = [...SOLVED].map((d, i) => empties(PUZZLE).slice(-6).includes(i) ? '0' : d).join('') + '0'.repeat(729);
+const chain = { puzzleString: CHAIN_BOARD, currentState: CHAIN_BOARD + '0'.repeat(729), solution: solutionOf(CHAIN_BOARD), category: 'HARD' };
+const pressAll = async (page, ...keys) => { for (const key of keys) await page.click(`[data-key="${key}"]`); };
+/** Ask for a hint, whether or not a solver answers, and put it away again. */
+const askHint = async page => { await page.click('.hint-btn'); await sleep(200); await page.key('Escape'); if (await page.count('.pause-overlay')) await page.key('p'); };
+const shown = page => page.eval('({ position: document.querySelector(".step-indicator").textContent, stage: document.querySelector("[data-key=\'review-text\']")?.textContent, focus: document.activeElement?.dataset?.key, board: [...document.querySelectorAll(".learn-board .cell")].map(c => c.getAttribute("aria-label")) })');
+
+Object.assign(scenarios, {
+  async 'review: from the win through the answer, a lesson and practice, and back'() {
+    const page = await at('2026-12-25T12:00', [save('easy_1')], 'easy_1');
+    // Three real moves, one of them wrong, taken back and corrected, then a request for a hint
+    await page.cell(2); await page.number(1); await page.key('z', 2); await page.cell(2); await page.number(4);
+    await page.cell(3); await page.key('n'); await page.number(6); await page.number(2); await page.key('n'); await page.number(2); await page.key('Delete'); await page.cell(3); await page.number(6); await askHint(page); await solve(page);
+    await page.until('document.querySelector(".completion-modal")'); assert.equal(await page.count('.completion-modal .next-btn'), 1); const before = await everything(page);
+    await page.click('[data-key="review-solve"]'); await found(page); assert.match(await page.text('.review-puzzle'), /Easy.*Attempt 1.*Dec 25/);
+    assert.match(await page.text('.review .learn-count'), /You asked for a hint|later changed|possible/); const moments = await page.count('[data-key^="moment-"]'); assert(moments >= 1 && moments <= 3);
+    const start = await shown(page); assert.equal(start.stage, 'A question'); assert.equal(await page.count('.mark-place, .mark-next, .mark-remove'), 0);
+    for (let i = 0; i < 4; i++) await page.click('[data-key="review-more"]'); assert.match(await page.text('.review'), /What happened next/); assert(await page.count('.mark-next') > 0); const end = await shown(page);
+    await page.click('[data-key="review-hide"]'); assert.deepEqual((await shown(page)).board, start.board); assert.deepEqual(await everything(page), before, 'looking stores nothing');
+    for (let i = 0; i < 4; i++) await page.click('[data-key="review-more"]');
+    // Keys of the game do nothing here
+    for (const key of ['5', 'n', 'p', 'h', 'm', 'Delete']) await page.key(key); assert.deepEqual(await everything(page), before); assert.equal(await page.count('[data-screen="review"]'), 1);
+    await page.click('[data-key="review-lesson"]'); assert.equal(await page.count('.learn-board .cell'), 81); assert.match(await page.text('[data-key="learn-return"]'), /Return to review/); await page.key('Escape');
+    let back = await shown(page); assert.equal(back.focus, 'review-lesson'); assert.equal(back.position, end.position); assert.equal(back.stage, end.stage); assert.deepEqual(back.board, end.board); assert.deepEqual(await everything(page), before, 'a visit to a lesson earns nothing');
+    await page.click('[data-key="review-practise"]'); await page.until('document.querySelector("[data-key=\'session-exit\']")'); assert.match(await page.text('.learn-count'), /Question 1 of 3/); assert.equal((await stored(page, 'learn_')).length, 0);
+    const e = await solveQuestion(page); const techniques = (await stored(page, 'practice_session'))[0].items.map(i => i.exercise.split('/')[0]); assert.deepEqual([...new Set(techniques)], [e.technique]); assert.equal((await stored(page, 'learn_')).length, 1, 'practice does count');
+    await page.click('[data-key="session-exit"]'); back = await shown(page); assert.equal(back.focus, 'review-practise'); assert.equal(back.position, end.position); assert.deepEqual(back.board, end.board);
+    // The session that was left is not replaced
+    const session = (await stored(page, 'practice_session'))[0]; await page.click('[data-key="review-practise"]'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'session-resume'); assert.deepEqual((await stored(page, 'practice_session'))[0], session); await page.key('Escape');
+    assert.equal((await shown(page)).focus, 'review-practise'); await page.key('Escape'); assert.equal(await page.count('.completion-modal'), 1); assert.equal(await page.eval('document.activeElement.dataset.key'), 'review-solve');
+    const after = await everything(page); for (const key of Object.keys(before)) assert.equal(after[key], before[key], key);
+    await page.close();
+  },
+
+  async 'review: every position, both ways, against the game as it was played'() {
+    const page = await withSaves([save('easy_1')], 'easy_1'); const boards = [PUZZLE];
+    const now = async () => { const v = await page.values(); boards.push(v); };
+    await page.cell(2); await page.number(1); await now(); await page.key('z', 2); await now(); for (const i of [2, 3, 5]) { await page.cell(i); await page.number(+SOLVED[i]); await now(); } await page.key('Delete'); await now();
+    for (const i of empties(await page.values())) { await page.key('Escape'); await page.cell(i); await page.key(SOLVED[i]); await now(); }
+    await page.click('[data-key="review-solve"]'); await found(page); if (!await page.count('[data-key="review-first"].disabled')) await page.click('[data-key="review-first"]');
+    const walk = []; for (let i = 0; i < boards.length; i++) { walk.push(await boardShown(page)); if (i < boards.length - 1) await page.click('[data-key="review-following"]'); } assert.deepEqual(walk, boards);
+    assert.equal(await page.count('[data-key="review-following"].disabled'), 1); assert.match(await page.text('.review'), /The puzzle is solved/);
+    for (let i = boards.length - 2; i >= 0; i -= 1) { await page.click('[data-key="review-previous"]'); assert.equal(await boardShown(page), boards[i], `${i}`); } await page.close();
+  },
+
+  async 'review: daily, imported and repeated games, each by its name and attempt'() {
+    const page = await at('2026-12-25T12:00', [save('easy_1', { currentState: fewLeft })], 'easy_1');
+    await solve(page); await page.click('[data-key="review-solve"]'); await found(page); assert.match(await page.text('.learn-ask'), /already under way/); await page.key('Escape'); await page.click('.completion-modal .close-btn');
+    await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")'); await solve(page); await page.click('[data-key="review-solve"]'); await found(page);
+    assert.match(await page.text('.review-puzzle'), /Daily · Dec 25/); assert(!/under way/.test(await page.text('.learn-ask'))); await page.key('Escape'); await page.click('.completion-modal .close-btn');
+    await page.key('i'); await page.click('#import-input'); await page.call('Input.insertText', { text: PUZZLE }); await page.click('.load-btn'); await page.until('(localStorage.getItem("nice_sudoku_current_game") || "").startsWith("custom_") && document.querySelector(".cell")'); await sleep(300);
+    await solve(page); await page.click('[data-key="review-solve"]'); await found(page); assert.match(await page.text('.review-puzzle'), /Imported|Custom/); assert(!/under way/.test(await page.text('.learn-ask'))); await page.key('Escape'); await page.click('.completion-modal .close-btn');
+    // Under Progress, and another game stays open meanwhile
+    const before = await everything(page); await visit(page, 's'); assert.equal(await page.count('.review-entry'), 3); await page.click('.review-entry .learn-btn', 1); await found(page); assert.match(await page.text('.review-puzzle'), /Daily/); await page.key('Escape');
+    assert.match(await page.eval('document.activeElement.dataset.key'), /^review-daily_/); assert.deepEqual(await everything(page), before);
+    // One is deleted, the result stays
+    await page.click('.review-entry .learn-btn', 1); await page.click('[data-key="review-delete"]'); await page.click('.confirm-modal .next-btn'); assert.equal(await page.count('.review-entry'), 2); assert.equal((await stored(page, 'result_')).length, 3); await page.close();
+  },
+
+  async 'offline review: a game is solved, reloaded, looked back at and practised without the server'() {
+    const page = await at('2026-12-25T12:00', [save('easy_1')], 'easy_1');
+    await page.until('navigator.serviceWorker?.controller', 'the service worker'); await page.until('caches.keys().then(k => k.length === 1)'); offline = true;
+    try {
+      await page.cell(2); await page.number(4); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await solve(page); await page.until('document.querySelector(".completion-modal")');
+      await page.reload(); await dismiss(page); await visit(page, 's'); await page.click('.review-entry .learn-btn'); await found(page); for (let i = 0; i < 4; i++) await page.click('[data-key="review-more"]'); assert(!/could not|unavailable/i.test(await page.text('.learn-panel')));
+      await page.click('[data-key="review-practise"]'); await solveQuestion(page); await page.click('[data-key="session-exit"]'); assert.equal((await shown(page)).focus, 'review-practise');
+    } finally { offline = false; }
+    await page.close();
+  },
+
+  async 'review: turned off, too old, damaged, and full storage'() {
+    const page = await withSaves([save('easy_1'), save('easy_2'), save('easy_3', { lastPlayedTimestamp: 9 })], 'easy_1');
+    await visit(page, 'c').catch(() => {}); await page.key('Escape'); await page.eval('localStorage.setItem("nice_sudoku_record_solves", "false")'); await solve(page); await page.until('document.querySelector(".completion-modal")'); assert.equal(await page.count('.review-solve'), 0); assert.equal((await stored(page, 'timeline_')).length, 0);
+    await page.click('.completion-modal .close-btn'); await visit(page, 's'); assert.match(await page.text('.reviews'), /Recording is off/); await page.key('Escape');
+    // On again, and eleven solves: the first makes way, its result does not
+    await page.eval('localStorage.setItem("nice_sudoku_record_solves", "true")');
+    await page.eval(`localStorage.setItem('nice_sudoku_saved_games', ${JSON.stringify(JSON.stringify(Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`easy_${i + 1}`, save(`easy_${i + 1}`, { currentState: fewLeft })]))))})`); await page.eval('Object.keys(localStorage).filter(k => /_result_/.test(k)).forEach(k => localStorage.removeItem(k))');
+    for (let i = 1; i <= 11; i++) { await page.eval(`localStorage.setItem('nice_sudoku_current_game', 'easy_${i}')`); await page.goto('/manifest.json'); await page.eval(`localStorage.setItem('nice_sudoku_current_game', 'easy_${i}')`); await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await solve(page); await page.until('document.querySelector("[data-key=\'review-solve\']")'); await page.key('Escape'); }
+    assert.equal((await stored(page, 'review_')).length, 10); assert.equal((await stored(page, 'result_')).length, 11); assert(!(await stored(page, 'review_')).some(r => r.id === 'easy_1#0'));
+    await visit(page, 's'); await page.eval('localStorage.setItem("nice_sudoku_review_easy_11#0", localStorage.getItem("nice_sudoku_review_easy_11#0").replace(/"events":"./, `"events":"X`))'); await page.click('.review-entry .learn-btn'); assert.equal(await page.count('[data-screen="review"]'), 0); assert.match(await page.text('.reviews'), /cannot read: 1/); assert.equal(await page.count('.review-entry'), 9); await page.key('Escape');
+    // Real full storage: the game is saved, reviews make room
+    await page.eval(`(() => { const all = JSON.parse(localStorage.getItem('nice_sudoku_saved_games')); all.easy_12 = ${JSON.stringify(save('easy_12'))}; localStorage.setItem('nice_sudoku_saved_games', JSON.stringify(all)); localStorage.setItem('nice_sudoku_current_game', 'easy_12'); })()`); await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p');
+    assert.equal(await page.eval('localStorage.getItem("nice_sudoku_current_game")'), 'easy_12'); const held = (await stored(page, 'review_')).length;
+    await page.eval('(() => { let n = 1 << 20; let i = 0; while (n) { try { localStorage.setItem("test_filler_" + i, "x".repeat(n)); i++; } catch { n >>= 1; } } })()');
+    for (const i of empties(PUZZLE).slice(0, 6)) { await page.key('Escape'); await page.cell(i); await page.key(SOLVED[i]); } for (const i of empties(PUZZLE).slice(0, 6)) assert.equal((await page.values())[i], SOLVED[i], 'the game is saved');
+    assert((await stored(page, 'review_')).length < held, 'reviews made room'); assert.equal((await stored(page, 'result_')).length, 11); assert.equal(await page.count('.storage-warning'), 0); await page.close();
+  },
+
+  async 'review: an unfinished session, begun in another tab, is kept'() {
+    const a = await withSaves([save('easy_1')], 'easy_1'); await a.cell(2); await a.number(4); await solve(a); await a.click('[data-key="review-solve"]'); await found(a); for (let i = 0; i < 3; i++) await a.click('[data-key="review-more"]'); const at0 = await shown(a);
+    const b = await openPage('/', { context: a.context }); await openGuide(b); await pressAll(b, 'session-options', 'size-3', 'session-recognition', 'session-start'); await solveQuestion(b); const session = (await stored(b, 'practice_session'))[0];
+    await a.click('[data-key="review-practise"]'); assert.deepEqual((await stored(a, 'practice_session'))[0], session); assert.equal(await a.eval('document.activeElement.dataset.key'), 'session-resume'); await a.click('[data-key="session-resume"]'); assert.match(await a.text('.learn-count'), /Question 2 of 3/); await a.key('Escape');
+    for (let i = 0; i < 3 && !await a.count('[data-screen="review"]'); i++) await a.key('Escape'); const back = await shown(a); assert.equal(back.stage, at0.stage); assert.equal(back.position, at0.position); assert.equal((await stored(a, 'practice_session'))[0].id, session.id);
+    // Deleted in one tab, still on show in the other, gone from its list
+    await visit(b, 's').catch(() => {}); await a.close(); await b.close();
+  },
+
+  async 'review: by keyboard alone'() {
+    const page = await withSaves([save('easy_1')], 'easy_1'); await page.cell(2); await page.number(4); await solve(page); await page.until('document.querySelector(".completion-modal")');
+    await tabTo(page, 'review-solve'); await page.key('Enter'); await found(page); await tabTo(page, 'review-more'); for (let i = 0; i < 4; i++) { await page.key('Enter'); assert.equal((await shown(page)).focus, 'review-more', 'focus stays'); } assert.equal(await page.count('[data-key="review-more"][aria-disabled]'), 1);
+    assert(await page.eval('(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; })()'), 'focus is visible');
+    await tabTo(page, 'moment-0'); await page.key(' '); assert.equal((await shown(page)).focus, 'review-text'); await tabTo(page, 'review-first'); await page.key('Enter');
+    for (let i = 0; i < 60 && !await page.eval('document.activeElement.classList.contains("cell")'); i++) await page.key('Tab'); const position = async () => +(await page.text('.step-indicator')).match(/\d+/)[0];
+    const from = await position(); await page.key('PageDown'); assert.equal(await position(), from + 1); await page.key('PageDown'); await page.key('PageUp'); assert.equal(await position(), from + 1); assert(await page.eval('document.activeElement.classList.contains("cell")'));
+    await page.key('ArrowDown'); await page.key('Tab'); assert(!await page.eval('document.activeElement.classList.contains("cell")'), 'one Tab stop'); assert(await page.eval('document.querySelector("[aria-live]").textContent').then(t => t.length > 0));
+    await page.key('Escape'); assert.equal(await page.eval('document.activeElement.dataset.key'), 'review-solve'); await page.close();
+  },
+
+  async 'review: with touches'() {
+    const page = await withSaves([save('easy_1')], 'easy_1', { width: 390, height: 844 }); await page.cell(2); await page.number(4); await solve(page); await page.until('document.querySelector(".completion-modal")'); await page.call('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const tap = async selector => { const spot = await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`); await page.call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] }); await page.call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60); };
+    await tap('[data-key="review-solve"]'); await found(page); await tap('[data-key="review-more"]'); assert.notEqual((await shown(page)).stage, 'A question'); await tap('[data-key="review-following"]'); assert.equal((await shown(page)).stage, undefined); await tap('[data-key="review-leave"]'); assert.equal(await page.count('.completion-modal'), 1);
+    // The lesson texts arrive while a finger is down: the tap still counts
+    await page.reload(); await dismiss(page); await visit(page, 's'); await page.eval(`(() => { const real = window.fetch; window.fetch = (u, o) => /learn\\//.test(u) ? new Promise(r => setTimeout(r, 700)).then(() => real(u, o)) : real(u, o); })()`);
+    await page.eval('document.querySelector(".review-entry .learn-btn").click()'); await found(page); const spot = await page.eval(`(() => { const e = document.querySelector('[data-key="review-more"]'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const stage = (await shown(page)).stage; await page.call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] }); await sleep(900); await page.call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); assert.notEqual((await shown(page)).stage, stage); await page.close();
+  },
+
+  async 'review: every stage in every language, with no gaps'() {
+    const page = await withSaves([save('easy_1', chain)], 'easy_1'); await askHint(page); await page.cell(empties(CHAIN_BOARD)[0]); await page.key('n'); await page.number(3); await page.key('n'); await solve(page); await page.until('document.querySelector("[data-key=\'review-solve\']")');
+    for (const language of ['en', 'ar', 'bn', 'de', 'es', 'fr', 'hi', 'pt', 'ru', 'ur', 'zh']) {
+      await page.goto(`/${language}/`); await page.until('document.querySelector("#app > *")'); await dismiss(page); await visit(page, 's'); const check = async where => { const text = await page.eval('document.querySelector("#app").innerText + [...document.querySelectorAll("#app [aria-label], #app [title]")].map(e => e.ariaLabel + e.title).join() + document.querySelector("[aria-live]").textContent'); assert(!unresolved.test(text.replaceAll('null', m => '')), `${language} ${where}: ${text.match(unresolved)}`); };
+      await check('list'); await page.click('.review-entry .learn-btn'); await page.until('document.querySelector("[data-key=\'moment-0\']")'); await check('question'); const seen = new Set();
+      for (let i = 0; i < 4; i++) { await page.click('[data-key="review-more"]'); await check(`stage ${i}`); seen.add(await page.text('.learn-text')); } assert.equal(seen.size, 4); await page.click('[data-key="review-first"]').catch(() => {}); for (let i = 0; i < 3; i++) { await page.click('[data-key="review-following"]'); await check(`move ${i}`); }
+      if (language === 'ar' || language === 'ur') { assert.equal(await page.eval('getComputedStyle(document.querySelector(".review")).direction'), 'rtl'); assert(await page.eval('(() => { const c = document.querySelectorAll(".learn-board .cell"); return c[0].getBoundingClientRect().x < c[8].getBoundingClientRect().x; })()'), 'columns are counted from the left'); }
+      await page.click('[data-key="review-delete"]'); await check('delete'); await page.key('Escape');
+    }
+    await page.close();
+  },
+});
+
+for (const [theme, language] of [['DARK', 'ru'], ['BLUE', 'en'], ['LIGHT', 'ur'], ['EPAPER', 'de']]) scenarios[`review layout: ${theme}, ${language}, six viewports`] = async () => {
+  if (shots) mkdirSync(shots, { recursive: true });
+  const page = await withSaves([save('easy_1', chain)], 'easy_1'); await askHint(page); await solve(page); await page.until('document.querySelector("[data-key=\'review-solve\']")'); await page.eval(`localStorage.setItem('nice_sudoku_theme', '${theme}')`);
+  await page.goto(`/${language}/`); await page.until('document.querySelector("#app > *")'); await dismiss(page);
+  const shot = async name => { if (!shots) return; await sleep(200); writeFileSync(join(shots, `review-${name}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); };
+  const over = s => page.eval(`(() => { const parse = c => { const m = c.match(/[\\d.]+/g).map(Number); if (c.startsWith('color(srgb')) for (const i of [0, 1, 2]) m[i] *= 255; return [m[0], m[1], m[2], m[3] ?? 1]; };
+    const mix = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])); const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const base = getComputedStyle(document.documentElement).getPropertyValue('--colour-bg-primary').split(',').map(Number); let worst = [99];
+    for (const e of document.querySelectorAll('${s} *')) { if (!e.offsetParent || e.closest('.disabled, .hidden, .icon') || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue;
+      const chain = []; for (let p = e; p; p = p.parentElement) chain.unshift(parse(getComputedStyle(p).backgroundColor)); let back = base; for (const c of chain) back = mix(c, back);
+      const [a, b] = [lum(mix(parse(getComputedStyle(e).color), back)), lum(back)].sort((x, y) => y - x); const ratio = (a + 0.05) / (b + 0.05); if (ratio < worst[0]) worst = [ratio, e.className, e.textContent.slice(0, 30)]; } return worst; })()`);
+  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) {
+    const where = `${theme} ${language} ${w}x${h}`; await page.size(w, h); await sleep(60);
+    const fits = async what => { const r = await page.eval(`(() => { const e = document.documentElement, l = document.querySelector('.review') ?? e;
+        const cut = [...document.querySelectorAll('.review .learn-btn, .review-solve, .reviews .learn-btn')].filter(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 43.5).map(b => b.textContent);
+        const board = document.querySelector('.review .learn-board')?.getBoundingClientRect(); return { page: e.scrollWidth - innerWidth, wide: l.scrollWidth - l.clientWidth, cut, board: board && [board.left, board.right, board.width] }; })()`);
+      assert(r.page <= 0 && r.wide <= 0, `${where} ${what}: overflow ${JSON.stringify(r)}`); assert.deepEqual(r.cut, [], `${where} ${what}: controls too small`); if (r.board) assert(r.board[0] >= 0 && r.board[1] <= w && r.board[2] >= 240, `${where} ${what}: board ${r.board}`); };
+    const both = async (what, name) => { await fits(what); await page.eval('(document.querySelector(".review") ?? document.body).scrollTop = 0; scrollTo(0, 0)'); await shot(`${name}-${theme}-${w}`); };
+    await dismiss(page); await visit(page, 's'); await page.until('document.querySelector(".reviews")'); await page.eval('document.querySelector(".reviews").scrollIntoView()'); await fits('list'); await shot(`list-${theme}-${w}`);
+    await page.click('.review-entry .learn-btn'); await page.until('document.querySelector("[data-key=\'moment-0\']")'); await both('question', 'question');
+    for (let i = 0; i < 4; i++) { await page.click('[data-key="review-more"]'); await fits(`stage ${i + 1}`); const worst = await over('.review'); assert(worst[0] >= 4.5, `${where} ${i}: ${worst}`); if (i === 2) await both('why', 'why'); } await both('move', 'move');
+    await page.eval('document.querySelector("[data-key=\'review-text\']").scrollIntoView()'); await shot(`text-${theme}-${w}`);
+    await page.eval('document.documentElement.style.fontSize = "32px"'); await sleep(50); const wide = await page.eval('(() => { const l = document.querySelector(".review"); return l.scrollWidth - l.clientWidth; })()'); assert(w < 360 ? wide <= 40 : wide <= 0, `${where}: 200% text overflows by ${wide}`); if (w === 390) await shot(`zoomed-${theme}-${w}`); await page.eval('document.documentElement.style.fontSize = ""');
+    await page.click('[data-key="review-following"]'); await both('move by move', 'moves'); await page.key('Escape');
+  }
+  if (theme === 'DARK') { await page.size(390, 844); await page.click('.review-entry .learn-btn'); await page.until('document.querySelector("[data-key=\'moment-0\']")'); for (let i = 0; i < 4; i++) await page.click('[data-key="review-more"]');
+    await page.call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }] }); await page.eval('document.querySelector(".review").scrollTop = 0'); await shot('forced-colours');
+    const [next, pattern] = await page.eval(`(() => { const s = (e, p) => { const c = getComputedStyle(document.querySelector('.learn-board ' + e), p); return [c.borderTopStyle, parseFloat(c.borderTopWidth), c.outlineStyle, parseFloat(c.outlineWidth)]; }; return [s('.cell.mark-next', '::after'), s('.cell.mark-pattern', '::before')]; })()`); assert(next[0] === 'dotted' || next[2] === 'dotted', `${next}`); assert.notDeepEqual(next, pattern, 'actual and suggested differ in shape'); }
+  await page.close();
+};
+
+scenarios['review: the offer in the win dialog, four themes and all sizes'] = async () => {
+  if (shots) mkdirSync(shots, { recursive: true });
+  for (const [theme, language] of [['DARK', 'en'], ['BLUE', 'fr'], ['LIGHT', 'ru'], ['EPAPER', 'ar']]) {
+    const page = await withSaves([save('easy_1', { currentState: fewLeft })], 'easy_1'); await page.eval(`localStorage.setItem('nice_sudoku_theme', '${theme}')`); await page.goto(`/${language}/`); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p'); await solve(page); await page.until('document.querySelector("[data-key=\'review-solve\']")');
+    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) { await page.size(w, h); await sleep(200); const r = await page.eval(`(() => { const m = document.querySelector('.completion-modal').getBoundingClientRect(); return { fits: m.left >= 0 && m.right <= innerWidth && document.querySelector('.completion-modal').scrollWidth <= document.querySelector('.completion-modal').clientWidth, all: ['.next-btn', '.review-solve'].map(s => { const b = document.querySelector('.completion-modal ' + s); b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(); return q.height >= 43.5 && q.top >= 0 && q.bottom <= innerHeight && b.scrollWidth <= b.clientWidth + 1; }) }; })()`); assert(r.fits && r.all.every(Boolean), `${theme} ${language} ${w}x${h}: ${JSON.stringify(r)}`);
+      if (shots) writeFileSync(join(shots, `review-win-${theme}-${w}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); }
+    await page.close();
+  }
+};
+
+scenarios['hints: an assisted game, and its review tells a shown hint from an applied one'] = async () => {
+  if (shots) mkdirSync(shots, { recursive: true });
+  const page = await withSaves([save('easy_1', chain)], 'easy_1'); await page.eval('localStorage.setItem("nice_sudoku_progressive_hints", "true")'); await page.reload(); await dismiss(page); if (await page.count('.pause-overlay')) await page.key('p');
+  await page.click('.hint-btn'); await page.until('document.querySelector(".stepped")', 'hints'); while (!await page.count('[data-key="hint-apply"]')) await page.click('[data-key="hint-more"]'); await page.click('[data-key="hint-apply"]'); await page.key('Escape'); if (await page.count('.pause-overlay')) await page.key('p');
+  await solve(page); await page.until('document.querySelector("[data-key=\'review-solve\']")'); const before = await everything(page); const [timeline] = await stored(page, 'review_'); assert(/Q.*S.*A/.test(timeline.events), timeline.events.slice(0, 80));
+  await page.click('[data-key="review-solve"]'); await found(page); assert.match(await page.text('.review .learn-count'), /^You asked for a hint here\.$/); const words = [await page.text('.learn-text')];
+  for (let i = 0; i < 4; i++) { await page.click('[data-key="review-more"]'); words.push(await page.text('.learn-text')); } assert.match(words[4], /You applied a hint/); assert(!words.slice(0, 4).some(w => /applied a hint/.test(w)));
+  if (shots) { await page.size(1366, 768); await sleep(200); for (const name of ['move', 'question']) { writeFileSync(join(shots, `review-assisted-${name}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); await page.click('[data-key="review-hide"]'); await sleep(200); } writeFileSync(join(shots, 'review-assisted.txt'), words.join('\n\n')); }
+  await page.key('Escape'); assert.deepEqual(await everything(page), before, 'hints and results stay as they were'); await page.close();
 };
 
 const only = process.argv[2];

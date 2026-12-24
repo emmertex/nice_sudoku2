@@ -2,6 +2,7 @@ import adapter.GameEngine
 import adapter.STEP_SEPARATOR
 import domain.*
 import domain.getLocalizedDisplayName
+import domain.review.EventKind
 import i18n.LanguageConfig
 import kotlinx.browser.document
 
@@ -77,6 +78,7 @@ internal fun SudokuApp.openHints(counted: Boolean) {
 internal fun SudokuApp.hintsReady() {
     if (showHints) {
         val count = gameEngine.getHints().size
+        if (count > 0) currentGame?.takeIf { !it.counted && !it.isCompleted }?.let { ReviewStore.record(it, it, EventKind.HINT_SHOWN) }
         if (guidedHints && count > 0) showExplanation = true
         val problem = hintProblem(gameEngine.hintStatus)
         if (!isPaused) announce(listOfNotNull(problem,
@@ -131,6 +133,8 @@ internal fun SudokuApp.resetTransientState() {
     showPresets = false
     learn.resumesGame = false
     learn.returnFocus = null
+    learn.fromReview = false
+    review = SolveReview()
     marksRevealed = false
     announcedMode = null
 }
@@ -202,6 +206,7 @@ internal fun SudokuApp.startNewGame(puzzle: PuzzleDefinition, boardId: String = 
     leaveCurrentGame()
     val game = GameStateManager.createNewGame(puzzle, puzzle.solution.takeUnless { puzzle.id.startsWith(CUSTOM_ID_PREFIX) })
         .copy(boardId = boardId)
+    ReviewStore.forgetRunning(puzzle.id)  // Of a save that another version deleted
     GameStateManager.saveGame(game)
     activateGame(game)
     if (game.solution == null) verifySolution(game, announce = true)
@@ -354,6 +359,7 @@ private fun hasProgress(saved: SavedGameState): Boolean =
 internal fun SudokuApp.deleteSavedGame(puzzleId: String) {
     PlayHistory.importFinishedGames()  // In case that failed at the start: afterwards it would be too late
     GameStateManager.deleteGame(puzzleId)
+    ReviewStore.forgetRunning(puzzleId)
     if (currentGame?.puzzleId != puzzleId) return
     currentGame = null
     solution = null
@@ -391,7 +397,7 @@ internal fun SudokuApp.resetPencilMarks() {
     }
     resetTransientState()
     restoreBoard(game.puzzleString, values + marks, history)
-    saveCurrentState()
+    saveCurrentState(kind = EventKind.NOTES_RESET)
 }
 
 /**
@@ -621,6 +627,7 @@ private fun SudokuApp.restartPuzzle(puzzleId: String, openAfter: Boolean) {
         unstoredResult = null,
         lastPlayedTimestamp = GameStateManager.nextPlayTimestamp(replaced)
     )
+    ReviewStore.forgetRunning(puzzleId)
     GameStateManager.saveGame(reset)
     if (openAfter || currentGame?.puzzleId == puzzleId) resumeGame(reset) else render()
     showToast(LanguageConfig.getString("ui.puzzleBrowser.resetDone"))
@@ -637,8 +644,9 @@ private fun SudokuApp.restartPuzzle(puzzleId: String, openAfter: Boolean) {
  *
  * @param passive a save that accompanies leaving rather than playing; it never replaces newer progress
  *   (saved by another tab) or brings back a deleted game
+ * @param kind what changed the board, for looking back at the solve later
  */
-internal fun SudokuApp.saveCurrentState(newHint: Boolean = false, passive: Boolean = false) {
+internal fun SudokuApp.saveCurrentState(newHint: Boolean = false, passive: Boolean = false, kind: EventKind = EventKind.MOVE) {
     val game = currentGame ?: return
     val solved = isBoardSolved()
     if (game.isCompleted && (solved || passive)) return
@@ -666,6 +674,7 @@ internal fun SudokuApp.saveCurrentState(newHint: Boolean = false, passive: Boole
         // A finished board that is opened again, also one from an earlier version, has already had its result
         counted = game.counted || game.isCompleted
     )
+    if (!next.counted) ReviewStore.record(game, next, if (newHint) EventKind.HINT_REQUESTED else kind)
     currentGame = if (solved) completeAttempt(next) else next
     GameStateManager.saveGame(currentGame!!)
 
@@ -694,6 +703,7 @@ private fun SudokuApp.completeAttempt(game: SavedGameState): SavedGameState {
     val result = resultOf(game, currentTimeMillis(), date, PlayHistory.generation())
     val improvement = PlayHistory.improvementOf(result)
     val recorded = PlayHistory.record(result)
+    ReviewStore.finish(game, result.completedOn, recordedBefore = recorded == PlayHistory.Recorded.ALREADY_THERE)
     if (recorded == PlayHistory.Recorded.ALREADY_THERE) return game.copy(counted = true)
     val onTime = result.dailyDate != null && result.dailyDate == result.completedOn
     completion = Completion(

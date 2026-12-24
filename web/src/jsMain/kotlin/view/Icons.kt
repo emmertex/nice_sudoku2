@@ -26,6 +26,8 @@ internal enum class Icon(internal val shapes: String) {
     CLOSE("<path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/>"),
     PREVIOUS("<path d='M14.5 6l-6 6 6 6'/>"),
     NEXT("<path d='M9.5 6l6 6-6 6'/>"),
+    FIRST("<path d='M17.5 6l-6 6 6 6M7 6v12'/>"),
+    LAST("<path d='M6.5 6l6 6-6 6M17 6v12'/>"),
     CHECK("<path d='M5 12.5l4.5 4.5L19 7.5'/>"),
     STAR("<path d='M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.7-5-2.8-5 2.8 1.1-5.7L4 9.9l5.6-.7z'/>"),
     MISTAKE("<circle cx='12' cy='12' r='8.5'/><path d='M9 9l6 6M15 9l-6 6'/>"),

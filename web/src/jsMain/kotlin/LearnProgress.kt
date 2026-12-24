@@ -50,7 +50,7 @@ internal object LearnProgress {
     }
 
     private fun write(key: String, value: String): Boolean = try {
-        localStorage.setItem(key, value)
+        store(key, value)
         true
     } catch (e: Throwable) {
         warn()
@@ -97,7 +97,7 @@ internal object LearnProgress {
     fun reset(): Boolean = try {
         val next = generation(recordKeys().mapNotNull(::read)) + 1
         // A state that cannot be read would block every reset. Set it aside, where the recovery export includes it
-        if (state() == null) localStorage.setItem(UNREADABLE_STATE_KEY, localStorage.getItem(STATE_KEY)!!)
+        if (state() == null) store(UNREADABLE_STATE_KEY, localStorage.getItem(STATE_KEY)!!)
         write(STATE_KEY, json.encodeToString(State(generation = next))).also { stored ->
             if (stored) {
                 for (key in recordKeys()) read(key)?.let { if (it.generation < next) localStorage.removeItem(key) }

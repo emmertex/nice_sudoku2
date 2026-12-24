@@ -84,6 +84,13 @@ In a practice session the same keys work, and:
 
 Letters typed into the technique search are text, not shortcuts.
 
+### Review of a solve
+The board is only for looking, so no key changes a game:
+- **Arrow Keys**, **Home**, **End** on the board: Move between cells
+- **Page Up** / **Page Down** on the board: Previous or next move
+- **Tab**: Move between the board, the moves, the explanation and the moments
+- **Escape**: Back to the finished game or to Progress. From a lesson or practice, back to the same place in the review
+
 ### Calendar of daily puzzles
 With focus on a date:
 - **Arrow Keys**: Move by a day or a week. Later dates are closed, so the furthest is today

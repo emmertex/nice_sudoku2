@@ -166,6 +166,11 @@ internal fun SudokuApp.renderSettings() {
                 render()
             }
 
+            setting("ui.replay.setting", ReviewStore.enabled(), listOf(Choice(true, "ui.replay.on"), Choice(false, "ui.replay.off"))) {
+                ReviewStore.setEnabled(it)
+                render()
+            }
+
             section("section") {
                 h2 { +localized("ui.settings.language") }
                 p("setting-desc") { +localized("ui.settings.languageDesc") }

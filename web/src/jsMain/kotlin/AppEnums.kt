@@ -5,7 +5,8 @@ enum class AppScreen {
     SETTINGS,
     DAILY,      // The daily challenges in a calendar
     PROGRESS,   // Statistics
-    LEARN       // Technique guide, lessons and exercises
+    LEARN,      // Technique guide, lessons and exercises
+    REVIEW      // Looking back at a finished solve
 }
 
 enum class HighlightMode {

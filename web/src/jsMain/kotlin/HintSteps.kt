@@ -5,6 +5,7 @@ import adapter.HintStatus
 import adapter.TechniqueMatchInfo
 import domain.SudokuGrid
 import domain.learn.*
+import domain.review.EventKind
 
 /** How much of a hint is on show, when it is revealed step by step. */
 internal enum class HintStage { AREA, TECHNIQUE, PATTERN, MOVE }
@@ -146,7 +147,7 @@ internal fun SudokuApp.applyHint(stepped: SteppedHint) {
     closeHints()
     marksRevealed = true
     focusRequest = "cell"
-    saveCurrentState()
+    saveCurrentState(kind = EventKind.HINT_APPLIED)
     render()
     showToast(if (wrong == 0) localized("ui.progressive.applied") else localized(if (placesDigit) "ui.toasts.wrongNumber" else "ui.toasts.wrongCandidate"))
 }

@@ -96,8 +96,9 @@ internal fun reasonText(reason: Reason): String = localized("ui.practice.reasons
 internal fun reviewDays(): String = isolated(REVIEW_INTERVALS.joinToString(", "))
 
 /** The question of an exercise. It names the technique and a house or digit, and nothing more. */
-internal fun askText(exercise: Exercise): String = localized("ui.ask.${exercise.technique}",
-    "house" to exercise.scope.house?.let { houseName(it.house) }.orEmpty(), "digit" to (exercise.scope.digit ?: ""))
+internal fun askText(exercise: Exercise): String = askText(exercise.technique, exercise.scope.house?.house, exercise.scope.digit)
+internal fun askText(technique: String, house: House?, digit: Int?): String =
+    localized("ui.ask.$technique", "house" to house?.let(::houseName).orEmpty(), "digit" to (digit ?: ""))
 
 internal fun verdictText(verdict: Verdict, session: PracticeSession): String {
     fun about(key: String, mark: Mark, vararg more: Pair<String, Any>) =

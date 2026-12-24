@@ -52,6 +52,8 @@ internal class LearnState {
     var detailsOpen = false
     /** The game was being played when Learn was opened from it, so its clock starts again on return. */
     var resumesGame = false
+    /** Opened from a review, so every way back leads there. */
+    var fromReview = false
     /** What came of the last choice of a technique. */
     var notice: String? = null
     /** Where focus goes on return: the hint panel if that is where the player came from. */
@@ -63,6 +65,7 @@ internal class LearnState {
  * time is counted meanwhile. A hint search in flight ends; hints on show stay for the return.
  */
 internal fun SudokuApp.openLearn(technique: String? = null, fromHint: Boolean = false) {
+    if (currentScreen != AppScreen.LEARN) learn.fromReview = false
     if (currentScreen == AppScreen.GAME) {
         learn.resumesGame = trackPlayTime && !isPaused && currentGame != null && !isGameCompleted()
         learn.returnFocus = if (fromHint) "hints" else null
@@ -94,8 +97,9 @@ internal fun SudokuApp.showLearn(view: LearnView, focus: String? = null) {
     if (focus != null) (document.activeElement as? HTMLElement)?.asDynamic()?.scrollIntoView(js("({ block: 'center' })"))
 }
 
-/** One level up: from a lesson or exercise to the guide, from there to the game. */
+/** One level up: from a lesson or exercise to the guide, from there to the game. A visit from a review ends at once. */
 internal fun SudokuApp.learnBack() {
+    if (learn.fromReview) return returnToReview()
     when (val view = learn.view) {
         LearnView.Guide -> leaveLearn()
         is LearnView.Lesson -> showLearn(LearnView.Guide, "lesson-${view.technique}")
@@ -110,6 +114,7 @@ internal fun SudokuApp.learnBack() {
  * running before. If another tab has played the puzzle meanwhile, its newer state is shown instead.
  */
 internal fun SudokuApp.leaveLearn() {
+    if (learn.fromReview) return returnToReview()
     val resumes = learn.resumesGame && isPaused
     val focus = learn.returnFocus
     learn.resumesGame = false
@@ -415,15 +420,9 @@ internal fun SudokuApp.handleLearnKey(key: String, command: Boolean, shift: Bool
     if (focused == null) return false
     val cell = learn.cursor
     val target = when (key) {
-        "ArrowUp" -> (cell + 72) % 81
-        "ArrowDown" -> (cell + 9) % 81
-        "ArrowLeft" -> cell / 9 * 9 + (cell + 8) % 9
-        "ArrowRight" -> cell / 9 * 9 + (cell % 9 + 1) % 9
-        "Home" -> cell / 9 * 9
-        "End" -> cell / 9 * 9 + 8
         "Enter" -> { submitAnswer(); return true }
         "Delete", "Backspace" -> { if (!session.solved) clearAnswer(cell); return true }
-        else -> return false
+        else -> movedCursor(cell, key) ?: return false
     }
     learn.cursor = target
     render()

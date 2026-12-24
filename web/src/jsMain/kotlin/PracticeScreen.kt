@@ -157,7 +157,7 @@ internal fun FlowContent.sessionSummary(app: SudokuApp, round: PracticeRound) {
     div("learn-actions") {
         textButton("learn-btn", "ui.practice.again", "session-again") { app.showLearn(LearnView.Setup) }
         textButton("learn-btn", "ui.learn.guide", "session-guide") { app.showLearn(LearnView.Guide) }
-        textButton("learn-btn", "ui.learn.returnToGame", "learn-return") { app.leaveLearn() }
+        returnButton(app)
     }
 }
 

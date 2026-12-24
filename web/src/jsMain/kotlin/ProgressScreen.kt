@@ -61,6 +61,8 @@ internal fun SudokuApp.renderProgress() {
                 }
             }
 
+            retainedReviews(this@renderProgress)
+
             section("section") {
                 h2 { +localized("ui.progress.rulesTitle") }
                 countingRules()
@@ -170,14 +172,17 @@ private fun FlowContent.recent(results: List<GameResult>) {
 }
 
 /** The name of the puzzle behind a result, also when an import has been deleted since. */
-private fun puzzleName(result: GameResult): String {
-    result.dailyDate?.let { CivilDate.parse(it) }?.let { return localized("ui.daily.gameTitle", "date" to shortDate(it)) }
-    if (result.source == ResultSource.CUSTOM) {
-        return GameStateManager.loadGame(result.boardId)?.title?.ifBlank { null }
-            ?: GameStateManager.loadCustomPuzzles().find { it.id == result.boardId }?.title?.ifBlank { null }
-            ?: localized("ui.progress.custom")
+private fun puzzleName(result: GameResult): String = puzzleName(result.dailyDate, result.source, result.boardId, result.category)
+
+/** [title] is what is known of the title if neither a save nor an import has one. */
+internal fun puzzleName(dailyDate: String?, source: ResultSource, boardId: String, category: DifficultyCategory, title: String = ""): String {
+    dailyDate?.let { CivilDate.parse(it) }?.let { return localized("ui.daily.gameTitle", "date" to shortDate(it)) }
+    if (source == ResultSource.CUSTOM) {
+        return GameStateManager.loadGame(boardId)?.title?.ifBlank { null }
+            ?: GameStateManager.loadCustomPuzzles().find { it.id == boardId }?.title?.ifBlank { null }
+            ?: title.ifBlank { localized("ui.progress.custom") }
     }
-    return "${categoryName(result.category)} #${result.boardId.substringAfterLast('_')}"
+    return "${categoryName(category)} #${boardId.substringAfterLast('_')}"
 }
 
 private fun SudokuApp.requestClearStatistics() {
