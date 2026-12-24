@@ -2,6 +2,7 @@ import kotlinx.browser.document
 import kotlinx.html.*
 import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
+import kotlinx.html.js.onInputFunction
 import org.w3c.dom.HTMLTextAreaElement
 import domain.*
 import helpers.importExport.buildShareUrl
@@ -66,8 +67,7 @@ internal fun SudokuApp.renderImportExport() {
                 button(classes = "back-btn") {
                     +LanguageConfig.getString("ui.importExport.back")
                     onClickFunction = {
-                        currentScreen = AppScreen.GAME
-                        render()
+                        returnToGame()
                     }
                 }
                 h1 { +LanguageConfig.getString("ui.importExport.title") }
@@ -186,6 +186,8 @@ internal fun SudokuApp.renderImportExport() {
                 textArea(classes = "import-field") {
                     id = "import-input"
                     placeholder = LanguageConfig.getString("ui.importExport.placeholder")
+                    +importDraft
+                    onInputFunction = { importDraft = (it.target as HTMLTextAreaElement).value }
                 }
 
                 div("import-actions") {
@@ -194,10 +196,7 @@ internal fun SudokuApp.renderImportExport() {
                         onClickFunction = {
                             ClipboardUtils.readFromClipboard(
                                 onSuccess = { text ->
-                                    val input = document.getElementById("import-input") as? HTMLTextAreaElement
-                                    if (input != null) {
-                                        input.value = text
-                                    }
+                                    importDraft = text
                                     render()
                                 },
                                 onError = { showToast(LanguageConfig.getString("ui.importExport.failedToReadClipboard")) }
@@ -214,10 +213,6 @@ internal fun SudokuApp.renderImportExport() {
                         }
                     }
                 }
-            }
-
-            if (toastMessage != null) {
-                div("toast") { +toastMessage!! }
             }
         }
     }

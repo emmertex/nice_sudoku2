@@ -39,7 +39,7 @@ object PuzzleLibrary {
     private val json = Json { ignoreUnknownKeys = true }
     
     // Cache for loaded puzzles per category
-    private val puzzleCache = mutableMapOf<DifficultyCategory, List<PuzzleDefinition>>()
+    internal val puzzleCache = mutableMapOf<DifficultyCategory, List<PuzzleDefinition>>()
     
     // Loading state per category
     private val loadingState = mutableMapOf<DifficultyCategory, Boolean>()

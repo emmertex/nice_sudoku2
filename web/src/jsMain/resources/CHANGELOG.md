@@ -1,3 +1,23 @@
+# v1.4.1 - 2026-12-24
+
+### Improvements
+- More predictable number entry and selection. A number entered in a selected cell is now released afterwards; to keep it, choose "Keep number selected" in Settings
+- The game asks before deleting a save or custom puzzle, or restarting a puzzle with progress
+- Next Game offers choices when a category has no new puzzles
+- Clearer explanations for advanced wing techniques
+
+### Fixes
+- Fixed selected numbers carrying over into new puzzles
+- Fixed an issue that could overwrite existing puzzle progress
+- Protected newer progress when another tab saves while a restart or delete dialog is open
+- Fixed the pause overlay briefly sliding sideways
+- Fixed completion times continuing to increase after solving a puzzle
+- Fixed incorrect highlighting in certain advanced hints
+- Fixed mistakes being counted in imported puzzles with more than one solution
+- Fixed scrolling on touchscreens sometimes pressing the button under your finger
+- Improved consistency when switching between puzzles
+
+
 # v1.4.0 - 2026-10-11
 
 ### Improvements

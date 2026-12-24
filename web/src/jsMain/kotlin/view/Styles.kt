@@ -551,10 +551,10 @@ val CSS_STYLES = """
         justify-content: center;
         z-index: 100;
         cursor: pointer;
-        animation: fadeIn 0.3s ease;
+        animation: pauseFadeIn 0.3s ease;
     }
 
-    @keyframes fadeIn {
+    @keyframes pauseFadeIn {
         from {
             opacity: 0;
         }
@@ -2769,6 +2769,7 @@ val CSS_STYLES = """
 
     .completion-actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: clamp(8px, 2vmin, 16px);
     }

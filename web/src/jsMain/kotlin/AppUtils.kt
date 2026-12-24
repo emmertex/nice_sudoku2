@@ -1,3 +1,4 @@
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.html.*
 import kotlinx.html.dom.append
@@ -25,15 +26,24 @@ internal fun SudokuApp.formatTime(ms: Long): String {
 }
 
 internal fun SudokuApp.showToast(message: String) {
+    clearToast()
     toastMessage = message
     render()
-    window.setTimeout({
-        toastMessage = null
-        render()
+    toastTimeoutId = window.setTimeout({
+        // Not a full render, which would discard text being typed on the screen
+        clearToast()
+        document.querySelector(".toast")?.remove()
     }, 2000)
 }
 
-internal const val APP_VERSION = "v1.4.0"
+/** Drop the toast and its timer, so an old timer cannot cut a newer toast short. */
+internal fun SudokuApp.clearToast() {
+    toastTimeoutId?.let { window.clearTimeout(it) }
+    toastTimeoutId = null
+    toastMessage = null
+}
+
+internal const val APP_VERSION = "v1.4.1"
 
 internal fun SudokuApp.loadChangelog() {
     changelogLoading = true

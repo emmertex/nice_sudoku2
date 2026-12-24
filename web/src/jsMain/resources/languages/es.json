@@ -104,7 +104,13 @@
             "candidate": "Candidato",
             "offDesc": "Sin detección de errores: juega sin retroalimentación",
             "placementDesc": "Alerta al colocar un número incorrecto en una celda",
-            "candidateDesc": "Alerta por colocaciones incorrectas Y por eliminar candidatos correctos"
+            "candidateDesc": "Alerta por colocaciones incorrectas Y por eliminar candidatos correctos",
+            "numberEntry": "Introducción de números",
+            "numberEntryDesc": "Elige qué ocurre con un número después de introducirlo en una celda seleccionada",
+            "numberEntryOnce": "Soltar tras introducir",
+            "numberEntryOnceDesc": "El número se coloca en la celda seleccionada y después se suelta. Para rellenar varias celdas con un número, elige primero el número sin ninguna celda vacía seleccionada.",
+            "numberEntryKeep": "Mantener el número seleccionado",
+            "numberEntryKeepDesc": "El número sigue seleccionado después de cada entrada, así que la siguiente celda vacía que elijas también lo recibe."
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "Pistas",
                 "difficulty": "Dificultad",
                 "close": "Cerrar",
-                "nextGame": "Siguiente partida"
+                "nextGame": "Siguiente partida",
+                "timeNotTracked": "No registrado"
             },
             "version": {
                 "title": "¿Qué hay de nuevo?",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "Técnicas utilizadas",
                 "close": "Cerrar",
                 "playPuzzle": "Jugar puzle"
+            },
+            "restart": {
+                "title": "¿Reiniciar este puzle?",
+                "message": "Se borrarán definitivamente el progreso, las notas, el tiempo y las estadísticas de este puzle.",
+                "confirm": "Reiniciar",
+                "cancel": "Cancelar"
+            },
+            "nextGame": {
+                "completedTitle": "¡Has completado todos los puzles de la categoría {{category}}!",
+                "completedMessage": "Prueba otra categoría o explora tus puzles para repetir uno favorito.",
+                "startedTitle": "No hay puzles nuevos: {{category}}",
+                "startedMessage": "Ya has empezado todos los puzles de esta categoría. Continúa uno de ellos o prueba otra categoría.",
+                "resume": "Reanudar una partida",
+                "tryCategory": "Probar {{category}}",
+                "browse": "Explorar puzles"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "No hay puzles disponibles para esta categoría.",
             "resume": "Reanudar",
             "delete": "🗑️",
+            "confirmDelete": "Eliminar",
+            "deleteWarning": "Tu progreso se eliminará de forma permanente.",
             "deleteTitle": "Eliminar partida guardada",
             "gameDeleted": "Partida eliminada",
             "completed": "✓ Completado",
@@ -215,7 +239,8 @@
             "play": "Jugar",
             "deleteCustomPuzzle": "Eliminar puzle personalizado",
             "customPuzzleDeleted": "Puzle personalizado eliminado",
-            "puzzleInfo": "Información del puzle"
+            "puzzleInfo": "Información del puzle",
+            "view": "Ver"
         },
         "help": {
             "title": "Ayuda",
@@ -240,7 +265,7 @@
             "numberEntry": "Entrada de números",
             "basicEntry": "Entrada básica",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": Introduce números según el modo de juego:",
+            "numberKeysDesc": ": Con una celda vacía seleccionada, introduce el número en ella (o alterna una nota en el modo Notas). Si no, selecciona el número, o lo deselecciona si ya lo estaba",
             "fastMode": "Modo Rápido",
             "fastModeDesc": ": Selecciona el número para resaltar. Si hay una celda seleccionada, aplica el número a esa celda",
             "advancedMode": "Modo Avanzado",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "Selecciona una celda vacía y después un número para introducirlo. O selecciona primero un número y haz clic en cada celda que deba recibirlo; vuelve a seleccionar el número o pulsa Escape para terminar.",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -433,7 +458,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "No quedan puzles nuevos en {{category}}. Elige un puzle para continuar.",
+            "solutionReady": "Solución verificada. La detección de errores está activa en este puzle.",
+            "solutionUnverified": "Este puzle no tiene una única solución verificada, por lo que no se cuentan los errores."
         }
     },
     "hints": {
@@ -588,11 +616,11 @@
             },
             "step2": {
                 "title": "Seguir la lógica",
-                "description": "Sigamos la cadena paso a paso:\n\n{{chainSteps}}\n\nLos puntos finales de la cadena son críticos: cualquier celda que pueda 'ver' ambos puntos finales no puede tener el candidato objetivo."
+                "description": "Sigamos la cadena paso a paso (✗ = el candidato es falso, ✓ = el candidato es verdadero; con varias celdas, ✓ significa que el dígito está en una de ellas y ✗ que no está en ninguna):\n\n{{chainLinks}}\n\nEn una cadena abierta con enlaces fuertes en ambos extremos, si el primer extremo es falso, el último debe ser verdadero. Por eso es imposible un candidato que entra en conflicto con ambos extremos. En bucles u otras formas de cadena, sigue las implicaciones a lo largo de la cadena hasta la contradicción o el valor forzado. “Conflicto” significa que dos candidatos no pueden ser verdaderos a la vez: por ejemplo, el mismo dígito en celdas que comparten fila, columna o bloque, o dígitos distintos en una misma celda."
             },
             "step3": {
                 "title": "Realizar la eliminación",
-                "description": "La cadena prueba que {{digits}} no pueden estar en {{cells}}. ¿Por qué? Porque los puntos finales de la cadena crean una 'trampa': no importa qué punto sea verdadero, la celda de eliminación vería una celda que tiene el candidato. Elimina {{digits}} de: {{cells}}."
+                "description": "Quita solo estos candidatos, que la cadena demuestra imposibles:\n{{actions}}"
             }
         },
         "als": {
@@ -842,66 +870,77 @@
         "xy_wing": {
             "step1": {
                 "title": "Encontrar el patrón {{wingType}}",
-                "description": "Mira la celda amarilla en {{pivotName}}; se llama 'bisagra' (pivot) y tiene exactamente dos candidatos. Ahora mira las dos celdas verdes en {{pincerNamesText}}; estas son las 'pinzas'. Cada pinza comparte un candidato con la bisagra, pero ambas tienen {{targetDigitText}} en común. Aquí está la clave: no importa qué candidato vaya en la bisagra, una de las pinzas DEBE terminar con {{targetDigitText}}."
+                "description": "Mira la celda amarilla en {{pivotName}}; se llama 'bisagra' (pivot) y tiene exactamente dos candidatos. Ahora mira las dos celdas verdes en {{pincerNamesText}}; estas son las 'pinzas'. Cada pinza comparte un candidato con la bisagra, pero ambas tienen {{targetDigitText}} en común. Aquí está la clave: no importa qué candidato vaya en la bisagra, una de las pinzas DEBE terminar con {{targetDigitText}}.",
+                "descriptionPattern": "Busca una celda con exactamente dos candidatos {X, Y} (la bisagra) y otras dos celdas que compartan cada una fila, columna o bloque con ella (las pinzas). Las pinzas también tienen dos candidatos cada una.\n\nSus listas completas deben ser: una pinza {X, Z} y la otra {Y, Z}. Z es {{targetDigitText}}. Los detalles de las celdas del patrón no están disponibles aquí, así que usa esto como guía de reconocimiento; el último paso marca las eliminaciones confirmadas."
             },
             "step2": {
                 "title": "Entender por qué funciona",
-                "description": "Dado que una pinza DEBE tener {{targetDigitText}}, cualquier celda que pueda ver AMBAS pinzas no puede tener {{targetDigitText}}. Entraría en conflicto con cualquiera que sea la pinza que termine con ese dígito. La línea sólida muestra que una pinza debe ser verdadera para {{targetDigitText}}."
+                "description": "Dado que una pinza DEBE tener {{targetDigitText}}, cualquier celda que pueda ver AMBAS pinzas no puede tener {{targetDigitText}}. Entraría en conflicto con cualquiera que sea la pinza que termine con ese dígito."
             },
             "step3": {
-                "title": "Quitar {{digit}} de las celdas que ven el patrón"
+                "title": "Quitar {{digit}} de las celdas que ven el patrón",
+                "description": "Quita {{digit}} de {{cells}}. Cada una de estas celdas comparte fila, columna o bloque con AMBAS pinzas, y una de las pinzas debe contener {{digit}}. La celda objetivo no necesita ver la bisagra."
             }
         },
         "xyz_wing": {
             "step1": {
                 "title": "Encontrar el patrón {{wingType}}",
-                "description": "Mira la celda amarilla en {{pivotName}}; tiene tres candidatos: {{wingDigitText}}. Las dos celdas verdes en {{pincerNamesText}} comparten cada una dos de esos candidatos con la bisagra. El dígito {{targetDigitText}} aparece en las TRES celdas. Dado que cada resultado fuerza a {{targetDigitText}} en una de estas celdas, cualquier celda que pueda ver las tres no puede tener {{targetDigitText}}."
+                "description": "La celda central (la bisagra) en {{pivotName}} solo puede ser uno de tres dígitos: {{wingDigitText}}. Las otras dos celdas (las pinzas) en {{pincerNamesText}} solo admiten, cada una, dos de esos dígitos. Ambas ven la bisagra, es decir, comparten fila, columna o bloque con ella.\n\nLlama Z = {{targetDigitText}} al dígito común, y X e Y a los otros dos. No hay otros candidatos posibles: bisagra como máximo {X, Y, Z}, una pinza como máximo {X, Z}, la otra pinza como máximo {Y, Z}. Si ya has tachado alguno de ellos, esa opción simplemente queda descartada.",
+                "descriptionPattern": "Busca una celda central (la bisagra) con tres candidatos y otras dos celdas que compartan cada una fila, columna o bloque con ella (las pinzas). Las pinzas tienen dos candidatos cada una.\n\nLas listas completas deben ser: bisagra {X, Y, Z}, una pinza {X, Z}, la otra {Y, Z}. Z es {{targetDigitText}}. Los detalles de las celdas del patrón no están disponibles aquí, así que usa esto como guía de reconocimiento; el último paso marca las eliminaciones confirmadas."
             },
             "step2": {
                 "title": "Entender por qué funciona",
-                "description": "Las tres celdas forman un 'grupo cerrado' para {{targetDigitText}}. Pase lo que pase, {{targetDigitText}} terminará en una de ellas. Cualquier celda que vea las tres tiene bloqueado tener {{targetDigitText}}."
+                "description": "Prueba cada opción para la bisagra:\n• Si es X, la pinza {X, Z} no puede ser X, así que debe ser Z.\n• Si es Y, la pinza {Y, Z} debe ser Z.\n• Si es Z, la propia bisagra contiene Z.\n\nSolo un ejemplo: bisagra {2, 5, 7}, pinzas {2, 7} y {5, 7}. Un 2 en la bisagra obliga a poner 7 en la primera pinza; un 5 obliga a poner 7 en la segunda; un 7 ya está en la bisagra. Una de las tres celdas siempre contiene 7. En este puzle, ese dígito común es {{targetDigitText}}."
             },
             "step3": {
-                "title": "Quitar {{digit}} de las celdas que ven el patrón"
+                "title": "Quitar {{digit}} de las celdas que ven el patrón",
+                "description": "Quita {{digit}} de {{cells}}. Cada una de estas celdas comparte fila, columna o bloque con la bisagra Y con cada una de las dos pinzas. Esté donde esté {{digit}} entre esas tres celdas, descarta {{digit}} aquí."
             }
         },
         "wxyz_wing": {
             "step1": {
                 "title": "Encontrar el patrón {{wingType}}",
-                "description": "Este patrón utiliza cuatro celdas que juntas contienen cuatro candidatos diferentes. El dígito {{targetDigitText}} es especial: aparece de una manera que garantiza que una de estas celdas lo tendrá. Piénsalo como el juego de las sillas: {{targetDigitText}} debe sentarse en algún lugar de este grupo."
+                "description": "Comprueba el patrón paso a paso:\n1. Empieza donde una fila o columna cruza un bloque. Busca cuatro celdas sin resolver repartidas en esa línea y dentro de ese bloque.\n2. Reúne sus listas COMPLETAS de candidatos. Debe haber exactamente cuatro dígitos distintos en total; ninguna celda puede tener otro candidato. No hace falta que cada celda tenga los cuatro.\n3. Elige un posible dígito de eliminación. En esta pista es {{targetDigitText}}.\n4. Comprueba por separado cada uno de los OTROS tres dígitos: todas las celdas del patrón que lo contienen deben verse entre sí. Así ese dígito no puede ocupar dos celdas del patrón. Si algún par no lo cumple, esta elección no funciona.\n5. Busca fuera del patrón una celda que contenga {{targetDigitText}} y vea todas las celdas del patrón que lo tienen como candidato. Es un posible objetivo. “Ver” significa compartir fila, columna o bloque."
             },
             "step2": {
                 "title": "Entender por qué funciona",
-                "description": "Las cuatro celdas 'bloquean' a {{targetDigitText}} dentro de su grupo. Cualquier celda exterior que pueda ver las cuatro debe renunciar a {{targetDigitText}}."
+                "description": "Solo un ejemplo: las letras describen una disposición de muestra, no celdas de este puzle:\n• A tiene {1, 2, 3, 7}.\n• B tiene {1, 7} y C tiene {2, 7}. Ambas están en la fila de A, fuera del bloque de A.\n• D tiene {3, 7}. Está en el bloque de A, fuera de la fila de A.\n\nComprueba los otros dígitos: los dos 1 de A/B se ven por la fila; los dos 2 de A/C también; los dos 3 de A/D se ven por el bloque. Por tanto, 1, 2 y 3 pueden ocupar como máximo una celda cada uno. Sin el 7 solo se podrían llenar tres celdas, pero hay cuatro. Al menos una debe ser 7.\n\nUna celda fuera del patrón situada en la fila y en el bloque de A ve los cuatro posibles 7. Quita su 7 si lo tiene. El mismo recuento demuestra que el patrón de este puzle debe contener {{targetDigitText}}."
             },
             "step3": {
-                "title": "Quitar {{digit}} de las celdas que ven el patrón"
+                "title": "Quitar {{digit}} de las celdas que ven el patrón",
+                "description": "Quita {{digit}} de {{cells}}. Cada celda objetivo ve TODAS las celdas del patrón de cuatro celdas que aún tienen el candidato {{digit}}. Al menos una de ellas debe contenerlo. La celda objetivo no necesita ver una celda del patrón que no tenga ese candidato."
             }
         },
         "w_wing": {
             "step1": {
                 "title": "Encontrar el patrón {{wingType}}",
-                "description": "Mira las dos celdas verdes en {{pincerNamesText}}. Ambas tienen los mismos dos candidatos. Estas celdas están conectadas por un 'enlace fuerte' (mostrado como una línea sólida) en uno de esos dígitos. Esto significa: si el dígito de enlace se elimina de una celda, la otra celda DEBE tenerlo. De cualquier manera, una de estas celdas tendrá {{targetDigitText}}."
+                "description": "Busca dos celdas con exactamente los mismos dos candidatos, X e Y. Aquí Y es el dígito que se quita: {{targetDigitText}}. Las dos celdas no necesitan compartir fila, columna ni bloque.\n\nAhora busca otra fila, columna o bloque con exactamente dos lugares posibles para X. Llama a esos lugares A y B. La primera celda {X, Y} debe ver A y la segunda debe ver B. “Ver” significa compartir fila, columna o bloque. Este par de conexión es esencial; dos pares de candidatos iguales por sí solos no forman un W-Wing.",
+                "descriptionCells": "Las dos celdas iguales en {{pincerNamesText}} tienen los mismos dos candidatos: {{wingDigitText}}. Llama Y = {{targetDigitText}} al dígito que se quita y X = {{linkDigit}} al otro.\n\nEn una fila, columna o bloque solo quedan dos lugares para X: A = {{linkA}} y B = {{linkB}} (las celdas unidas con “/” cuentan como un solo lugar). La primera celda igual ve todo A y la segunda ve todo B. “Ver” significa compartir fila, columna o bloque. Este par de conexión es esencial."
             },
             "step2": {
                 "title": "Entender por qué funciona",
-                "description": "Debido a que las dos celdas están conectadas por un enlace fuerte, su 'otro' candidato ({{targetDigitText}}) está restringido. Cualquier celda que vea ambas celdas verdes entraría en conflicto con cualquiera que sea la que termine con {{targetDigitText}}."
+                "description": "¿Podrían las dos celdas iguales evitar Y = {{targetDigitText}}? No:\n1. Cada una tendría que ser X, su único otro candidato.\n2. La primera descartaría X en A; la segunda descartaría X en B.\n3. No quedaría ningún lugar para X en la fila, columna o bloque del par de conexión.\n\nAsí que al menos una de las celdas iguales debe ser Y. Solo un ejemplo: con dos celdas {2, 7} conectadas por un par de 2, al menos una de ellas debe ser 7."
             },
             "step3": {
-                "title": "Quitar {{digit}} de las celdas que ven el patrón"
+                "title": "Quitar {{digit}} de las celdas que ven el patrón",
+                "description": "Quita {{digit}} de {{cells}}. Cada celda objetivo ve AMBAS celdas iguales de dos candidatos. Al menos una de ellas debe contener {{digit}}, así que la celda objetivo no puede. La celda objetivo no necesita ver el par de conexión."
             }
         },
         "generic_wing": {
             "step1": {
                 "title": "Encontrar el patrón {{wingType}}",
-                "description": "Este patrón {{wingType}} conecta celdas de una manera que fuerza a {{targetDigitText}} a aparecer en ubicaciones específicas."
+                "description": "Este patrón {{wingType}} enlaza varias celdas de modo que ciertos candidatos se vuelven imposibles en otros lugares. Los detalles de las celdas del patrón no están disponibles aquí, así que no se marca ninguna; el último paso marca las eliminaciones confirmadas.",
+                "descriptionCells": "Este {{wingType}} usa {{count}} celdas: {{cells}}. Entre todas solo pueden contener {{count}} dígitos: {{digits}}.\n\nComprueba por separado cada dígito que se quita ({{targetDigitText}}) y mira los demás. Todas las celdas del patrón que pueden contener un mismo dígito de los demás se ven entre sí, es decir, comparten fila, columna o bloque. Por eso cada uno de esos otros dígitos puede ocupar como máximo una celda del patrón."
             },
             "step2": {
                 "title": "Entender por qué funciona",
-                "description": "El patrón garantiza que {{targetDigitText}} aparezca en una de las celdas resaltadas, bloqueándolo en otros lugares."
+                "description": "Colocar un dígito eliminado ({{targetDigitText}}) en una de sus celdas objetivo dejaría el patrón sin ninguna solución válida. Por eso se puede quitar el candidato.",
+                "descriptionCells": "Supón que ninguna celda del patrón contuviera el dígito que se quita ({{targetDigitText}}). Solo quedarían {{otherCount}} dígitos para {{count}} celdas, y cada uno puede usarse como máximo una vez. Una celda se quedaría sin nada, lo cual es imposible.\n\nAsí que al menos una de las celdas del patrón debe contener ese dígito."
             },
             "step3": {
-                "title": "Quitar {{digit}} de las celdas que ven el patrón"
+                "title": "Quitar {{digit}}",
+                "description": "Quita {{digit}} de {{cells}}. El patrón demuestra que {{digit}} no puede ir en ninguna de estas celdas.",
+                "descriptionCells": "Quita {{digit}} de {{cells}}. Cada celda objetivo ve TODAS las celdas del patrón que aún tienen el candidato {{digit}}: {{patternCells}}. Al menos una de ellas debe contenerlo. La celda objetivo no necesita ver una celda del patrón que no tenga ese candidato."
             }
         },
         "kite": {

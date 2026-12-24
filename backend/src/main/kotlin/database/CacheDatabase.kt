@@ -17,8 +17,8 @@ object CacheTable : LongIdTable("cache_entries") {
 object CacheDatabase {
     private var database: Database? = null
     
-    // Bump this filename when cached-response JSON schemas change, to avoid replaying old cached JSON.
-    const val DEFAULT_DB_PATH: String = "./data/cache-v3.db"
+    // Bump this filename when cached responses change (schema, hint text or highlighting), to avoid replaying old ones.
+    const val DEFAULT_DB_PATH: String = "./data/cache-v4.db"
     
     fun initialize(dbPath: String = DEFAULT_DB_PATH) {
         // Ensure data directory exists

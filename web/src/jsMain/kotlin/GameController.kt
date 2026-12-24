@@ -2,141 +2,283 @@ import adapter.GameEngine
 import domain.*
 import domain.getLocalizedDisplayName
 import i18n.LanguageConfig
+import kotlinx.browser.document
 
 /**
  * Extension functions for game lifecycle management in SudokuApp.
  */
 
-internal fun SudokuApp.startNewGame(puzzle: PuzzleDefinition) {
-    gameEngine.loadPuzzle(puzzle.puzzleString)
+/** True once the active puzzle is solved: its statistics are final until the board is edited again. */
+internal fun SudokuApp.isGameCompleted(): Boolean = currentGame?.isCompleted == true
 
-    // Use pre-loaded solution from puzzle definition
-    solution = puzzle.solution
+/** Close the hint panel together with its explanation and diagram state. */
+internal fun SudokuApp.closeHints() {
+    showHints = false
+    selectedHintIndex = 0
+    expandedHintIndex = null
+    showExplanation = false
+    explanationStepIndex = 0
+    highlightedLinkIndex = null
+    highlightedNodeCell = null
+    highlightedNodeCandidate = null
+    currentHintList = emptyList()
+}
 
-    // Create new saved game with solution (includes candidate mode-based eliminations)
-    currentGame = GameStateManager.createNewGame(puzzle, puzzle.solution)
-    
-    // Apply user eliminations based on candidate mode
-    currentGame?.let { game ->
-        val (_, userEliminations) = SavedGameState.parseStateString(game.currentState)
-        for (i in 0 until 81) {
-            // Apply user eliminations for this cell
-            // In AUTO mode: empty sets (show all auto-calculated candidates)
-            // In MANUAL mode: all 9 candidates eliminated (blank pencil marks)
-            gameEngine.setUserEliminations(i, userEliminations[i])
-        }
-        
-        GameStateManager.saveGame(game)
-        GameStateManager.setCurrentGameId(game.puzzleId)
-    }
-
-    accumulatedTime = 0L
-    segmentStart = if (trackPlayTime) currentTimeMillis() else null
-    isPaused = false
-    selectedCell = null
-    completionShownForPuzzle = null  // Reset completion modal tracking for new game
-    currentScreen = AppScreen.GAME
-    render()
-
-    val puzzleSolution = puzzle.solution
-    if (puzzleSolution != null) {
-        println("Solution pre-loaded: ${puzzleSolution.take(20)}...")
+/** Open or close the hint panel. Opening requests a fresh search and counts as one hint. */
+internal fun SudokuApp.toggleHints() {
+    if (isLoadingHints || candidateMode != CandidateMode.AUTO) return
+    if (showHints) {
+        closeHints()
     } else {
-        // Fallback: solve in background for custom puzzles without solutions
-        val solverEngine = GameEngine()
-        solverEngine.loadPuzzle(puzzle.puzzleString)
-        // Capture the puzzle ID at request time to prevent late callbacks from
-        // updating a different game (R3 fix)
-        val puzzleIdForCallback = puzzle.id
-        solverEngine.getSolutionString(
-            onStatus = { status ->
-                showToast("⏳ $status")
-            },
-            onComplete = { solutionStr ->
-                if (solutionStr != null) {
-                    GameStateManager.loadGame(puzzleIdForCallback)?.let { savedGame ->
-                        GameStateManager.saveGame(savedGame.copy(solution = solutionStr))
-                    }
-                    if (currentGame?.puzzleId == puzzleIdForCallback) {
-                        solution = solutionStr
-                        currentGame = currentGame?.copy(solution = solutionStr)
-                        currentGame?.let { GameStateManager.saveGame(it) }
-                        showToast("✓ Ready for mistake checking")
-                        println("Solution loaded: ${solutionStr.take(20)}...")
-                    }
-                } else {
-                    showToast("⚠️ Could not verify solution")
-                    println("Failed to get solution for puzzle")
-                }
-            }
-        )
+        if (isPaused || hasOpenModal() || isGameCompleted()) return
+        closeHints()
+        showHints = true
+        selectedCell = null
+        selectedNumbers1.clear()
+        gameEngine.findAllTechniques()
+        saveCurrentState(newHint = true)
+    }
+    render()
+}
+
+/**
+ * Forget everything that only made sense for the board on screen. Every path that replaces the board
+ * goes through here. Preferences and play modes (highlighting, multi-select notes) are kept.
+ */
+internal fun SudokuApp.resetTransientState() {
+    selectedCell = null
+    selectedNumbers1.clear()
+    isNotesMode = false
+    closeHints()
+    gameEngine.cancelHintRequest()
+    isLoadingHints = false
+    showCompletionModal = false
+    showPuzzleInfoModal = false
+    puzzleInfoTarget = null
+    confirmRequest = null
+    nextGameOffer = null
+}
+
+/** Bank the active puzzle's progress and play time before another puzzle takes its place. */
+private fun SudokuApp.leaveCurrentGame() {
+    if (currentGame != null) {
+        saveCurrentState(passive = true)
+        clearToast()
+    }
+    currentGame = null
+    solution = null
+}
+
+/** Load givens, player values, pencil marks and undo history into the engine. */
+private fun SudokuApp.restoreBoard(puzzleString: String, state: String, actionStack: List<String>) {
+    val (values, userEliminations) = SavedGameState.parseStateString(state)
+    gameEngine.loadPuzzle(puzzleString)
+    gameEngine.setActionStack(actionStack)
+    for (i in 0 until 81) {
+        val given = puzzleString[i].digitToIntOrNull() ?: 0
+        if (values[i] != 0 && values[i] != given) gameEngine.setCellValue(i, values[i])
+        if (userEliminations[i].isNotEmpty()) gameEngine.setUserEliminations(i, userEliminations[i])
     }
 }
 
-internal fun SudokuApp.resumeGame(saved: SavedGameState) {
-    // Parse the state - returns user eliminations (1 = eliminated by user)
-    val (values, userEliminations) = SavedGameState.parseStateString(saved.currentState)
+/** Make [game] the active puzzle. The single entry point for new, resumed, imported and restarted games. */
+private fun SudokuApp.activateGame(game: SavedGameState) {
+    resetTransientState()
+    restoreBoard(game.puzzleString, game.currentState, game.actionStack)
+    // As the engine writes it, so that comparing a later save against it shows whether the board was played
+    currentGame = game.copy(currentState = SavedGameState.createStateString(gameEngine.getCurrentGrid()))
+    solution = game.solution
+    GameStateManager.setCurrentGameId(game.puzzleId)
 
-    // Load into engine - this calculates auto-candidates
-    gameEngine.loadPuzzle(saved.puzzleString)
-
-    // Restore action stack from saved game
-    gameEngine.setActionStack(saved.actionStack)
-
-    // Apply saved values and user eliminations
-    for (i in 0 until 81) {
-        val originalValue = saved.puzzleString[i].digitToIntOrNull() ?: 0
-        if (values[i] != 0 && values[i] != originalValue) {
-            // User-entered value - use setCellValue to properly update engine
-            gameEngine.setCellValue(i, values[i])
-        }
-        if (userEliminations[i].isNotEmpty()) {
-            // Set user eliminations for this cell
-            gameEngine.setUserEliminations(i, userEliminations[i])
-        }
-    }
-
-    solution = saved.solution
-    val loaded = if (trackPlayTime) saved else saved.copy(elapsedTimeMs = 0L)
-    currentGame = loaded
-    GameStateManager.setCurrentGameId(loaded.puzzleId)
-    if (!trackPlayTime && saved.elapsedTimeMs != 0L) {
-        GameStateManager.saveGame(loaded)
-    }
-
-    // R9 fix: Initialize from saved elapsed time, start a new segment
-    accumulatedTime = if (trackPlayTime) loaded.elapsedTimeMs else 0L
-    segmentStart = if (trackPlayTime) currentTimeMillis() else null
-    isPaused = false
-    selectedCell = null
-    // If already completed, mark as shown so we don't re-show modal when resuming
-    completionShownForPuzzle = if (loaded.isCompleted) loaded.puzzleId else null
+    accumulatedTime = game.elapsedTimeMs
+    // A page opened in a background tab gets no event to pause it, so it starts paused
+    isPaused = trackPlayTime && !game.isCompleted && document.asDynamic().hidden == true
+    segmentStart = if (trackPlayTime && !game.isCompleted && !isPaused) clock() else null
     currentScreen = AppScreen.GAME
-    render()
 
-    // If no solution saved, solve in background
-    if (saved.solution == null) {
-        val solverEngine = GameEngine()
-        solverEngine.loadPuzzle(saved.puzzleString)
-        // Capture puzzle ID at request time (R3 fix)
-        val puzzleIdForCallback = saved.puzzleId
-        solverEngine.getSolutionString(
-            onStatus = { status -> showToast("⏳ $status") },
-            onComplete = { solutionStr ->
-                if (solutionStr != null) {
-                    GameStateManager.loadGame(puzzleIdForCallback)?.let { savedGame ->
-                        GameStateManager.saveGame(savedGame.copy(solution = solutionStr))
-                    }
-                    if (currentGame?.puzzleId == puzzleIdForCallback) {
-                        solution = solutionStr
-                        currentGame = currentGame?.copy(solution = solutionStr)
-                        currentGame?.let { GameStateManager.saveGame(it) }
-                        showToast("✓ Ready for mistake checking")
-                    }
+    // A solved board that was never recorded as complete (an import, or an interrupted save).
+    if (!game.isCompleted && isBoardSolved()) saveCurrentState()
+    render()
+}
+
+private fun SudokuApp.isBoardSolved(): Boolean =
+    gameEngine.getCurrentGrid().let { it.isComplete && it.isValid }
+
+/**
+ * Start [puzzle], or continue it if it already has a saved game. Never replaces saved progress:
+ * [requestRestart] is the only way to do that.
+ */
+internal fun SudokuApp.startNewGame(puzzle: PuzzleDefinition) {
+    GameStateManager.loadGame(puzzle.id)?.let {
+        resumeGame(it)
+        return
+    }
+    if (currentGame?.puzzleId == puzzle.id) {
+        // Its saves are failing, so the only copy of its progress is the one in memory
+        showActiveGame()
+        return
+    }
+    if (SudokuGrid.fromString(puzzle.puzzleString) == null) return
+    leaveCurrentGame()
+    val game = GameStateManager.createNewGame(puzzle, puzzle.solution.takeUnless { puzzle.id.startsWith(CUSTOM_ID_PREFIX) })
+    GameStateManager.saveGame(game)
+    activateGame(game)
+    if (game.solution == null) verifySolution(game, announce = true)
+}
+
+/** Open a saved game. A completed one is shown as it was left, with its statistics untouched. */
+internal fun SudokuApp.resumeGame(saved: SavedGameState) {
+    if (SudokuGrid.fromString(saved.puzzleString) == null) return
+    val active = currentGame
+    if (active?.puzzleId != saved.puzzleId) {
+        leaveCurrentGame()
+    } else if (active.lastPlayedTimestamp > saved.lastPlayedTimestamp) {
+        // Saves have been failing: the board in memory is ahead of the stored one
+        showActiveGame()
+        return
+    }
+
+    // Earlier versions stored an arbitrary solution for puzzles that have several, so recheck imports.
+    val needsSolution = saved.solution == null || saved.puzzleId.startsWith(CUSTOM_ID_PREFIX)
+    activateGame(if (needsSolution) saved.copy(solution = null) else saved)
+    if (needsSolution) verifySolution(saved, announce = false)
+}
+
+/** Go back to the board that is already loaded. */
+private fun SudokuApp.showActiveGame() {
+    browserSelectedPuzzleId = null
+    currentScreen = AppScreen.GAME
+    if (isPaused) resumeGame() else render()
+}
+
+/** The stored record of the active puzzle, if another tab has played it since this one last did. */
+internal fun SudokuApp.newerSave(): SavedGameState? = currentGame?.let { game ->
+    GameStateManager.loadGame(game.puzzleId)?.takeIf { it.lastPlayedTimestamp > game.lastPlayedTimestamp }
+}
+
+private const val CUSTOM_ID_PREFIX = "custom_"
+
+/** Find the unique solution used for mistake checking. Without one, no placement is called a mistake. */
+private fun SudokuApp.verifySolution(game: SavedGameState, announce: Boolean) {
+    val solver = GameEngine()
+    solver.loadPuzzle(game.puzzleString)
+    solver.getSolutionString { found ->
+        // Re-read the record: it may have progressed or been deleted since the request.
+        GameStateManager.loadGame(game.puzzleId)?.let {
+            if (it.solution != found) GameStateManager.saveGame(it.copy(solution = found))
+        }
+        if (currentGame?.puzzleId == game.puzzleId) {
+            solution = found
+            currentGame = currentGame?.copy(solution = found)
+            if (announce && mistakeDetectionMode != MistakeDetectionMode.OFF) {
+                showToast(LanguageConfig.getString(
+                    if (found != null) "ui.toasts.solutionReady" else "ui.toasts.solutionUnverified"))
+            } else {
+                render()
+            }
+        }
+    }
+}
+
+/**
+ * Start an unstarted puzzle of the default difficulty. When none remain, open the puzzle browser so the
+ * player can choose, unless they are just leaving a menu ([offerBrowser] false).
+ */
+internal fun SudokuApp.startDefaultGame(offerBrowser: Boolean = true) {
+    val category = DifficultyCategory.EASY
+    PuzzleLibrary.getPuzzlesForCategoryAsync(category) { puzzles ->
+        // The player may have opened a puzzle or a menu while the library was loading.
+        if (currentGame == null && currentScreen == AppScreen.GAME) {
+            val puzzle = unstartedPuzzles(puzzles, GameStateManager.loadAllGames().keys).randomOrNull()
+            when {
+                puzzle != null -> startNewGame(puzzle)
+                puzzles.isEmpty() || !offerBrowser -> render()
+                else -> {
+                    selectedCategory = category
+                    currentScreen = AppScreen.PUZZLE_BROWSER
+                    showToast(categoryString("ui.toasts.noUnstarted", category))
                 }
             }
-        )
+        }
     }
+}
+
+/** Leave a menu screen. If the active game was deleted meanwhile, a new one takes its place. */
+internal fun SudokuApp.returnToGame() {
+    browserSelectedPuzzleId = null
+    currentScreen = AppScreen.GAME
+    if (currentGame == null) startDefaultGame(offerBrowser = false) else render()
+}
+
+/** Ask before discarding progress; a saved game with none is simply opened. */
+internal fun SudokuApp.requestRestart(puzzleId: String, openAfter: Boolean) {
+    val saved = GameStateManager.loadGame(puzzleId) ?: return
+    if (!hasProgress(saved)) {
+        restartPuzzle(puzzleId, openAfter)
+        return
+    }
+    confirmRequest = ConfirmRequest(
+        title = LanguageConfig.getString("ui.modals.restart.title"),
+        message = LanguageConfig.getString("ui.modals.restart.message"),
+        confirmLabel = LanguageConfig.getString("ui.modals.restart.confirm"),
+        onConfirm = {
+            // The confirmation only covers the progress visible when the dialog opened.
+            val latest = GameStateManager.loadGame(puzzleId)
+            when {
+                latest == null -> render()
+                latest.lastPlayedTimestamp != saved.lastPlayedTimestamp -> resumeGame(latest)
+                else -> restartPuzzle(puzzleId, openAfter)
+            }
+        }
+    )
+    render()
+}
+
+private fun hasProgress(saved: SavedGameState): Boolean =
+    saved.isCompleted || saved.actionStack.isNotEmpty() || saved.elapsedTimeMs > 0 ||
+        saved.mistakeCount > 0 || saved.hintCount > 0 ||
+        saved.currentState != GameStateManager.initialCurrentStateString(saved.puzzleString)
+
+/** Remove a saved game. If it is the active one, the board goes too, so a later save cannot revive it. */
+internal fun SudokuApp.deleteSavedGame(puzzleId: String) {
+    GameStateManager.deleteGame(puzzleId)
+    if (currentGame?.puzzleId != puzzleId) return
+    currentGame = null
+    solution = null
+    accumulatedTime = 0L
+    segmentStart = null
+    isPaused = false
+    resetTransientState()
+    gameEngine.loadPuzzle("0".repeat(81))
+    GameStateManager.setCurrentGameId(null)
+}
+
+/**
+ * Recalculate the active puzzle's pencil marks for the current candidate mode, keeping placed digits.
+ * Undo history keeps its placements; pencil-mark steps no longer apply to the new marks.
+ */
+internal fun SudokuApp.resetPencilMarks() {
+    newerSave()?.let {
+        currentGame = it
+        accumulatedTime = it.elapsedTimeMs
+        restoreBoard(it.puzzleString, it.currentState, it.actionStack)
+        if (it.isCompleted) isPaused = false
+    }
+    val game = currentGame ?: return
+    if (game.isCompleted) return
+    val values = SavedGameState.createStateString(gameEngine.getCurrentGrid()).take(81)
+    val marks = GameStateManager.initialCurrentStateString("")
+    val eliminated = if (candidateMode == CandidateMode.MANUAL) (1..9).joinToString(",") else ""
+    val history = gameEngine.getActionStack().mapNotNull { action ->
+        when {
+            '>' in action -> null
+            '=' in action -> action.substringBefore(';') + ";e:$eliminated"
+            else -> action
+        }
+    }
+    resetTransientState()
+    restoreBoard(game.puzzleString, values + marks, history)
+    saveCurrentState()
 }
 
 /**
@@ -186,20 +328,11 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
         showToast("Invalid puzzle givens")
         return false
     }
-    // Start new game with puzzle and apply imported state
-    gameEngine.loadPuzzle(originalPuzzleStr)
-    var hasStateData = false
-    for (i in 0 until 81) {
-        val originalValue = originalPuzzleStr[i].digitToIntOrNull() ?: 0
-        if (values[i] != 0 && values[i] != originalValue) {
-            gameEngine.setCellValue(i, values[i])
-            hasStateData = true
-        }
-        if (userEliminations[i].isNotEmpty()) {
-            gameEngine.setUserEliminations(i, userEliminations[i])
-            hasStateData = true
-        }
+    val hasStateData = (0 until 81).any { i ->
+        val given = originalPuzzleStr[i].digitToIntOrNull() ?: 0
+        (values[i] != 0 && values[i] != given) || userEliminations[i].isNotEmpty()
     }
+    leaveCurrentGame()
 
     val metadataImportLocks = if (isCoachImport) {
         MetadataImportLocks(
@@ -213,8 +346,10 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
     }
 
     // Create initial puzzle definition with metadata from import
-    val puzzleId = "custom_${currentTimeMillis()}"
-    var puzzle = PuzzleDefinition(
+    val taken = GameStateManager.loadAllGames().keys + GameStateManager.loadCustomPuzzles().map { it.id }
+    val puzzleId = generateSequence(currentTimeMillis()) { it + 1 }
+        .map { "$CUSTOM_ID_PREFIX$it" }.first { it !in taken }
+    val puzzle = PuzzleDefinition(
         id = puzzleId,
         puzzleString = originalPuzzleStr,
         difficulty = 0f,
@@ -230,16 +365,20 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
     GameStateManager.saveCustomPuzzle(puzzle)
 
     // Create saved game with elimination format and metadata
-    val grid = gameEngine.getCurrentGrid()
-    val stateWithEliminations = SavedGameState.createStateString(grid)
-    currentGame = SavedGameState(
+    val cellValues = (0 until 81).joinToString("") { i ->
+        "${(originalPuzzleStr[i].digitToIntOrNull() ?: 0).takeIf { it != 0 } ?: values[i]}"
+    }
+    val state = cellValues + userEliminations.joinToString("") { eliminated ->
+        (1..9).joinToString("") { if (it in eliminated) "1" else "0" }
+    }
+    val game = SavedGameState(
         puzzleId = puzzle.id,
         puzzleString = originalPuzzleStr,
-        currentState = stateWithEliminations,
+        currentState = state,
         solution = null,
         category = DifficultyCategory.CUSTOM,
         difficulty = 0f,
-        elapsedTimeMs = if (trackPlayTime) importResult.playTimeMs else 0L,
+        elapsedTimeMs = importResult.playTimeMs,
         mistakeCount = importResult.mistakes,
         hintCount = importResult.hints,
         isCompleted = false,
@@ -250,19 +389,9 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
         description = importResult.description,
         metadataImportLocks = metadataImportLocks
     )
-    currentGame?.let {
-        GameStateManager.saveGame(it)
-        GameStateManager.setCurrentGameId(it.puzzleId)
-    }
-
-    // R9 fix: Initialize from saved elapsed time (imported play time)
-    accumulatedTime = if (trackPlayTime) importResult.playTimeMs else 0L
-    segmentStart = if (trackPlayTime) currentTimeMillis() else null
-    isPaused = false
-    selectedCell = null
-    currentScreen = AppScreen.GAME
-    solution = null
-    render()
+    GameStateManager.saveGame(game)
+    importDraft = ""
+    activateGame(game)
 
     val successMessage = when {
         fromUrl -> "✓ Shared game loaded!"
@@ -270,14 +399,12 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
         else -> "✓ Puzzle loaded and saved to Custom!"
     }
     showToast(successMessage)
+    verifySolution(game, announce = false)
     
     // Grade puzzle difficulty in background (async)
     if (isBackendAvailable) {
         gameEngine.gradePuzzle(
             puzzleString = originalPuzzleStr,
-            onStatus = { status -> 
-                // Silent grading, don't show status to user
-            },
             onComplete = { difficulty, solutionStr, techniques ->
                 if (difficulty > 0) {
                     val existingPuzzle = GameStateManager.loadCustomPuzzles().find { it.id == puzzle.id }
@@ -289,11 +416,12 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
                         ))
                         val saved = GameStateManager.loadGame(puzzle.id)
                         if (saved != null) {
-                            val updated = saved.copy(difficulty = difficulty.toFloat(), category = category, solution = solutionStr)
+                            val verified = solutionStr ?: saved.solution
+                            val updated = saved.copy(difficulty = difficulty.toFloat(), category = category, solution = verified)
                             GameStateManager.saveGame(updated)
                             if (currentGame?.puzzleId == puzzle.id) {
-                                currentGame = currentGame?.copy(difficulty = updated.difficulty, category = category, solution = solutionStr)
-                                solution = solutionStr
+                                currentGame = currentGame?.copy(difficulty = updated.difficulty, category = category, solution = verified)
+                                solution = verified
                                 showToast("✓ Graded as ${category.getLocalizedDisplayName()} (difficulty: $difficulty)")
                             }
                         }
@@ -306,18 +434,6 @@ internal fun SudokuApp.importGameFromString(rawInput: String, fromUrl: Boolean =
     return true
 }
 
-/**
- * Save the current game state to persistent storage.
- * This includes all cell values AND all user eliminations.
- * Must be called after any manual modification to candidates or cell values.
- *
- * User eliminations are stored separately from auto-calculated candidates.
- * This ensures user eliminations are never lost when candidates are recalculated.
- */
-/**
- * Reset saved progress to givens, zero timer/mistakes/hints, clear undo stack.
- * If this puzzle is the active game, reload the engine from the reset state.
- */
 /**
  * Persist metadata from Puzzle Browser details. Respects import locks per field.
  * Updates custom puzzle entry when present; always updates saved game when present.
@@ -350,57 +466,77 @@ internal fun SudokuApp.savePuzzleBrowserMetadata(
         )
         GameStateManager.saveGame(updatedGame)
         if (currentGame?.puzzleId == puzzleId) {
-            currentGame = updatedGame
+            // Details only: this tab's board may be older than the stored one, and must stay recognisably so
+            currentGame = currentGame?.copy(title = updatedGame.title, author = updatedGame.author,
+                authorContact = updatedGame.authorContact, description = updatedGame.description)
         }
     }
     showToast(LanguageConfig.getString("ui.puzzleBrowser.metadataSaved"))
     render()
 }
 
-internal fun SudokuApp.resetSavedPuzzleToGivens(puzzleId: String) {
+/** Reset saved progress to the givens and zero its statistics, keeping metadata. Confirm first: see [requestRestart]. */
+private fun SudokuApp.restartPuzzle(puzzleId: String, openAfter: Boolean) {
     val saved = GameStateManager.loadGame(puzzleId) ?: return
-    val initialState = GameStateManager.initialCurrentStateString(saved.puzzleString)
+    // Newer than every other copy of the game, even if the device clock has been set back since
+    val replaced = maxOf(saved.lastPlayedTimestamp, currentGame?.takeIf { it.puzzleId == puzzleId }?.lastPlayedTimestamp ?: 0L)
     val reset = saved.copy(
-        currentState = initialState,
+        currentState = GameStateManager.initialCurrentStateString(saved.puzzleString),
         elapsedTimeMs = 0L,
         mistakeCount = 0,
         hintCount = 0,
         isCompleted = false,
         actionStack = emptyList(),
-        lastPlayedTimestamp = currentTimeMillis()
+        timeUntracked = false,
+        lastPlayedTimestamp = GameStateManager.nextPlayTimestamp(replaced)
     )
     GameStateManager.saveGame(reset)
-    if (currentGame?.puzzleId == puzzleId) {
-        resumeGame(reset)
-        showToast(LanguageConfig.getString("ui.puzzleBrowser.resetDone"))
-    } else {
-        showToast(LanguageConfig.getString("ui.puzzleBrowser.resetDone"))
-        render()
-    }
+    if (openAfter || currentGame?.puzzleId == puzzleId) resumeGame(reset)
+    showToast(LanguageConfig.getString("ui.puzzleBrowser.resetDone"))
 }
 
-internal fun SudokuApp.saveCurrentState(newHint: Boolean = false) {
+/**
+ * Commit the board to storage. Call after every change to a cell value or pencil mark.
+ *
+ * This is also the one place a puzzle becomes complete: the clock stops, the final time is saved and the
+ * completion modal opens. While the board stays solved later calls change nothing, so the statistics are
+ * final. Undoing or erasing a digit reopens the puzzle; its clock continues from the recorded time, without
+ * the time spent looking at the finished board, and solving it again records a new completion.
+ *
+ * @param passive a save that accompanies leaving rather than playing; it never replaces newer progress
+ *   (saved by another tab) or brings back a deleted game
+ */
+internal fun SudokuApp.saveCurrentState(newHint: Boolean = false, passive: Boolean = false) {
     val game = currentGame ?: return
-    val grid = gameEngine.getCurrentGrid()
-    
+    val solved = isBoardSolved()
+    if (game.isCompleted && (solved || passive)) return
+    if (!passive) newerSave()?.let {
+        // A move on an outdated board must not replace what another tab saved: show that instead
+        resumeGame(it)
+        return
+    }
+
     accumulatedTime = elapsedPlayTime()
-    segmentStart = null
+    segmentStart = if (trackPlayTime && !isPaused && !solved) clock() else null
+
+    if (passive && !GameStateManager.isLatest(game)) return
 
     val updated = GameStateManager.updateGameState(
         currentGame = game,
-        grid = grid,
+        grid = gameEngine.getCurrentGrid(),
         actionStack = gameEngine.getActionStack(),
-        additionalTimeMs = 0L,
         newHint = newHint
-    ).let { state ->
-        state.copy(elapsedTimeMs = accumulatedTime)
-    }
-    currentGame = updated
-    GameStateManager.saveGame(updated)
+    ).copy(elapsedTimeMs = accumulatedTime)
+    val played = updated.currentState != game.currentState
+    currentGame = updated.copy(timeUntracked = game.timeUntracked || (played && !trackPlayTime))
+    GameStateManager.saveGame(currentGame!!)
 
-    // Start a new segment for continued play (unless paused)
-    if (trackPlayTime && !isPaused) {
-        segmentStart = currentTimeMillis()
+    if (solved) {
+        isPaused = false
+        selectedCell = null
+        selectedNumbers1.clear()
+        closeHints()
+        showCompletionModal = true
     }
 }
 
@@ -410,32 +546,55 @@ internal fun SudokuApp.saveCurrentState(newHint: Boolean = false) {
  */
 internal fun SudokuApp.prepareLeaveGameScreen() {
     if (currentGame == null) return
-    saveCurrentState()
-    if (trackPlayTime && !isPaused) {
-        pauseGame()
-    }
+    if (trackPlayTime && !isPaused && !isGameCompleted()) pauseGame() else saveCurrentState(passive = true)
 }
 
+/** Move on from a finished puzzle: the next unstarted one, or a choice when the category has none left. */
 internal fun SudokuApp.loadNextUncompletedGame(category: DifficultyCategory) {
-    val summaries = GameStateManager.getGameSummaries()
-    val puzzles = PuzzleLibrary.getPuzzlesForCategory(category)
-    
-    // Find the first puzzle that has NOT been started (no saved game exists)
-    val nextPuzzle = puzzles.firstOrNull { puzzle ->
-        val existingGame = summaries.find { it.puzzleId == puzzle.id }
-        existingGame == null
-    }
-    
-    if (nextPuzzle != null) {
-        startNewGame(nextPuzzle)
-    } else {
-        // All puzzles in this category have been started
-        showToast("All ${category.getLocalizedDisplayName()} puzzles started! 🎉")
-        render()
+    val finishedId = currentGame?.puzzleId
+    PuzzleLibrary.getPuzzlesForCategoryAsync(category) { puzzles ->
+        if (currentGame?.puzzleId == finishedId && currentScreen == AppScreen.GAME) {
+            val saved = GameStateManager.loadAllGames()
+            val next = unstartedPuzzles(puzzles, saved.keys).firstOrNull()
+            if (next != null) {
+                startNewGame(next)
+            } else if (puzzles.isEmpty() && category != DifficultyCategory.CUSTOM) {
+                selectedCategory = category
+                currentScreen = AppScreen.PUZZLE_BROWSER
+                showToast(LanguageConfig.getString("ui.puzzleBrowser.noPuzzlesAvailable"))
+            } else {
+                val resumable = saved.values
+                    .filter { !it.isCompleted && it.category == category && it.puzzleId != finishedId }
+                    .maxByOrNull { it.lastPlayedTimestamp }
+                nextGameOffer = NextGameOffer(
+                    category = category,
+                    allCompleted = puzzles.isNotEmpty() && puzzles.all { saved[it.id]?.isCompleted == true },
+                    resumable = resumable,
+                    suggestion = categoriesToTryAfter(category).firstNotNullOfOrNull {
+                        unstartedPuzzles(PuzzleLibrary.getPuzzlesForCategory(it), saved.keys).firstOrNull()
+                    }
+                )
+                render()
+            }
+        }
     }
 }
 
+/** Play time so far. Time only accrues while a segment is open, so pauses and finished puzzles add nothing. */
+internal fun SudokuApp.elapsedPlayTime(now: Long = clock()): Long =
+    accumulatedTime + (segmentStart?.let { (now - it).coerceAtLeast(0L) } ?: 0L)
 
-internal fun SudokuApp.elapsedPlayTime(now: Long = currentTimeMillis()): Long =
-    if (!trackPlayTime) 0L else accumulatedTime +
-        (segmentStart?.let { (now - it).coerceAtLeast(0L) } ?: 0L)
+/** The clock as shown above the board. */
+internal fun SudokuApp.displayedPlayTime(): String {
+    val game = currentGame
+    return when {
+        game != null && game.isCompleted -> recordedTime(game.elapsedTimeMs, true, game.timeUntracked)
+        !trackPlayTime -> formatTime(0L)
+        else -> formatTime(elapsedPlayTime())
+    }
+}
+
+/** A saved play time, or "not tracked" where the number would not be a real solve time. */
+internal fun SudokuApp.recordedTime(elapsedMs: Long, completed: Boolean, untracked: Boolean): String =
+    if (completed && (untracked || elapsedMs == 0L)) LanguageConfig.getString("ui.modals.completion.timeNotTracked")
+    else formatTime(elapsedMs)

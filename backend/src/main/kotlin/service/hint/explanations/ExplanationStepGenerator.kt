@@ -82,7 +82,7 @@ fun generateExplanationSteps(
             steps.addAll(generateFishSteps(originalTechniqueName, match, eliminations))
         }
         techniqueName.contains("wing") -> {
-            steps.addAll(generateWingSteps(originalTechniqueName, match, eliminations))
+            steps.addAll(generateWingSteps(originalTechniqueName, match, eliminations, puzzleString))
         }
         techniqueName.contains("cycle") -> {
             steps.addAll(generateCycleSteps(originalTechniqueName, match, eliminations))

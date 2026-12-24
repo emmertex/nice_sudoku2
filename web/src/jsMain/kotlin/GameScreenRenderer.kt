@@ -22,21 +22,6 @@ import kotlin.math.abs
 internal fun SudokuApp.renderGameScreen() {
     val grid = gameEngine.getCurrentGrid()
     val game = currentGame
-    val isSolved = grid.isComplete && grid.isValid
-
-    // Show completion modal when puzzle is solved and we haven't shown it for this puzzle yet
-    if (isSolved && game != null && completionShownForPuzzle != game.puzzleId) {
-        // Save the state if not already marked complete
-        if (!game.isCompleted) {
-            saveCurrentState()
-        }
-        completionShownForPuzzle = game.puzzleId
-        showCompletionModal = true
-    }
-
-    // R9 fix: Use accumulated time + active segment
-    val currentElapsed = elapsedPlayTime()
-
     val puzzleTitleTrimmed = game?.title?.trim().orEmpty()
     document.title = when {
         game == null -> "Nice Sudoku"
@@ -113,8 +98,8 @@ internal fun SudokuApp.renderGameScreen() {
                         }
                         span("difficulty") { +"★ ${game.difficulty}" }
                         span("timer-container") {
-                            span("timer") { +"⏱ ${formatTime(currentElapsed)}" }
-                            if (trackPlayTime) {
+                            span("timer") { +"⏱ ${displayedPlayTime()}" }
+                            if (trackPlayTime && !isGameCompleted()) {
                                 button(classes = "pause-btn") {
                                     +(if (isPaused) "▶" else "⏸")
                                     attributes["aria-label"] = if (isPaused) {
@@ -258,7 +243,7 @@ internal fun SudokuApp.renderGameScreen() {
                         }
                     }
 
-                    button(classes = "hint-btn ${if (candidateMode == CandidateMode.MANUAL) "disabled" else ""} ${if (showHints) "active" else ""} ${if (isLoadingHints) "loading" else ""}") {
+                    button(classes = "hint-btn ${if (candidateMode == CandidateMode.MANUAL || isGameCompleted()) "disabled" else ""} ${if (showHints) "active" else ""} ${if (isLoadingHints) "loading" else ""}") {
                         if (isLoadingHints) +"🔄" else +"💡"
                         if (candidateMode == CandidateMode.MANUAL) {
                             attributes["title"] = "Hints are disabled in Manual mode"
@@ -266,22 +251,7 @@ internal fun SudokuApp.renderGameScreen() {
                             attributes["title"] = "Loading hints..."
                         }
                         onClickFunction = {
-                            if (!isLoadingHints && candidateMode == CandidateMode.AUTO) {
-                                showHints = !showHints
-                                if (showHints) {
-                                    selectedHintIndex = 0
-                                    explanationStepIndex = 0
-                                    showExplanation = false
-                                    expandedHintIndex = null
-                                    selectedCell = null
-                                    selectedNumbers1.clear()
-                                    gameEngine.findAllTechniques()
-                                    saveCurrentState(newHint = true)
-                                } else {
-                                    expandedHintIndex = null
-                                }
-                                render()
-                            }
+                            toggleHints()
                         }
                     }
 
@@ -340,6 +310,7 @@ internal fun SudokuApp.renderGameScreen() {
                                 onClickFunction = {
                                     handleNumberClick(num, grid)
                                 }
+                                attributes["aria-pressed"] = "$isPrimaryNum"
                             }
                             if (isCompleted) {
                                 attributes["disabled"] = "true"
@@ -360,10 +331,6 @@ internal fun SudokuApp.renderGameScreen() {
                 }
             } // Close main-content div
 
-            // Toast
-            if (toastMessage != null) {
-                div("toast") { +toastMessage!! }
-            }
             } // Close sudoku-container
         } // Close sudoku-container-wrapper
     }

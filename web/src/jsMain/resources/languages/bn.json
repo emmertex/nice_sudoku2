@@ -104,7 +104,13 @@
             "candidate": "প্রার্থী",
             "offDesc": "কোনও ভুল সনাক্তকরণ নেই - প্রতিক্রিয়া ছাড়াই খেলুন",
             "placementDesc": "একটি সেলে ভুল নম্বর স্থাপন করার সময় সতর্কতা",
-            "candidateDesc": "ভুল স্থাপনের জন্য এবং সঠিক প্রার্থীদের সরানোর জন্য সতর্কতা"
+            "candidateDesc": "ভুল স্থাপনের জন্য এবং সঠিক প্রার্থীদের সরানোর জন্য সতর্কতা",
+            "numberEntry": "সংখ্যা লেখা",
+            "numberEntryDesc": "নির্বাচিত ঘরে সংখ্যা লেখার পর সংখ্যাটির কী হবে তা বেছে নিন",
+            "numberEntryOnce": "লেখার পর নির্বাচন মুছুন",
+            "numberEntryOnceDesc": "সংখ্যাটি নির্বাচিত ঘরে বসে এবং তারপর তার নির্বাচন উঠে যায়। একই সংখ্যা দিয়ে একাধিক ঘর পূরণ করতে, কোনো খালি ঘর নির্বাচন না করে আগে সংখ্যাটি বেছে নিন।",
+            "numberEntryKeep": "সংখ্যা নির্বাচিত রাখুন",
+            "numberEntryKeepDesc": "প্রতিবার লেখার পর সংখ্যাটি নির্বাচিত থাকে, তাই পরের যে খালি ঘর বেছে নেবেন সেখানেও সেটি বসবে।"
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "ইঙ্গিত",
                 "difficulty": "কঠিনতা",
                 "close": "বন্ধ করুন",
-                "nextGame": "পরবর্তী খেলা"
+                "nextGame": "পরবর্তী খেলা",
+                "timeNotTracked": "রেকর্ড করা হয়নি"
             },
             "version": {
                 "title": "নতুন কী আছে",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "ব্যবহৃত কৌশল",
                 "close": "বন্ধ করুন",
                 "playPuzzle": "পাজল খেলুন"
+            },
+            "restart": {
+                "title": "এই ধাঁধা আবার শুরু করবেন?",
+                "message": "এই ধাঁধার অগ্রগতি, নোট, সময় ও পরিসংখ্যান স্থায়ীভাবে মুছে যাবে।",
+                "confirm": "আবার শুরু করুন",
+                "cancel": "বাতিল"
+            },
+            "nextGame": {
+                "completedTitle": "আপনি {{category}} বিভাগের সব ধাঁধা শেষ করেছেন!",
+                "completedMessage": "অন্য বিভাগ চেষ্টা করুন, অথবা পছন্দের ধাঁধা আবার খেলতে তালিকা দেখুন।",
+                "startedTitle": "{{category}} বিভাগে নতুন ধাঁধা নেই",
+                "startedMessage": "এই বিভাগের সব ধাঁধা আপনি শুরু করে ফেলেছেন। সেগুলোর একটি চালিয়ে যান, অথবা অন্য বিভাগ চেষ্টা করুন।",
+                "resume": "খেলা চালিয়ে যান",
+                "tryCategory": "{{category}} চেষ্টা করুন",
+                "browse": "ধাঁধা দেখুন"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "এই বিভাগের জন্য কোনো পাজল উপলব্ধ নেই।",
             "resume": "আবার শুরু করুন",
             "delete": "🗑️",
+            "confirmDelete": "মুছুন",
+            "deleteWarning": "আপনার অগ্রগতি স্থায়ীভাবে মুছে যাবে।",
             "deleteTitle": "সংরক্ষিত খেলা মুছুন",
             "gameDeleted": "খেলা মুছে ফেলা হয়েছে",
             "completed": "✓ সম্পন্ন",
@@ -215,7 +239,8 @@
             "play": "খেলুন",
             "deleteCustomPuzzle": "কাস্টম পাজল মুছুন",
             "customPuzzleDeleted": "কাস্টম পাজল মুছে ফেলা হয়েছে",
-            "puzzleInfo": "পাজল তথ্য"
+            "puzzleInfo": "পাজল তথ্য",
+            "view": "দেখুন"
         },
         "help": {
             "title": "সাহায্য",
@@ -240,7 +265,7 @@
             "numberEntry": "নম্বর এন্ট্রি",
             "basicEntry": "বেসিক এন্ট্রি",
             "numberKeys": "১-৯",
-            "numberKeysDesc": ": প্লে মোডের উপর ভিত্তি করে নম্বর লিখুন:",
+            "numberKeysDesc": ": খালি ঘর নির্বাচিত থাকলে সেখানে সংখ্যাটি লেখে (নোট মোডে পেন্সিল মার্ক বদলায়)। নইলে সংখ্যাটি নির্বাচন করে, আগে থেকে নির্বাচিত থাকলে নির্বাচন তুলে নেয়",
             "fastMode": "ফাস্ট মোড",
             "fastModeDesc": ": হাইলাইট করার জন্য নম্বর নির্বাচন করে। যদি একটি সেল নির্বাচন করা হয়, সেই সেলে নম্বরটি প্রয়োগ করে",
             "advancedMode": "অ্যাডভান্সড মোড",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "একটি খালি ঘর বেছে নিন, তারপর সংখ্যা বেছে লিখুন। অথবা আগে সংখ্যা বেছে নিয়ে যেসব ঘরে বসাতে চান সেগুলোতে ক্লিক করুন; থামাতে সংখ্যাটি আবার বেছে নিন বা Escape চাপুন।",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -449,7 +474,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "{{category}} বিভাগে আর নতুন ধাঁধা নেই। চালিয়ে যেতে একটি ধাঁধা বেছে নিন।",
+            "solutionReady": "সমাধান যাচাই হয়েছে। এই ধাঁধার জন্য ভুল শনাক্তকরণ চালু আছে।",
+            "solutionUnverified": "এই ধাঁধার একটিমাত্র যাচাই করা সমাধান নেই, তাই ভুল গণনা করা হয় না।"
         }
     },
     "backend": {
@@ -712,16 +740,16 @@
         },
         "aic": {
             "step1": {
-                "title": "Find the Chain",
-                "description": "An Alternating Inference Chain (AIC) connects candidates in a logical sequence. Think of it like a chain of dominoes where each piece affects the next. This chain has {{nodeCount}} links, starting at {{startDesc}} and ending at {{endDesc}}. The chain alternates between two types of connections: • **Strong links** (solid lines): 'If this is FALSE, then that must be TRUE' • **Weak links** (dashed lines): 'If this is TRUE, then that must be FALSE'. By following the chain, we can prove certain candidates must be eliminated."
+                "title": "চেইনটি খুঁজুন",
+                "description": "একটি অল্টারনেটিং ইনফারেন্স চেইন (AIC) প্রার্থীদের একটি যৌক্তিক ক্রমে যুক্ত করে। এই চেইনে {{nodeCount}}টি প্রার্থী-নোড আছে, শুরু {{startDesc}}-এ এবং শেষ {{endDesc}}-এ। একটি নোড বলে যে একটি নির্দিষ্ট অঙ্ক একটি সেলে বা একগুচ্ছ সেলের একটিতে আছে। চেইনে দুই ধরনের সংযোগ পালা করে আসে: • **শক্তিশালী লিঙ্ক** (নিরবচ্ছিন্ন রেখা): 'এটি মিথ্যা হলে, ওটি সত্য হতেই হবে' • **দুর্বল লিঙ্ক** (ড্যাশযুক্ত রেখা): 'এটি সত্য হলে, ওটি মিথ্যা হতেই হবে'। পরের ধাপে প্রকৃত সিদ্ধান্তগুলি পড়ুন।"
             },
             "step2": {
-                "title": "Follow the Logic",
-                "description": "Let's follow the chain step by step:\n\n{{chainSteps}}\n\nThe chain endpoints are critical - any cell that can 'see' both endpoints cannot have the target candidate."
+                "title": "যুক্তি অনুসরণ করুন",
+                "description": "চলুন চেইনটি ধাপে ধাপে অনুসরণ করি (✗ = প্রার্থীটি মিথ্যা, ✓ = প্রার্থীটি সত্য; একাধিক সেল থাকলে ✓ মানে অঙ্কটি তাদের একটিতে আছে, আর ✗ মানে কোনোটিতেই নেই):\n\n{{chainLinks}}\n\nযে খোলা চেইনের দুই প্রান্তেই শক্তিশালী লিঙ্ক আছে, সেখানে প্রথম প্রান্ত মিথ্যা হলে শেষ প্রান্তটি সত্য হতেই হবে। তাই যে প্রার্থী দুই প্রান্তের সঙ্গেই সংঘর্ষ করে, সেটি অসম্ভব। লুপ বা অন্য ধরনের চেইনে, বিরোধ বা বাধ্যতামূলক মান না পাওয়া পর্যন্ত চেইন ধরে সিদ্ধান্তগুলি অনুসরণ করুন। “সংঘর্ষ” মানে দুটি প্রার্থী একসঙ্গে সত্য হতে পারে না: যেমন সারি, কলাম বা বাক্স ভাগ করা সেলে একই অঙ্ক, অথবা একই সেলে ভিন্ন অঙ্ক।"
             },
             "step3": {
-                "title": "Make the Elimination",
-                "description": "The chain proves that {{digits}} cannot be in {{cells}}. Why? Because the chain's endpoints create a 'trap': no matter which endpoint is true, the elimination cell would see a cell that has the candidate. Remove {{digits}} from: {{cells}}."
+                "title": "প্রার্থী সরান",
+                "description": "কেবল এই প্রার্থীগুলি সরান, চেইনটি যেগুলিকে অসম্ভব প্রমাণ করে:\n{{actions}}"
             }
         },
         "als": {
@@ -970,67 +998,78 @@
         },
         "xy_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it's called the 'hinge' and has exactly two candidates. Now look at the two green cells at {{pincerNamesText}} - these are the 'pincers'. Each pincer shares one candidate with the hinge, but they both have {{targetDigitText}} in common. Here's the key: no matter which candidate goes in the hinge, one of the pincers MUST end up with {{targetDigitText}}."
+                "title": "{{wingType}} প্যাটার্নটি খুঁজুন",
+                "description": "{{pivotName}}-এর হলুদ সেলটি দেখুন - একে 'কবজা' বলা হয় এবং এতে ঠিক দুটি প্রার্থী আছে। এবার {{pincerNamesText}}-এর দুটি সবুজ সেল দেখুন - এগুলি 'পিন্সার'। প্রতিটি পিন্সার কবজার সঙ্গে একটি প্রার্থী ভাগ করে, কিন্তু দুটিতেই {{targetDigitText}} আছে। মূল কথা: কবজায় যে প্রার্থীই বসুক, পিন্সার দুটির একটিতে {{targetDigitText}} বসতেই হবে।",
+                "descriptionPattern": "ঠিক দুটি প্রার্থী {X, Y} সহ একটি সেল (কবজা) খুঁজুন, এবং এমন দুটি সেল খুঁজুন যেগুলির প্রতিটি তার সঙ্গে একই সারি, কলাম বা বাক্সে আছে (পিন্সার)। প্রতিটি পিন্সারেও দুটি করে প্রার্থী থাকে।\n\nতাদের সম্পূর্ণ তালিকা হতে হবে: একটি পিন্সার {X, Z}, অন্যটি {Y, Z}। Z হল {{targetDigitText}}। প্যাটার্নের সেলগুলির বিবরণ এখানে পাওয়া যায়নি, তাই এটি চেনার নির্দেশিকা হিসেবে ব্যবহার করুন; শেষ ধাপে নিশ্চিত অপসারণগুলি চিহ্নিত আছে।"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Since one pincer MUST have {{targetDigitText}}, any cell that can see BOTH pincers cannot have {{targetDigitText}}. It would conflict with whichever pincer ends up with that digit. The solid line shows that one pincer must be true for {{targetDigitText}}."
+                "title": "এটি কেন কাজ করে তা বুঝুন",
+                "description": "যেহেতু একটি পিন্সারে {{targetDigitText}} থাকতেই হবে, তাই উভয় পিন্সার দেখতে পায় এমন কোনো সেলে {{targetDigitText}} থাকতে পারে না। যে পিন্সারে শেষ পর্যন্ত ওই অঙ্কটি বসবে, তার সঙ্গে সংঘাত হবে।"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "প্যাটার্নটি দেখে এমন সেল থেকে {{digit}} সরান",
+                "description": "{{cells}} থেকে {{digit}} সরান। এই সেলগুলির প্রতিটি উভয় পিন্সারের সঙ্গে সারি, কলাম বা বাক্স ভাগ করে, এবং পিন্সার দুটির একটিতে {{digit}} থাকতেই হবে। লক্ষ্য সেলের কবজাকে দেখার প্রয়োজন নেই।"
             }
         },
         "xyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it has three candidates: {{wingDigitText}}. The two green cells at {{pincerNamesText}} each share two of those candidates with the hinge. The digit {{targetDigitText}} appears in ALL three cells. Since every outcome forces {{targetDigitText}} into one of these cells, any cell that can see all three cannot have {{targetDigitText}}."
+                "title": "{{wingType}} প্যাটার্নটি খুঁজুন",
+                "description": "{{pivotName}}-এর কেন্দ্রীয় সেলটি (কবজা) কেবল তিনটি অঙ্কের একটি হতে পারে: {{wingDigitText}}। {{pincerNamesText}}-এর অন্য দুটি সেলের (পিন্সার) প্রতিটিতে এই অঙ্কগুলির কেবল দুটি বসতে পারে। দুটিই কবজাকে দেখে, অর্থাৎ তার সঙ্গে সারি, কলাম বা বাক্স ভাগ করে।\n\nসাধারণ অঙ্কটিকে Z = {{targetDigitText}} বলুন, আর অন্য দুটি অঙ্ককে X ও Y। অন্য কোনো প্রার্থী সম্ভব নয়: কবজায় বড়জোর {X, Y, Z}, একটি পিন্সারে বড়জোর {X, Z}, অন্য পিন্সারে বড়জোর {Y, Z}। এদের কোনোটি আগেই কেটে দিয়ে থাকলে সেই বিকল্পটি এমনিতেই বাদ।",
+                "descriptionPattern": "তিনটি প্রার্থী সহ একটি কেন্দ্রীয় সেল (কবজা) খুঁজুন, এবং এমন দুটি সেল খুঁজুন যেগুলির প্রতিটি তার সঙ্গে একই সারি, কলাম বা বাক্সে আছে (পিন্সার)। প্রতিটি পিন্সারে দুটি করে প্রার্থী থাকে।\n\nসম্পূর্ণ তালিকা হতে হবে: কবজা {X, Y, Z}, একটি পিন্সার {X, Z}, অন্যটি {Y, Z}। Z হল {{targetDigitText}}। প্যাটার্নের সেলগুলির বিবরণ এখানে পাওয়া যায়নি, তাই এটি চেনার নির্দেশিকা হিসেবে ব্যবহার করুন; শেষ ধাপে নিশ্চিত অপসারণগুলি চিহ্নিত আছে।"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The three cells form a 'closed group' for {{targetDigitText}}. No matter what happens, {{targetDigitText}} will end up in one of them. Any cell that sees all three is blocked from having {{targetDigitText}}."
+                "title": "এটি কেন কাজ করে তা বুঝুন",
+                "description": "কবজার প্রতিটি সম্ভাবনা পরীক্ষা করুন:\n• এটি X হলে, {X, Z} পিন্সারটি X হতে পারে না, তাই সেটি Z হবে।\n• এটি Y হলে, {Y, Z} পিন্সারটিকে Z হতে হবে।\n• এটি Z হলে, কবজাতেই Z আছে।\n\nশুধু উদাহরণ: কবজা {2, 5, 7}, পিন্সার {2, 7} ও {5, 7}। কবজায় 2 থাকলে প্রথম পিন্সারে 7 বসে; 5 থাকলে দ্বিতীয় পিন্সারে 7 বসে; 7 থাকলে সেটি কবজাতেই আছে। তিনটি সেলের একটিতে সব সময় 7 থাকে। এই ধাঁধায় সেই সাধারণ অঙ্কটি {{targetDigitText}}।"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "প্যাটার্নটি দেখে এমন সেল থেকে {{digit}} সরান",
+                "description": "{{cells}} থেকে {{digit}} সরান। এই সেলগুলির প্রতিটি কবজার সঙ্গে এবং দুটি পিন্সারের প্রতিটির সঙ্গেও সারি, কলাম বা বাক্স ভাগ করে। ওই তিনটি সেলের যেখানেই {{digit}} বসুক, তা এখানে {{digit}} অসম্ভব করে দেয়।"
             }
         },
         "wxyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This pattern uses four cells that together contain four different candidates. The digit {{targetDigitText}} is special - it appears in a way that guarantees one of these cells will have it. Think of it like musical chairs: {{targetDigitText}} must sit somewhere in this group."
+                "title": "{{wingType}} প্যাটার্নটি খুঁজুন",
+                "description": "ধাপে ধাপে প্যাটার্নটি যাচাই করুন:\n1. যেখানে একটি সারি বা কলাম একটি বাক্সকে ছেদ করে সেখান থেকে শুরু করুন। সেই সারি বা কলাম জুড়ে এবং সেই বাক্সের ভিতরে চারটি অমীমাংসিত সেল খুঁজুন।\n2. তাদের প্রার্থীদের সম্পূর্ণ তালিকা একত্র করুন। মোট ঠিক চারটি ভিন্ন অঙ্ক থাকতে হবে; কোনো সেলে অন্য প্রার্থী থাকতে পারবে না। প্রতিটি সেলে চারটি প্রার্থীই থাকার প্রয়োজন নেই।\n3. সরানোর জন্য একটি সম্ভাব্য অঙ্ক বাছুন। এই ইঙ্গিতে সেটি {{targetDigitText}}।\n4. অন্য তিনটি অঙ্ক আলাদা করে যাচাই করুন: প্যাটার্নের যে সেলগুলিতে সেই অঙ্ক আছে, তাদের সবাইকে একে অপরকে দেখতে হবে। তাহলে অঙ্কটি প্যাটার্নের দুটি সেলে বসতে পারে না। কোনো জোড়া ব্যর্থ হলে এই নির্বাচন কাজ করে না।\n5. প্যাটার্নের বাইরে এমন একটি সেল খুঁজুন যাতে {{targetDigitText}} আছে এবং যা এই প্রার্থী থাকা প্যাটার্নের প্রতিটি সেলকে দেখে। সেটি সম্ভাব্য লক্ষ্য। “দেখা” মানে সারি, কলাম বা বাক্স ভাগ করা।"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The four cells 'lock' {{targetDigitText}} within their group. Any outside cell that can see all four must give up {{targetDigitText}}."
+                "title": "এটি কেন কাজ করে তা বুঝুন",
+                "description": "শুধু উদাহরণ — এই অক্ষরগুলি একটি নমুনা বিন্যাস বোঝায়, এই ধাঁধার সেল নয়:\n• A-তে {1, 2, 3, 7} আছে।\n• B-তে {1, 7} এবং C-তে {2, 7} আছে। দুটিই A-এর সারিতে, A-এর বাক্সের বাইরে।\n• D-তে {3, 7} আছে। এটি A-এর বাক্সে, A-এর সারির বাইরে।\n\nঅন্য অঙ্কগুলি যাচাই করুন: A/B-এর দুটি 1 সারি বরাবর একে অপরকে দেখে; A/C-এর দুটি 2-ও তাই; A/D-এর দুটি 3 বাক্সের মধ্যে একে অপরকে দেখে। তাই 1, 2 ও 3 প্রতিটি সর্বাধিক একটি সেল পূরণ করতে পারে। 7 ছাড়া কেবল তিনটি সেল পূরণ করা যেত, কিন্তু সেল আছে চারটি। অন্তত একটিতে 7 থাকতেই হবে।\n\nপ্যাটার্নের বাইরের যে সেল A-এর সারি ও A-এর বাক্স উভয়েই আছে, সেটি সম্ভাব্য চারটি 7-ই দেখে। তাতে 7 থাকলে সরান। একই গণনা প্রমাণ করে যে এই ধাঁধার প্যাটার্নে {{targetDigitText}} থাকতেই হবে।"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "প্যাটার্নটি দেখে এমন সেল থেকে {{digit}} সরান",
+                "description": "{{cells}} থেকে {{digit}} সরান। প্রতিটি লক্ষ্য চার-সেলের প্যাটার্নের সেই সব সেলকে দেখে যেগুলিতে এখনও প্রার্থী {{digit}} আছে। তাদের অন্তত একটিতে {{digit}} থাকতেই হবে। যে প্যাটার্ন-সেলে এই প্রার্থী নেই, লক্ষ্যের সেটি দেখার প্রয়োজন নেই।"
             }
         },
         "w_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the two green cells at {{pincerNamesText}}. They both have the same two candidates. These cells are connected by a 'strong link' (shown as a solid line) on one of those digits. This means: if the linking digit is removed from one cell, the other cell MUST have it. Either way, one of these cells will have {{targetDigitText}}."
+                "title": "{{wingType}} প্যাটার্নটি খুঁজুন",
+                "description": "ঠিক একই দুটি প্রার্থী X ও Y সহ দুটি সেল খুঁজুন। এখানে Y হল সরানোর অঙ্ক: {{targetDigitText}}। এই দুটি সেলের সারি, কলাম বা বাক্স ভাগ করার প্রয়োজন নেই।\n\nএবার একটি আলাদা সারি, কলাম বা বাক্স খুঁজুন যেখানে X-এর ঠিক দুটি সম্ভাব্য স্থান আছে। স্থান দুটিকে A ও B বলুন। প্রথম {X, Y} সেলটিকে A দেখতে হবে, আর দ্বিতীয়টিকে B দেখতে হবে। “দেখা” মানে সারি, কলাম বা বাক্স ভাগ করা। এই সংযোগকারী জোড়া অপরিহার্য; শুধু দুটি মিলে যাওয়া প্রার্থী-জোড়া W-Wing তৈরি করে না।",
+                "descriptionCells": "{{pincerNamesText}}-এর দুটি মিলে যাওয়া সেলে একই দুটি প্রার্থী আছে: {{wingDigitText}}। সরানোর অঙ্কটিকে Y = {{targetDigitText}} এবং অন্য অঙ্কটিকে X = {{linkDigit}} বলুন।\n\nএকটি সারি, কলাম বা বাক্সে X-এর জন্য কেবল দুটি স্থান বাকি আছে: A = {{linkA}} এবং B = {{linkB}} (“/” দিয়ে যুক্ত সেলগুলি একটি স্থান হিসেবে গণ্য)। প্রথম মিলে যাওয়া সেলটি পুরো A দেখে, আর দ্বিতীয়টি পুরো B দেখে। “দেখা” মানে সারি, কলাম বা বাক্স ভাগ করা। এই সংযোগকারী জোড়া অপরিহার্য।"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Because the two cells are connected by a strong link, their 'other' candidate ({{targetDigitText}}) is restricted. Any cell seeing both green cells would conflict with whichever one ends up with {{targetDigitText}}."
+                "title": "এটি কেন কাজ করে তা বুঝুন",
+                "description": "দুটি মিলে যাওয়া সেলই কি Y = {{targetDigitText}} এড়াতে পারে? না:\n1. তাহলে প্রতিটিকে X হতে হবে, যা তার একমাত্র অন্য প্রার্থী।\n2. প্রথমটি A-তে X বাতিল করবে; দ্বিতীয়টি B-তে X বাতিল করবে।\n3. সংযোগকারী জোড়ার সারি, কলাম বা বাক্সে X-এর কোনো স্থান থাকবে না।\n\nতাই অন্তত একটি মিলে যাওয়া সেলকে Y হতেই হবে। শুধু উদাহরণ: দুটি {2, 7} সেল যদি এক জোড়া 2 দিয়ে যুক্ত থাকে, তাদের অন্তত একটি 7 হবে।"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "প্যাটার্নটি দেখে এমন সেল থেকে {{digit}} সরান",
+                "description": "{{cells}} থেকে {{digit}} সরান। তালিকার প্রতিটি লক্ষ্য দুই প্রার্থীর উভয় মিলে যাওয়া সেলকে দেখে। তাদের অন্তত একটিতে {{digit}} থাকতেই হবে, তাই লক্ষ্যে এটি থাকতে পারে না। লক্ষ্যের আলাদা সংযোগকারী জোড়াটি দেখার প্রয়োজন নেই।"
             }
         },
         "generic_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This {{wingType}} pattern connects cells in a way that forces {{targetDigitText}} to appear in specific locations."
+                "title": "{{wingType}} প্যাটার্নটি খুঁজুন",
+                "description": "এই {{wingType}} প্যাটার্ন কয়েকটি সেলকে এমনভাবে যুক্ত করে যে অন্যত্র কিছু প্রার্থী অসম্ভব হয়ে যায়। প্যাটার্নের সেলগুলির বিবরণ এখানে পাওয়া যায়নি, তাই কোনো প্যাটার্ন-সেল চিহ্নিত করা হয়নি; শেষ ধাপে নিশ্চিত অপসারণগুলি চিহ্নিত আছে।",
+                "descriptionCells": "এই {{wingType}} {{count}}টি সেল ব্যবহার করে: {{cells}}। সব মিলিয়ে এগুলিতে কেবল {{count}}টি অঙ্ক থাকতে পারে: {{digits}}।\n\nসরানোর প্রতিটি অঙ্ক ({{targetDigitText}}) আলাদা করে যাচাই করুন এবং অন্য অঙ্কগুলি দেখুন। প্যাটার্নের যে সেলগুলিতে একই অন্য অঙ্ক বসতে পারে, তারা সবাই একে অপরকে দেখে, অর্থাৎ সারি, কলাম বা বাক্স ভাগ করে। তাই সেই অন্য অঙ্কগুলির প্রতিটি প্যাটার্নের সর্বাধিক একটি সেল পূরণ করতে পারে।"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The pattern guarantees {{targetDigitText}} appears in one of the highlighted cells, blocking it elsewhere."
+                "title": "এটি কেন কাজ করে তা বুঝুন",
+                "description": "সরানো অঙ্কটি ({{targetDigitText}}) তার কোনো লক্ষ্য সেলে বসালে প্যাটার্নটির কোনো বৈধ সমাধান থাকে না। তাই প্রার্থীটি সরানো যায়।",
+                "descriptionCells": "ধরুন প্যাটার্নের কোনো সেলেই সরানোর অঙ্কটি ({{targetDigitText}}) নেই। তাহলে {{count}}টি সেলের জন্য কেবল {{otherCount}}টি অঙ্ক বাকি থাকে, এবং প্রতিটি সর্বাধিক একবার ব্যবহার করা যায়। একটি সেলের জন্য কিছুই বাকি থাকবে না, যা অসম্ভব।\n\nতাই প্যাটার্নের অন্তত একটি সেলে ওই অঙ্কটি থাকতেই হবে।"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "{{digit}} সরান",
+                "description": "{{cells}} থেকে {{digit}} সরান। প্যাটার্নটি প্রমাণ করে যে {{digit}} এই সেলগুলির কোনোটিতেই বসতে পারে না।",
+                "descriptionCells": "{{cells}} থেকে {{digit}} সরান। প্রতিটি লক্ষ্য প্যাটার্নের সেই সব সেলকে দেখে যেগুলিতে এখনও প্রার্থী {{digit}} আছে: {{patternCells}}। তাদের অন্তত একটিতে {{digit}} থাকতেই হবে। যে প্যাটার্ন-সেলে এই প্রার্থী নেই, লক্ষ্যের সেটি দেখার প্রয়োজন নেই।"
             }
         },
         "kite": {

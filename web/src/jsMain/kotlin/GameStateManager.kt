@@ -14,9 +14,15 @@ import HintPlacement
  * Manages game state persistence in localStorage
  */
 object GameStateManager {
+    // Other tabs compare these stamps. Even two moves in one millisecond must be ordered.
+    internal fun nextPlayTimestamp(previous: Long): Long =
+        if (previous == Long.MAX_VALUE) previous else maxOf(currentTimeMillis(), previous + 1)
+
     var storageWarning: String? = null
         private set
     private val unreadableKeys = mutableSetOf<String>()
+    // Games begun while saves could not be read, so an existing save may not have been noticed
+    private val startedBlind = mutableSetOf<String>()
 
     fun recoveryData(): String = json.encodeToString(mapOf(
         SAVED_GAMES_KEY to localStorage.getItem(SAVED_GAMES_KEY),
@@ -36,6 +42,7 @@ object GameStateManager {
     private const val CANDIDATE_MODE_KEY = "nice_sudoku_candidate_mode"
     private const val TRACK_PLAY_TIME_KEY = "nice_sudoku_track_play_time"
     private const val HINT_PLACEMENT_KEY = "nice_sudoku_hint_placement"
+    private const val KEEP_NUMBER_KEY = "nice_sudoku_keep_number_selected"
     
     private val json = Json { 
         ignoreUnknownKeys = true
@@ -49,11 +56,16 @@ object GameStateManager {
     fun saveGame(state: SavedGameState) {
         val games = loadAllGames().toMutableMap()
         if (SAVED_GAMES_KEY in unreadableKeys) return
+        if (state.puzzleId in startedBlind) {
+            // Readable again: keep a save that was there all along rather than replacing it
+            if (state.puzzleId in games) return
+            startedBlind.remove(state.puzzleId)
+        }
         games[state.puzzleId] = state
         
         try {
             localStorage[SAVED_GAMES_KEY] = json.encodeToString(games)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error saving game: ${e.message}")
         }
@@ -67,6 +79,12 @@ object GameStateManager {
     }
     
     /**
+     * Whether [state] is still the newest record of its game: neither deleted nor saved again since.
+     */
+    fun isLatest(state: SavedGameState): Boolean =
+        loadGame(state.puzzleId)?.let { it.lastPlayedTimestamp <= state.lastPlayedTimestamp } == true
+
+    /**
      * Load all saved games
      */
     fun loadAllGames(): Map<String, SavedGameState> {
@@ -75,9 +93,10 @@ object GameStateManager {
             if (data != null) {
                 json.decodeFromString<Map<String, SavedGameState>>(data).also { unreadableKeys.remove(SAVED_GAMES_KEY) }
             } else {
+                unreadableKeys.remove(SAVED_GAMES_KEY)
                 emptyMap()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             unreadableKeys.add(SAVED_GAMES_KEY)
             storageWarning = "Saved data could not be read. It has been preserved; export a recovery copy before making changes."
             console.log("Error loading games: ${e.message}")
@@ -94,7 +113,7 @@ object GameStateManager {
         games.remove(puzzleId)
         try {
             localStorage[SAVED_GAMES_KEY] = json.encodeToString(games)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error deleting game: ${e.message}")
         }
@@ -126,7 +145,8 @@ object GameStateManager {
                 title = state.title,
                 author = state.author,
                 authorContact = state.authorContact,
-                description = state.description
+                description = state.description,
+                timeUntracked = state.timeUntracked
             )
         }.sortedByDescending { it.lastPlayedTimestamp }
     }
@@ -142,10 +162,14 @@ object GameStateManager {
      * Set current game ID
      */
     fun setCurrentGameId(puzzleId: String?) {
-        if (puzzleId != null) {
-            localStorage[CURRENT_GAME_KEY] = puzzleId
-        } else {
-            localStorage.removeItem(CURRENT_GAME_KEY)
+        try {
+            if (puzzleId != null) {
+                localStorage[CURRENT_GAME_KEY] = puzzleId
+            } else {
+                localStorage.removeItem(CURRENT_GAME_KEY)
+            }
+        } catch (e: Throwable) {
+            console.log("Error saving current game: ${e.message}")
         }
     }
     
@@ -153,7 +177,11 @@ object GameStateManager {
      * Get current game ID
      */
     fun getCurrentGameId(): String? {
-        return localStorage[CURRENT_GAME_KEY]
+        return try {
+            localStorage[CURRENT_GAME_KEY]
+        } catch (e: Throwable) {
+            null
+        }
     }
     
     /**
@@ -181,7 +209,7 @@ object GameStateManager {
             } else {
                 HighlightMode.PENCIL
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             HighlightMode.PENCIL
         }
     }
@@ -204,7 +232,7 @@ object GameStateManager {
                 "ADVANCED", "MULTI_SELECT_NOTES" -> PlayMode.MULTI_SELECT_NOTES
                 else -> PlayMode.PLACE
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             PlayMode.PLACE
         }
     }
@@ -216,7 +244,7 @@ object GameStateManager {
     fun setHideCompleted(hide: Boolean) {
         try {
             localStorage[HIDE_COMPLETED_KEY] = hide.toString()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving hide completed preference: ${e.message}")
         }
     }
@@ -227,7 +255,7 @@ object GameStateManager {
     fun getHideCompleted(): Boolean {
         return try {
             localStorage[HIDE_COMPLETED_KEY]?.toBoolean() ?: true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             true
         }
     }
@@ -238,7 +266,7 @@ object GameStateManager {
     fun getLastSeenVersion(): String? {
         return try {
             localStorage[LAST_SEEN_VERSION_KEY]
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }
     }
@@ -249,7 +277,7 @@ object GameStateManager {
     fun setLastSeenVersion(version: String) {
         try {
             localStorage[LAST_SEEN_VERSION_KEY] = version
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving last seen version: ${e.message}")
         }
     }
@@ -261,7 +289,7 @@ object GameStateManager {
         return try {
             val name = localStorage[THEME_KEY]
             if (name != null) Theme.valueOf(name) else Theme.DARK
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Theme.DARK
         }
     }
@@ -272,7 +300,7 @@ object GameStateManager {
     fun setTheme(theme: Theme) {
         try {
             localStorage[THEME_KEY] = theme.name
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving theme preference: ${e.message}")
         }
     }
@@ -284,7 +312,7 @@ object GameStateManager {
         return try {
             val name = localStorage[MISTAKE_DETECTION_KEY]
             if (name != null) MistakeDetectionMode.valueOf(name) else MistakeDetectionMode.CANDIDATE
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             MistakeDetectionMode.CANDIDATE
         }
     }
@@ -295,7 +323,7 @@ object GameStateManager {
     fun setMistakeDetectionMode(mode: MistakeDetectionMode) {
         try {
             localStorage[MISTAKE_DETECTION_KEY] = mode.name
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving mistake detection mode: ${e.message}")
         }
     }
@@ -307,7 +335,7 @@ object GameStateManager {
         return try {
             val name = localStorage[CANDIDATE_MODE_KEY]
             if (name != null) CandidateMode.valueOf(name) else CandidateMode.AUTO
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             CandidateMode.AUTO
         }
     }
@@ -318,7 +346,7 @@ object GameStateManager {
     fun setCandidateMode(mode: CandidateMode) {
         try {
             localStorage[CANDIDATE_MODE_KEY] = mode.name
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving candidate mode: ${e.message}")
         }
     }
@@ -333,7 +361,7 @@ object GameStateManager {
                 "false" -> false
                 else -> true
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             true
         }
     }
@@ -341,7 +369,7 @@ object GameStateManager {
     fun setTrackPlayTime(enabled: Boolean) {
         try {
             localStorage[TRACK_PLAY_TIME_KEY] = if (enabled) "true" else "false"
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving track play time preference: ${e.message}")
         }
     }
@@ -353,7 +381,7 @@ object GameStateManager {
         return try {
             val name = localStorage[HINT_PLACEMENT_KEY]
             if (name != null) HintPlacement.valueOf(name) else HintPlacement.AUTO
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             HintPlacement.AUTO
         }
     }
@@ -364,11 +392,30 @@ object GameStateManager {
     fun setHintPlacement(placement: HintPlacement) {
         try {
             localStorage[HINT_PLACEMENT_KEY] = placement.name
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             console.log("Error saving hint placement preference: ${e.message}")
         }
     }
     
+    /**
+     * Whether a number stays selected after being entered into a selected cell (default: false).
+     */
+    fun getKeepNumberSelected(): Boolean {
+        return try {
+            localStorage[KEEP_NUMBER_KEY] == "true"
+        } catch (e: Throwable) {
+            false
+        }
+    }
+
+    fun setKeepNumberSelected(keep: Boolean) {
+        try {
+            localStorage[KEEP_NUMBER_KEY] = keep.toString()
+        } catch (e: Throwable) {
+            console.log("Error saving number entry preference: ${e.message}")
+        }
+    }
+
     /**
      * Save a custom puzzle to the library
      * Updates existing puzzle if it already exists (by ID), otherwise adds new
@@ -388,7 +435,7 @@ object GameStateManager {
         
         try {
             localStorage[CUSTOM_PUZZLES_KEY] = json.encodeToString(puzzles)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error saving custom puzzle: ${e.message}")
         }
@@ -403,9 +450,10 @@ object GameStateManager {
             if (data != null) {
                 json.decodeFromString<List<PuzzleDefinition>>(data).also { unreadableKeys.remove(CUSTOM_PUZZLES_KEY) }
             } else {
+                unreadableKeys.remove(CUSTOM_PUZZLES_KEY)
                 emptyList()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             unreadableKeys.add(CUSTOM_PUZZLES_KEY)
             storageWarning = "Saved data could not be read. It has been preserved; export a recovery copy before making changes."
             console.log("Error loading custom puzzles: ${e.message}")
@@ -422,7 +470,7 @@ object GameStateManager {
         puzzles.removeAll { it.id == puzzleId }
         try {
             localStorage[CUSTOM_PUZZLES_KEY] = json.encodeToString(puzzles)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
             console.log("Error deleting custom puzzle: ${e.message}")
         }
@@ -438,6 +486,7 @@ object GameStateManager {
      */
     fun createNewGame(puzzle: PuzzleDefinition, solution: String? = null): SavedGameState {
         val initialState = initialCurrentStateString(puzzle.puzzleString)
+        if (SAVED_GAMES_KEY in unreadableKeys) startedBlind.add(puzzle.id)
         
         return SavedGameState(
             puzzleId = puzzle.id,
@@ -469,7 +518,7 @@ object GameStateManager {
             CandidateMode.AUTO -> "0".repeat(729)
             CandidateMode.MANUAL -> "1".repeat(729)
         }
-        return puzzleString + eliminationString
+        return puzzleString.replace('.', '0') + eliminationString
     }
     
     /**
@@ -493,7 +542,7 @@ object GameStateManager {
             mistakeCount = currentGame.mistakeCount + (if (newMistake) 1 else 0),
             hintCount = currentGame.hintCount + (if (newHint) 1 else 0),
             isCompleted = isComplete,
-            lastPlayedTimestamp = currentTimeMillis()
+            lastPlayedTimestamp = nextPlayTimestamp(currentGame.lastPlayedTimestamp)
         )
     }
     

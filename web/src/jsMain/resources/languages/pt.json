@@ -104,7 +104,13 @@
             "candidate": "Candidato",
             "offDesc": "Sem detecção de erros - jogue sem feedback",
             "placementDesc": "Avisa ao colocar um número incorreto em uma célula",
-            "candidateDesc": "Avisa sobre colocações incorretas E remoção de candidatos corretos"
+            "candidateDesc": "Avisa sobre colocações incorretas E remoção de candidatos corretos",
+            "numberEntry": "Introdução de números",
+            "numberEntryDesc": "Escolha o que acontece a um número depois de o introduzir numa célula selecionada",
+            "numberEntryOnce": "Limpar após introduzir",
+            "numberEntryOnceDesc": "O número é colocado na célula selecionada e deixa de estar selecionado. Para preencher várias células com um número, escolha primeiro o número sem nenhuma célula vazia selecionada.",
+            "numberEntryKeep": "Manter o número selecionado",
+            "numberEntryKeepDesc": "O número continua selecionado após cada entrada, pelo que a próxima célula vazia que escolher também o recebe."
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "Dicas",
                 "difficulty": "Dificuldade",
                 "close": "Fechar",
-                "nextGame": "Próximo Jogo"
+                "nextGame": "Próximo Jogo",
+                "timeNotTracked": "Não registado"
             },
             "version": {
                 "title": "O que há de novo",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "Técnicas Usadas",
                 "close": "Fechar",
                 "playPuzzle": "Jogar Quebra-cabeça"
+            },
+            "restart": {
+                "title": "Reiniciar este puzzle?",
+                "message": "O progresso, as notas, o tempo e as estatísticas deste puzzle serão apagados definitivamente.",
+                "confirm": "Reiniciar",
+                "cancel": "Cancelar"
+            },
+            "nextGame": {
+                "completedTitle": "Concluiu todos os puzzles da categoria {{category}}!",
+                "completedMessage": "Experimente outra categoria ou procure nos seus puzzles um favorito para jogar de novo.",
+                "startedTitle": "Sem puzzles novos: {{category}}",
+                "startedMessage": "Já começou todos os puzzles desta categoria. Continue um deles ou experimente outra categoria.",
+                "resume": "Retomar um jogo",
+                "tryCategory": "Experimentar {{category}}",
+                "browse": "Procurar puzzles"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "Nenhum quebra-cabeça disponível para esta categoria.",
             "resume": "Retomar",
             "delete": "🗑️",
+            "confirmDelete": "Excluir",
+            "deleteWarning": "Seu progresso será excluído permanentemente.",
             "deleteTitle": "Excluir Jogo Salvo",
             "gameDeleted": "Jogo excluído",
             "completed": "✓ Concluído",
@@ -215,7 +239,8 @@
             "play": "Jogar",
             "deleteCustomPuzzle": "Excluir Quebra-cabeça Personalizado",
             "customPuzzleDeleted": "Quebra-cabeça personalizado excluído",
-            "puzzleInfo": "Informações do Quebra-cabeça"
+            "puzzleInfo": "Informações do Quebra-cabeça",
+            "view": "Ver"
         },
         "help": {
             "title": "Ajuda",
@@ -240,7 +265,7 @@
             "numberEntry": "Entrada de Número",
             "basicEntry": "Entrada Básica",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": Insere números dependendo do modo de jogo:",
+            "numberKeysDesc": ": Com uma célula vazia selecionada, introduz o número nessa célula (ou alterna uma nota no modo Notas). Caso contrário, seleciona o número, ou desmarca-o se já estiver selecionado",
             "fastMode": "Modo Rápido",
             "fastModeDesc": ": Seleciona um número para destacar. Se uma célula for selecionada, aplica o número àquela célula",
             "advancedMode": "Modo Avançado",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "Selecione uma célula vazia e depois um número para o introduzir. Ou selecione primeiro um número e clique em cada célula que o deve receber; selecione o número de novo ou prima Escape para parar.",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -433,7 +458,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "Não há mais puzzles novos em {{category}}. Escolha um puzzle para continuar.",
+            "solutionReady": "Solução verificada. A deteção de erros está ativa neste puzzle.",
+            "solutionUnverified": "Este puzzle não tem uma única solução verificada, por isso os erros não são contados."
         }
     },
     "hints": {
@@ -588,11 +616,11 @@
             },
             "step2": {
                 "title": "Seguir a lógica",
-                "description": "Vamos seguir a cadeia passo a passo:\n\n{{chainSteps}}\n\nAs extremidades da cadeia são críticas - qualquer célula que possa 'ver' ambas as extremidades não pode ter o candidato alvo."
+                "description": "Vamos seguir a cadeia passo a passo (✗ = o candidato é falso, ✓ = o candidato é verdadeiro; com várias células, ✓ significa que o dígito está em uma delas e ✗ que não está em nenhuma):\n\n{{chainLinks}}\n\nEm uma cadeia aberta com links fortes nas duas extremidades, se a primeira extremidade for falsa, a última tem de ser verdadeira. Por isso, um candidato em conflito com ambas as extremidades é impossível. Em ciclos ou outras formas de cadeia, siga as implicações ao longo da cadeia até a contradição ou o valor forçado. “Conflito” significa que dois candidatos não podem ser ambos verdadeiros: por exemplo, o mesmo dígito em células que compartilham uma linha, coluna ou bloco, ou dígitos diferentes em uma mesma célula."
             },
             "step3": {
                 "title": "Fazer a eliminação",
-                "description": "A cadeia prova que {{digits}} não podem estar em {{cells}}. Por quê? Porque as extremidades da cadeia criam uma 'armadilha': não importa qual extremidade seja verdadeira, a célula de eliminação veria uma célula que tem o candidato. Remova {{digits}} de: {{cells}}."
+                "description": "Remova apenas estes candidatos, que a cadeia prova serem impossíveis:\n{{actions}}"
             }
         },
         "als": {
@@ -842,66 +870,77 @@
         "xy_wing": {
             "step1": {
                 "title": "Encontrar o padrão {{wingType}}",
-                "description": "Olhe para a célula amarela em {{pivotName}} - ela é chamada de 'dobradiça' (pivot) e tem exatamente dois candidatos. Agora olhe para as duas células verdes em {{pincerNamesText}} - estas são as 'pinças' (pincers). Cada pinça compartilha um candidato com a dobradiça, mas ambas têm {{targetDigitText}} em comum. Aqui está a chave: não importa qual candidato vá na dobradiça, uma das pinças DEVE acabar com {{targetDigitText}}."
+                "description": "Olhe para a célula amarela em {{pivotName}} - ela é chamada de 'dobradiça' (pivot) e tem exatamente dois candidatos. Agora olhe para as duas células verdes em {{pincerNamesText}} - estas são as 'pinças' (pincers). Cada pinça compartilha um candidato com a dobradiça, mas ambas têm {{targetDigitText}} em comum. Aqui está a chave: não importa qual candidato vá na dobradiça, uma das pinças DEVE acabar com {{targetDigitText}}.",
+                "descriptionPattern": "Procure uma célula com exatamente dois candidatos {X, Y} (a dobradiça) e mais duas células que compartilhem, cada uma, uma linha, coluna ou bloco com ela (as pinças). As pinças também têm dois candidatos cada.\n\nSuas listas completas devem ser: uma pinça {X, Z} e a outra {Y, Z}. Z é {{targetDigitText}}. Os detalhes das células do padrão não estão disponíveis aqui, então use isto como guia de reconhecimento; a última etapa marca as eliminações confirmadas."
             },
             "step2": {
                 "title": "Entender por que funciona",
-                "description": "Como uma pinça DEVE ter {{targetDigitText}}, qualquer célula que possa ver AMBAS as pinças não pode ter {{targetDigitText}}. Ela entraria em conflito com qualquer pinça que acabasse com aquele dígito. A linha sólida mostra que uma pinça deve ser verdadeira para {{targetDigitText}}."
+                "description": "Como uma pinça DEVE ter {{targetDigitText}}, qualquer célula que possa ver AMBAS as pinças não pode ter {{targetDigitText}}. Ela entraria em conflito com qualquer pinça que acabasse com aquele dígito."
             },
             "step3": {
-                "title": "Remover {{digit}} de células que veem o padrão"
+                "title": "Remover {{digit}} de células que veem o padrão",
+                "description": "Remova {{digit}} de {{cells}}. Cada uma dessas células compartilha uma linha, coluna ou bloco com AMBAS as pinças, e uma das pinças deve conter {{digit}}. A célula-alvo não precisa ver a dobradiça."
             }
         },
         "xyz_wing": {
             "step1": {
                 "title": "Encontrar o padrão {{wingType}}",
-                "description": "Olhe para a célula amarela em {{pivotName}} - ela tem três candidatos: {{wingDigitText}}. As duas células verdes em {{pincerNamesText}} compartilham cada uma dois daqueles candidatos com a dobradiça. O dígito {{targetDigitText}} aparece em TODAS as três células. Como cada resultado força {{targetDigitText}} para uma destas células, qualquer célula que possa ver as três não pode ter {{targetDigitText}}."
+                "description": "A célula central (a dobradiça) em {{pivotName}} só pode ser um de três dígitos: {{wingDigitText}}. As outras duas células (as pinças) em {{pincerNamesText}} só admitem, cada uma, dois desses dígitos. Ambas veem a dobradiça, ou seja, compartilham uma linha, coluna ou bloco com ela.\n\nChame o dígito comum de Z = {{targetDigitText}} e os outros dois de X e Y. Não há outros candidatos possíveis: dobradiça no máximo {X, Y, Z}, uma pinça no máximo {X, Z}, a outra pinça no máximo {Y, Z}. Se você já riscou algum deles, essa opção fica simplesmente descartada.",
+                "descriptionPattern": "Procure uma célula central (a dobradiça) com três candidatos e mais duas células que compartilhem, cada uma, uma linha, coluna ou bloco com ela (as pinças). As pinças têm dois candidatos cada.\n\nAs listas completas devem ser: dobradiça {X, Y, Z}, uma pinça {X, Z}, a outra {Y, Z}. Z é {{targetDigitText}}. Os detalhes das células do padrão não estão disponíveis aqui, então use isto como guia de reconhecimento; a última etapa marca as eliminações confirmadas."
             },
             "step2": {
                 "title": "Entender por que funciona",
-                "description": "As três células formam um 'grupo fechado' para {{targetDigitText}}. Não importa o que aconteça, {{targetDigitText}} acabará em uma delas. Qualquer célula que veja as três é bloqueada de ter {{targetDigitText}}."
+                "description": "Teste cada opção para a dobradiça:\n• Se for X, a pinça {X, Z} não pode ser X, então deve ser Z.\n• Se for Y, a pinça {Y, Z} deve ser Z.\n• Se for Z, a própria dobradiça contém Z.\n\nApenas um exemplo: dobradiça {2, 5, 7}, pinças {2, 7} e {5, 7}. Um 2 na dobradiça força 7 na primeira pinça; um 5 força 7 na segunda; um 7 já está na dobradiça. Uma das três células sempre contém 7. Neste puzzle, esse dígito comum é {{targetDigitText}}."
             },
             "step3": {
-                "title": "Remover {{digit}} de células que veem o padrão"
+                "title": "Remover {{digit}} de células que veem o padrão",
+                "description": "Remova {{digit}} de {{cells}}. Cada uma dessas células compartilha uma linha, coluna ou bloco com a dobradiça E com cada uma das duas pinças. Onde quer que {{digit}} fique entre essas três células, ele descarta {{digit}} aqui."
             }
         },
         "wxyz_wing": {
             "step1": {
                 "title": "Encontrar o padrão {{wingType}}",
-                "description": "Este padrão usa quatro células que juntas contêm quatro candidatos diferentes. O dígito {{targetDigitText}} é especial - ele aparece de uma forma que garante que uma destas células o terá. Pense nisso como dança das cadeiras: {{targetDigitText}} deve sentar-se em algum lugar neste grupo."
+                "description": "Verifique o padrão passo a passo:\n1. Comece onde uma linha ou coluna cruza um bloco. Procure quatro células não resolvidas distribuídas nessa linha ou coluna e dentro desse bloco.\n2. Junte as listas COMPLETAS de candidatos. Deve haver exatamente quatro dígitos diferentes no total; nenhuma célula pode ter outro candidato. Nem toda célula precisa ter os quatro.\n3. Escolha um possível dígito de eliminação. Nesta dica é {{targetDigitText}}.\n4. Verifique separadamente cada um dos OUTROS três dígitos: todas as células do padrão que o contêm devem ver umas às outras. Assim esse dígito não pode preencher duas células do padrão. Se algum par falhar, esta escolha não funciona.\n5. Procure fora do padrão uma célula que contenha {{targetDigitText}} e veja todas as células do padrão que têm esse candidato. É um possível alvo. “Ver” significa compartilhar uma linha, coluna ou bloco."
             },
             "step2": {
                 "title": "Entender por que funciona",
-                "description": "As quatro células 'bloqueiam' {{targetDigitText}} dentro de seu grupo. Qualquer célula externa que possa ver as quatro deve abrir mão de {{targetDigitText}}."
+                "description": "Apenas um exemplo: as letras descrevem uma disposição de amostra, não células deste puzzle:\n• A tem {1, 2, 3, 7}.\n• B tem {1, 7} e C tem {2, 7}. Ambas estão na linha de A, fora do bloco de A.\n• D tem {3, 7}. Está no bloco de A, fora da linha de A.\n\nVerifique os outros dígitos: os dois 1 em A/B se veem pela linha; os dois 2 em A/C também; os dois 3 em A/D se veem pelo bloco. Portanto, 1, 2 e 3 podem preencher no máximo uma célula cada. Sem o 7, só três células poderiam ser preenchidas, mas são quatro. Pelo menos uma deve ser 7.\n\nUma célula fora do padrão que esteja na linha e no bloco de A vê os quatro possíveis 7. Remova o 7 dela, se houver. A mesma contagem prova que o padrão deste puzzle deve conter {{targetDigitText}}."
             },
             "step3": {
-                "title": "Remover {{digit}} de células que veem o padrão"
+                "title": "Remover {{digit}} de células que veem o padrão",
+                "description": "Remova {{digit}} de {{cells}}. Cada alvo vê TODAS as células do padrão de quatro células que ainda têm o candidato {{digit}}. Pelo menos uma delas deve contê-lo. O alvo não precisa ver uma célula do padrão que não tenha esse candidato."
             }
         },
         "w_wing": {
             "step1": {
                 "title": "Encontrar o padrão {{wingType}}",
-                "description": "Olhe para as duas células verdes em {{pincerNamesText}}. Ambas têm os mesmos dois candidatos. Estas células estão conectadas por um 'link forte' (mostrado como uma linha sólida) em um daqueles dígitos. Isto significa: se o dígito de ligação for removido de uma célula, a outra célula DEVE tê-lo. De qualquer forma, uma destas células terá {{targetDigitText}}."
+                "description": "Procure duas células com exatamente os mesmos dois candidatos, X e Y. Aqui Y é o dígito a remover: {{targetDigitText}}. As duas células não precisam compartilhar linha, coluna ou bloco.\n\nAgora procure outra linha, coluna ou bloco com exatamente dois lugares possíveis para X. Chame esses lugares de A e B. A primeira célula {X, Y} deve ver A, e a segunda deve ver B. “Ver” significa compartilhar uma linha, coluna ou bloco. Esse par de ligação é essencial; dois pares de candidatos iguais, sozinhos, não formam um W-Wing.",
+                "descriptionCells": "As duas células iguais em {{pincerNamesText}} têm os mesmos dois candidatos: {{wingDigitText}}. Chame o dígito a remover de Y = {{targetDigitText}} e o outro de X = {{linkDigit}}.\n\nEm uma linha, coluna ou bloco restam apenas dois lugares para X: A = {{linkA}} e B = {{linkB}} (células unidas por “/” contam como um só lugar). A primeira célula igual vê todo A, e a segunda vê todo B. “Ver” significa compartilhar uma linha, coluna ou bloco. Esse par de ligação é essencial."
             },
             "step2": {
                 "title": "Entender por que funciona",
-                "description": "Como as duas células estão conectadas por um link forte, seu 'outro' candidato ({{targetDigitText}}) é restrito. Qualquer célula vendo ambas as células verdes entraria em conflito com qualquer uma que acabasse com {{targetDigitText}}."
+                "description": "As duas células iguais poderiam evitar Y = {{targetDigitText}}? Não:\n1. Cada uma teria de ser X, seu único outro candidato.\n2. A primeira descartaria X em A; a segunda descartaria X em B.\n3. Não sobraria lugar para X na linha, coluna ou bloco do par de ligação.\n\nPortanto, pelo menos uma das células iguais deve ser Y. Apenas um exemplo: com duas células {2, 7} ligadas por um par de 2, pelo menos uma delas deve ser 7."
             },
             "step3": {
-                "title": "Remover {{digit}} de células que veem o padrão"
+                "title": "Remover {{digit}} de células que veem o padrão",
+                "description": "Remova {{digit}} de {{cells}}. Cada alvo listado vê AMBAS as células iguais de dois candidatos. Pelo menos uma delas deve conter {{digit}}, então o alvo não pode. O alvo não precisa ver o par de ligação."
             }
         },
         "generic_wing": {
             "step1": {
                 "title": "Encontrar o padrão {{wingType}}",
-                "description": "Este padrão {{wingType}} conecta células de uma forma que força {{targetDigitText}} a aparecer em locais específicos."
+                "description": "Este padrão {{wingType}} liga várias células de forma que certos candidatos se tornam impossíveis em outros lugares. Os detalhes das células do padrão não estão disponíveis aqui, então nenhuma é marcada; a última etapa marca as eliminações confirmadas.",
+                "descriptionCells": "Este {{wingType}} usa {{count}} células: {{cells}}. Juntas, elas só podem conter {{count}} dígitos: {{digits}}.\n\nVerifique separadamente cada dígito a remover ({{targetDigitText}}) e olhe para os outros dígitos. Todas as células do padrão que podem conter um mesmo outro dígito veem umas às outras, ou seja, compartilham uma linha, coluna ou bloco. Assim, cada um desses outros dígitos pode preencher no máximo uma célula do padrão."
             },
             "step2": {
                 "title": "Entender por que funciona",
-                "description": "O padrão garante que {{targetDigitText}} apareça em uma das células destacadas, bloqueando-o em outro lugar."
+                "description": "Colocar um dígito removido ({{targetDigitText}}) em uma de suas células-alvo deixaria o padrão sem nenhuma solução válida. Por isso o candidato pode sair.",
+                "descriptionCells": "Suponha que nenhuma célula do padrão contivesse o dígito a remover ({{targetDigitText}}). Restariam apenas {{otherCount}} dígitos para {{count}} células, e cada um pode ser usado no máximo uma vez. Uma célula ficaria sem nada, o que é impossível.\n\nPortanto, pelo menos uma das células do padrão deve conter esse dígito."
             },
             "step3": {
-                "title": "Remover {{digit}} de células que veem o padrão"
+                "title": "Remover {{digit}}",
+                "description": "Remova {{digit}} de {{cells}}. O padrão prova que {{digit}} não pode ficar em nenhuma dessas células.",
+                "descriptionCells": "Remova {{digit}} de {{cells}}. Cada alvo vê TODAS as células do padrão que ainda têm o candidato {{digit}}: {{patternCells}}. Pelo menos uma delas deve contê-lo. O alvo não precisa ver uma célula do padrão que não tenha esse candidato."
             }
         },
         "kite": {

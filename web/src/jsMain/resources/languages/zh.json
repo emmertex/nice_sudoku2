@@ -104,7 +104,13 @@
             "candidate": "候选",
             "offDesc": "无错误检测 - 无反馈游戏",
             "placementDesc": "在单元格中放置错误数字时发出警报",
-            "candidateDesc": "对错误放置和移除正确候选数字发出警报"
+            "candidateDesc": "对错误放置和移除正确候选数字发出警报",
+            "numberEntry": "数字输入",
+            "numberEntryDesc": "选择在选中的单元格中输入数字后如何处理该数字",
+            "numberEntryOnce": "输入后取消选中",
+            "numberEntryOnceDesc": "数字填入选中的单元格后即取消选中。若要用同一数字填写多个单元格，请在没有选中空单元格时先选择数字。",
+            "numberEntryKeep": "保持数字选中",
+            "numberEntryKeepDesc": "每次输入后数字保持选中，您选择的下一个空单元格也会填入该数字。"
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "提示",
                 "difficulty": "难度",
                 "close": "关闭",
-                "nextGame": "下一局"
+                "nextGame": "下一局",
+                "timeNotTracked": "未记录"
             },
             "version": {
                 "title": "新功能",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "使用的技巧",
                 "close": "关闭",
                 "playPuzzle": "玩此谜题"
+            },
+            "restart": {
+                "title": "重新开始此谜题？",
+                "message": "此谜题的进度、笔记、用时和统计数据将被永久清除。",
+                "confirm": "重新开始",
+                "cancel": "取消"
+            },
+            "nextGame": {
+                "completedTitle": "您已完成“{{category}}”类别的所有谜题！",
+                "completedMessage": "试试其他类别，或浏览谜题重玩喜欢的一局。",
+                "startedTitle": "没有新的“{{category}}”谜题",
+                "startedMessage": "此类别的谜题您都已开始。请继续其中一局，或试试其他类别。",
+                "resume": "继续游戏",
+                "tryCategory": "试试“{{category}}”",
+                "browse": "浏览谜题"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "此类别没有可用的谜题。",
             "resume": "继续",
             "delete": "🗑️",
+            "confirmDelete": "删除",
+            "deleteWarning": "此操作将永久删除你的游戏进度。",
             "deleteTitle": "删除已保存的游戏",
             "gameDeleted": "游戏已删除",
             "completed": "✓ 已完成",
@@ -215,7 +239,8 @@
             "play": "玩",
             "deleteCustomPuzzle": "删除自定义谜题",
             "customPuzzleDeleted": "自定义谜题已删除",
-            "puzzleInfo": "谜题信息"
+            "puzzleInfo": "谜题信息",
+            "view": "查看"
         },
         "help": {
             "title": "帮助",
@@ -240,7 +265,7 @@
             "numberEntry": "数字输入",
             "basicEntry": "基本输入",
             "numberKeys": "1-9",
-            "numberKeysDesc": "：根据游戏模式输入数字：",
+            "numberKeysDesc": "：选中空单元格时，将数字填入该单元格（笔记模式下切换笔记）。否则选中该数字；若已选中则取消",
             "fastMode": "快速模式",
             "fastModeDesc": "：选择要高亮显示的数字。如果已选择单元格，则将数字应用于该单元格",
             "advancedMode": "高级模式",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "先选择空单元格，再选择数字填入。也可以先选择数字，再点击每个要填入的单元格；再次选择该数字或按 Escape 结束。",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -433,7 +458,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "“{{category}}”类别没有新谜题了。请选择一个谜题继续。",
+            "solutionReady": "解答已验证。此谜题已启用错误检测。",
+            "solutionUnverified": "此谜题没有经过验证的唯一解，因此不计错误。"
         }
     },
     "hints": {
@@ -588,11 +616,11 @@
             },
             "step2": {
                 "title": "遵循逻辑",
-                "description": "让我们一步步遵循这条链：\n\n{{chainSteps}}\n\n链条的端点至关重要——任何能同时“看到”两个端点的单元格都不能包含目标候选数。"
+                "description": "让我们一步步遵循这条链（✗ = 该候选数为假，✓ = 该候选数为真；如果列出多个单元格，✓ 表示该数字在其中一个单元格中，✗ 表示不在其中任何一个）：\n\n{{chainLinks}}\n\n对于两端都是强链接的开放链，如果第一个端点为假，最后一个端点就必须为真。因此，与两个端点都冲突的候选数不可能成立。对于环或其他形式的链，请沿着链逐步推导，直到出现矛盾或得到被迫的数值。“冲突”是指两个候选数不能同时为真：例如同行、同列或同宫的单元格中的相同数字，或同一单元格中的不同数字。"
             },
             "step3": {
                 "title": "进行排除",
-                "description": "链条证明了 {{digits}} 不能在 {{cells}} 中。为什么？因为链条的端点创造了一个“陷阱”：无论哪个端点为真，被排除的单元格都会看到一个包含该候选数的单元格。从以下位置移除 {{digits}}：{{cells}}。"
+                "description": "只移除下列被链条证明不可能的候选数：\n{{actions}}"
             },
             "als": {
                 "step1": {
@@ -1290,67 +1318,78 @@
         },
         "xy_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it's called the 'hinge' and has exactly two candidates. Now look at the two green cells at {{pincerNamesText}} - these are the 'pincers'. Each pincer shares one candidate with the hinge, but they both have {{targetDigitText}} in common. Here's the key: no matter which candidate goes in the hinge, one of the pincers MUST end up with {{targetDigitText}}."
+                "title": "寻找 {{wingType}} 模式",
+                "description": "看 {{pivotName}} 处的黄色单元格——它被称为“铰链”，恰好有两个候选数。现在看 {{pincerNamesText}} 处的两个绿色单元格——这些是“钳子”。每个钳子与铰链共享一个候选数，但它们都有共同的 {{targetDigitText}}。关键点在于：无论铰链中填入哪个候选数，其中一个钳子最终必须填入 {{targetDigitText}}。",
+                "descriptionPattern": "寻找一个恰好有两个候选数 {X, Y} 的单元格（铰链），再找两个各自与它同行、同列或同宫的单元格（钳子）。两个钳子也各有两个候选数。\n\n它们的完整候选数必须是：一个钳子 {X, Z}，另一个 {Y, Z}。Z 是 {{targetDigitText}}。此处没有模式单元格的详细信息，请把这段说明当作识别指南；最后一步会标出已确认的排除。"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Since one pincer MUST have {{targetDigitText}}, any cell that can see BOTH pincers cannot have {{targetDigitText}}. It would conflict with whichever pincer ends up with that digit. The solid line shows that one pincer must be true for {{targetDigitText}}."
+                "title": "理解其原理",
+                "description": "由于其中一个钳子必须包含 {{targetDigitText}}，任何能同时看到两个钳子的单元格都不能包含 {{targetDigitText}}。它会与最终包含该数字的那个钳子发生冲突。"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "从看到该模式的单元格中移除 {{digit}}",
+                "description": "从 {{cells}} 中移除 {{digit}}。这些单元格都与两个钳子分别同行、同列或同宫，而其中一个钳子必须是 {{digit}}。目标单元格不需要看到铰链。"
             }
         },
         "xyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it has three candidates: {{wingDigitText}}. The two green cells at {{pincerNamesText}} each share two of those candidates with the hinge. The digit {{targetDigitText}} appears in ALL three cells. Since every outcome forces {{targetDigitText}} into one of these cells, any cell that can see all three cannot have {{targetDigitText}}."
+                "title": "寻找 {{wingType}} 模式",
+                "description": "{{pivotName}} 处的中心单元格（铰链）只能是三个数字之一：{{wingDigitText}}。{{pincerNamesText}} 处的另外两个单元格（钳子）各自只能填其中两个数字。它们都能看到铰链，也就是与铰链同行、同列或同宫。\n\n把共同的数字记为 Z = {{targetDigitText}}，另外两个数字记为 X 和 Y。不可能有其他候选数：铰链最多为 {X, Y, Z}，一个钳子最多为 {X, Z}，另一个钳子最多为 {Y, Z}。如果你已经划掉了其中某个候选数，那种情况就直接排除了。",
+                "descriptionPattern": "寻找一个有三个候选数的中心单元格（铰链），再找两个各自与它同行、同列或同宫的单元格（钳子）。两个钳子各有两个候选数。\n\n完整的候选数必须是：铰链 {X, Y, Z}，一个钳子 {X, Z}，另一个 {Y, Z}。Z 是 {{targetDigitText}}。此处没有模式单元格的详细信息，请把这段说明当作识别指南；最后一步会标出已确认的排除。"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The three cells form a 'closed group' for {{targetDigitText}}. No matter what happens, {{targetDigitText}} will end up in one of them. Any cell that sees all three is blocked from having {{targetDigitText}}."
+                "title": "理解其原理",
+                "description": "逐一尝试铰链的每种可能：\n• 如果是 X，钳子 {X, Z} 不能是 X，所以必须是 Z。\n• 如果是 Y，钳子 {Y, Z} 必须是 Z。\n• 如果是 Z，铰链本身就是 Z。\n\n仅作示例：铰链 {2, 5, 7}，钳子 {2, 7} 和 {5, 7}。铰链为 2 时，第一个钳子必须是 7；为 5 时，第二个钳子必须是 7；为 7 时，铰链本身就是 7。三个单元格中总有一个是 7。在本题中，这个共同的数字是 {{targetDigitText}}。"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "从看到该模式的单元格中移除 {{digit}}",
+                "description": "从 {{cells}} 中移除 {{digit}}。这些单元格既与铰链同行、同列或同宫，也与两个钳子中的每一个同行、同列或同宫。无论 {{digit}} 落在这三个单元格中的哪一个，都会排除此处的 {{digit}}。"
             }
         },
         "wxyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This pattern uses four cells that together contain four different candidates. The digit {{targetDigitText}} is special - it appears in a way that guarantees one of these cells will have it. Think of it like musical chairs: {{targetDigitText}} must sit somewhere in this group."
+                "title": "寻找 {{wingType}} 模式",
+                "description": "逐步检查该模式：\n1. 从某行或某列与某宫相交的地方开始，在该行或该列上以及该宫内寻找四个未解决的单元格。\n2. 合并它们完整的候选数。总共必须恰好有四个不同的数字；任何单元格都不能有其他候选数。不要求每个单元格都有四个候选数。\n3. 选择一个可能排除的数字。在本提示中是 {{targetDigitText}}。\n4. 分别检查另外三个数字：模式中含有该数字的所有单元格必须两两互相看到。这样该数字就不能填入两个模式单元格。只要有一对不满足，这个选择就不成立。\n5. 在模式之外寻找一个含有 {{targetDigitText}}、并能看到模式中所有含该候选数的单元格的单元格。它就是可能的排除目标。“看到”是指同行、同列或同宫。"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The four cells 'lock' {{targetDigitText}} within their group. Any outside cell that can see all four must give up {{targetDigitText}}."
+                "title": "理解其原理",
+                "description": "仅作示例——这些字母描述的是示意布局，不是本题中的单元格：\n• A 有 {1, 2, 3, 7}。\n• B 有 {1, 7}，C 有 {2, 7}。两者都在 A 所在的行，但不在 A 所在的宫。\n• D 有 {3, 7}。它在 A 所在的宫，但不在 A 所在的行。\n\n检查其他数字：A/B 的两个 1 同行，互相看到；A/C 的两个 2 也同行；A/D 的两个 3 同宫。因此 1、2、3 各自最多只能填一个单元格。没有 7 就只能填满三个单元格，但这里有四个。至少有一个必须是 7。\n\n模式之外、同时位于 A 的行和 A 的宫中的单元格能看到全部四个可能的 7。如果它有 7，就移除。同样的计数证明本题的模式中必须包含 {{targetDigitText}}。"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "从看到该模式的单元格中移除 {{digit}}",
+                "description": "从 {{cells}} 中移除 {{digit}}。每个目标都能看到这个四单元格模式中所有仍有候选数 {{digit}} 的单元格，而其中至少有一个必须是 {{digit}}。没有该候选数的模式单元格不需要被目标看到。"
             }
         },
         "w_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the two green cells at {{pincerNamesText}}. They both have the same two candidates. These cells are connected by a 'strong link' (shown as a solid line) on one of those digits. This means: if the linking digit is removed from one cell, the other cell MUST have it. Either way, one of these cells will have {{targetDigitText}}."
+                "title": "寻找 {{wingType}} 模式",
+                "description": "寻找两个候选数完全相同（X 和 Y）的单元格。这里 Y 是要移除的数字：{{targetDigitText}}。这两个单元格不必同行、同列或同宫。\n\n再找另外一行、一列或一宫，其中 X 恰好只有两个可能的位置，记为 A 和 B。第一个 {X, Y} 单元格必须看到 A，第二个必须看到 B。“看到”是指同行、同列或同宫。这一连接对必不可少；仅有两个相同的双候选数单元格并不构成 W-Wing。",
+                "descriptionCells": "{{pincerNamesText}} 处的两个相同单元格有同样的两个候选数：{{wingDigitText}}。把要移除的数字记为 Y = {{targetDigitText}}，另一个数字记为 X = {{linkDigit}}。\n\n在某一行、列或宫中，X 只剩两个位置：A = {{linkA}} 和 B = {{linkB}}（用“/”连接的单元格算作一个位置）。第一个相同单元格能看到整个 A，第二个能看到整个 B。“看到”是指同行、同列或同宫。这一连接对必不可少。"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Because the two cells are connected by a strong link, their 'other' candidate ({{targetDigitText}}) is restricted. Any cell seeing both green cells would conflict with whichever one ends up with {{targetDigitText}}."
+                "title": "理解其原理",
+                "description": "两个相同单元格能都不是 Y = {{targetDigitText}} 吗？不能：\n1. 那样它们都必须是 X，即各自唯一的另一个候选数。\n2. 第一个会排除 A 处的 X，第二个会排除 B 处的 X。\n3. 连接对所在的行、列或宫中就没有位置可以放 X 了。\n\n因此至少有一个相同单元格必须是 Y。仅作示例：两个 {2, 7} 单元格通过一对 2 相连时，其中至少有一个必须是 7。"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "从看到该模式的单元格中移除 {{digit}}",
+                "description": "从 {{cells}} 中移除 {{digit}}。列出的每个目标都能看到两个相同的双候选数单元格。其中至少有一个必须是 {{digit}}，所以目标不能是它。目标不需要看到另外的连接对。"
             }
         },
         "generic_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This {{wingType}} pattern connects cells in a way that forces {{targetDigitText}} to appear in specific locations."
+                "title": "寻找 {{wingType}} 模式",
+                "description": "这种 {{wingType}} 模式把若干单元格联系在一起，使其他位置的某些候选数变得不可能。此处没有模式单元格的详细信息，因此没有标出模式单元格；最后一步会标出已确认的排除。",
+                "descriptionCells": "这个 {{wingType}} 使用 {{count}} 个单元格：{{cells}}。它们合起来只能包含 {{count}} 个数字：{{digits}}。\n\n对每个要移除的数字（{{targetDigitText}}）分别检查，并观察其余数字。能填同一个其余数字的所有模式单元格都互相看到，也就是同行、同列或同宫。因此其余每个数字最多只能填入一个模式单元格。"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The pattern guarantees {{targetDigitText}} appears in one of the highlighted cells, blocking it elsewhere."
+                "title": "理解其原理",
+                "description": "如果把被移除的数字（{{targetDigitText}}）放进它的某个目标单元格，该模式就不再有任何有效解。因此可以移除该候选数。",
+                "descriptionCells": "假设没有任何模式单元格包含要移除的数字（{{targetDigitText}}）。那么 {{count}} 个单元格只剩下 {{otherCount}} 个数字，而每个数字最多只能用一次。总会有一个单元格无数可填，这是不可能的。\n\n因此至少有一个模式单元格必须是该数字。"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "移除 {{digit}}",
+                "description": "从 {{cells}} 中移除 {{digit}}。该模式证明 {{digit}} 不能填在这些单元格中的任何一个。",
+                "descriptionCells": "从 {{cells}} 中移除 {{digit}}。每个目标都能看到所有仍有候选数 {{digit}} 的模式单元格：{{patternCells}}。其中至少有一个必须是 {{digit}}。没有该候选数的模式单元格不需要被目标看到。"
             }
         },
         "kite": {

@@ -2,6 +2,7 @@ package adapter
 
 import domain.SudokuGrid
 import domain.SudokuCell
+import domain.SolutionFinder
 import kotlinx.browser.window
 import kotlinx.coroutines.*
 import kotlin.coroutines.resume
@@ -77,6 +78,7 @@ actual class GameEngine actual constructor() {
         // Synchronous local parsing - local state is authoritative
         val parsed = SudokuGrid.fromString(puzzle)
         return if (parsed != null) {
+            cancelHintRequest()
             grid = parsed
             currentPuzzleString = puzzle  // Store for technique finding
             currentMatches = emptyMap()
@@ -225,6 +227,7 @@ actual class GameEngine actual constructor() {
         val revision = boardRevision
         val abort = newHintAbort()
         MainScope().launch {
+            if (generation != hintRequestGeneration) return@launch // Cancelled before it began
             onLoadingStateChanged?.invoke(true)
             val puzzleStr = getCurrentStateString(grid)
 
@@ -339,6 +342,17 @@ actual class GameEngine actual constructor() {
     }
     
     /**
+     * Abandon any hint search in flight and drop its results. The superseded request stays silent,
+     * so the caller owns resetting its own loading indicator.
+     */
+    fun cancelHintRequest() {
+        hintRequestGeneration++
+        hintAbort?.abort()
+        hintAbort = null
+        currentMatches = emptyMap()
+    }
+
+    /**
      * Fetch techniques from backend API
      */
     private fun newHintAbort(): dynamic {
@@ -388,6 +402,7 @@ actual class GameEngine actual constructor() {
         val revision = boardRevision
         val abort = newHintAbort()
         MainScope().launch {
+            if (generation != hintRequestGeneration) return@launch // Cancelled before it began
             onLoadingStateChanged?.invoke(true)
             // Use current grid state (including user-solved cells) for accurate hints
             val puzzleStr = getCurrentStateString(grid)
@@ -591,30 +606,14 @@ actual class GameEngine actual constructor() {
     }
     
     /**
-     * Get solution string for mistake detection.
-     * Uses callback since we need async API call.
-     * @param onStatus Called with status updates ("Solving locally...")
-     * @param onComplete Called with the solution string (or null if failed)
+     * Get solution string for mistake detection, off the current call stack.
+     * @param onComplete Called with the solution string, or null when the puzzle has no single verified solution
      */
-    fun getSolutionString(
-        onStatus: ((String) -> Unit)? = null,
-        onComplete: (String?) -> Unit
-    ) {
+    fun getSolutionString(onComplete: (String?) -> Unit) {
         val puzzle = currentPuzzleString ?: gridToPuzzleString(grid)
         MainScope().launch {
-            val solutionStr = getSolutionStringAsync(onStatus, puzzle)
-            onComplete(solutionStr)
+            onComplete(SolutionFinder.uniqueSolution(puzzle))
         }
-    }
-    
-    private suspend fun getSolutionStringAsync(onStatus: ((String) -> Unit)?, puzzleStr: String = currentPuzzleString ?: gridToPuzzleString(grid)): String? {
-        
-        // Solve locally: brute force is cheap for 9x9 and avoids an API call on every
-        // new game / resume of a puzzle without a stored solution.
-        onStatus?.invoke("Solving locally...")
-        val source = SudokuGrid.fromString(puzzleStr) ?: return null
-        val solution = bruteForceSolve(calculateAllCandidates(source))
-        return solution?.cells?.joinToString("") { (it.value ?: 0).toString() }
     }
     
     /**
@@ -659,8 +658,7 @@ actual class GameEngine actual constructor() {
             
             // Get solution if puzzle was solved
             val solution = if (result.solved) {
-                val solutionResult = getSolutionStringAsync(onStatus, puzzleString)
-                solutionResult
+                SolutionFinder.uniqueSolution(puzzleString)
             } else {
                 null
             }

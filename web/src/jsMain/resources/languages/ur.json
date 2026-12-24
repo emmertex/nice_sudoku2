@@ -104,7 +104,13 @@
             "candidate": "امیدوار",
             "offDesc": "غلطی کا کوئی پتہ نہیں - بغیر کسی رائے کے کھیلیں",
             "placementDesc": "ایک خانے میں غلط نمبر رکھنے پر انتباہ کرتا ہے",
-            "candidateDesc": "غلط پلیسمنٹ اور درست امیدواروں کو ہٹانے کے بارے میں انتباہ کرتا ہے"
+            "candidateDesc": "غلط پلیسمنٹ اور درست امیدواروں کو ہٹانے کے بارے میں انتباہ کرتا ہے",
+            "numberEntry": "نمبر کا اندراج",
+            "numberEntryDesc": "منتخب کریں کہ منتخب خانے میں نمبر درج کرنے کے بعد اس نمبر کا کیا ہو",
+            "numberEntryOnce": "اندراج کے بعد ہٹائیں",
+            "numberEntryOnceDesc": "نمبر منتخب خانے میں درج ہوتا ہے اور پھر اس کا انتخاب ختم ہو جاتا ہے۔ ایک ہی نمبر سے کئی خانے بھرنے کے لیے، کوئی خالی خانہ منتخب کیے بغیر پہلے نمبر چنیں۔",
+            "numberEntryKeep": "نمبر منتخب رکھیں",
+            "numberEntryKeepDesc": "ہر اندراج کے بعد نمبر منتخب رہتا ہے، اس لیے اگلے منتخب خالی خانے میں بھی یہی درج ہوتا ہے۔"
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "اشارے",
                 "difficulty": "مشکل",
                 "close": "بند کریں",
-                "nextGame": "اگلا گیم"
+                "nextGame": "اگلا گیم",
+                "timeNotTracked": "ریکارڈ نہیں ہوا"
             },
             "version": {
                 "title": "نیا کیا ہے",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "استعمال شدہ تکنیکیں",
                 "close": "بند کریں",
                 "playPuzzle": "پہیلی کھیلیں"
+            },
+            "restart": {
+                "title": "یہ پہیلی دوبارہ شروع کریں؟",
+                "message": "اس پہیلی کی پیش رفت، نوٹس، وقت اور اعداد و شمار مستقل طور پر مٹا دیے جائیں گے۔",
+                "confirm": "دوبارہ شروع کریں",
+                "cancel": "منسوخ کریں"
+            },
+            "nextGame": {
+                "completedTitle": "آپ نے {{category}} کی تمام پہیلیاں مکمل کر لیں!",
+                "completedMessage": "کوئی اور زمرہ آزمائیں، یا پسندیدہ پہیلی دوبارہ کھیلنے کے لیے پہیلیاں دیکھیں۔",
+                "startedTitle": "{{category}} کی کوئی نئی پہیلی نہیں",
+                "startedMessage": "آپ اس زمرے کی ہر پہیلی شروع کر چکے ہیں۔ ان میں سے ایک جاری رکھیں، یا کوئی اور زمرہ آزمائیں۔",
+                "resume": "کھیل جاری رکھیں",
+                "tryCategory": "{{category}} آزمائیں",
+                "browse": "پہیلیاں دیکھیں"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "اس زمرے کے لیے کوئی پہیلیاں دستیاب نہیں۔",
             "resume": "دوبارہ شروع کریں",
             "delete": "🗑️",
+            "confirmDelete": "حذف کریں",
+            "deleteWarning": "آپ کی پیش رفت مستقل طور پر حذف ہو جائے گی۔",
             "deleteTitle": "محفوظ کردہ گیم حذف کریں",
             "gameDeleted": "گیم حذف ہو گیا",
             "completed": "✓ مکمل",
@@ -215,7 +239,8 @@
             "play": "کھیلیں",
             "deleteCustomPuzzle": "کسٹم پہیلی حذف کریں",
             "customPuzzleDeleted": "کسٹم پہیلی حذف ہو گئی",
-            "puzzleInfo": "پہیلی کی معلومات"
+            "puzzleInfo": "پہیلی کی معلومات",
+            "view": "دیکھیں"
         },
         "help": {
             "title": "مدد",
@@ -240,7 +265,7 @@
             "numberEntry": "نمبر انٹری",
             "basicEntry": "بنیادی انٹری",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": پلے موڈ پر منحصر نمبر داخل کریں:",
+            "numberKeysDesc": ": خالی خانہ منتخب ہو تو نمبر اس میں درج کریں (نوٹس موڈ میں پنسل نشان بدلیں)۔ ورنہ نمبر منتخب کریں، یا پہلے سے منتخب ہو تو انتخاب ہٹائیں",
             "fastMode": "تیز موڈ",
             "fastModeDesc": ": ہائی لائٹ کرنے کے لیے ایک نمبر منتخب کریں۔ اگر کوئی خانہ منتخب ہے تو، اس خانے پر نمبر لگائیں",
             "advancedMode": "جدید موڈ",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "خالی خانہ منتخب کریں، پھر درج کرنے کے لیے نمبر چنیں۔ یا پہلے نمبر چنیں، پھر ہر اس خانے پر کلک کریں جس میں اسے درج کرنا ہے؛ روکنے کے لیے وہی نمبر دوبارہ چنیں یا Escape دبائیں۔",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -449,7 +474,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "{{category}} کی کوئی نئی پہیلی باقی نہیں۔ جاری رکھنے کے لیے ایک پہیلی منتخب کریں۔",
+            "solutionReady": "حل کی تصدیق ہو گئی۔ اس پہیلی کے لیے غلطی کی شناخت فعال ہے۔",
+            "solutionUnverified": "اس پہیلی کا کوئی واحد تصدیق شدہ حل نہیں، اس لیے غلطیاں شمار نہیں کی جاتیں۔"
         }
     },
     "backend": {
@@ -712,16 +740,16 @@
         },
         "aic": {
             "step1": {
-                "title": "Find the Chain",
-                "description": "An Alternating Inference Chain (AIC) connects candidates in a logical sequence. Think of it like a chain of dominoes where each piece affects the next. This chain has {{nodeCount}} links, starting at {{startDesc}} and ending at {{endDesc}}. The chain alternates between two types of connections: • **Strong links** (solid lines): 'If this is FALSE, then that must be TRUE' • **Weak links** (dashed lines): 'If this is TRUE, then that must be FALSE'. By following the chain, we can prove certain candidates must be eliminated."
+                "title": "زنجیر تلاش کریں",
+                "description": "متبادل استنتاجی زنجیر (AIC) امیدواروں کو ایک منطقی ترتیب میں جوڑتی ہے۔ اس زنجیر میں {{nodeCount}} امیدوار نوڈ ہیں، جو {{startDesc}} سے شروع اور {{endDesc}} پر ختم ہوتی ہے۔ ایک نوڈ بتاتا ہے کہ کوئی خاص ہندسہ ایک خانے میں یا خانوں کے ایک گروہ میں سے کسی ایک میں ہے۔ زنجیر میں دو طرح کے ربط باری باری آتے ہیں: • **مضبوط ربط** (ٹھوس لکیریں): 'اگر یہ غلط ہے، تو وہ لازماً درست ہے' • **کمزور ربط** (ٹوٹی لکیریں): 'اگر یہ درست ہے، تو وہ لازماً غلط ہے'۔ اصل نتائج اگلے قدم میں پڑھیں۔"
             },
             "step2": {
-                "title": "Follow the Logic",
-                "description": "Let's follow the chain step by step:\n\n{{chainSteps}}\n\nThe chain endpoints are critical - any cell that can 'see' both endpoints cannot have the target candidate."
+                "title": "منطق کی پیروی کریں",
+                "description": "آئیے زنجیر کو قدم بہ قدم دیکھیں (✗ = امیدوار غلط ہے، ✓ = امیدوار درست ہے؛ کئی خانے ہوں تو ✓ کا مطلب ہے کہ ہندسہ ان میں سے ایک میں ہے، اور ✗ کا مطلب ہے کہ کسی میں نہیں):\n\n{{chainLinks}}\n\nجس کھلی زنجیر کے دونوں سروں پر مضبوط ربط ہو، اس میں پہلا سرا غلط ہو تو آخری سرا لازماً درست ہوگا۔ اس لیے جو امیدوار دونوں سروں سے ٹکراتا ہے وہ ناممکن ہے۔ حلقوں یا زنجیر کی دوسری شکلوں میں، تضاد یا لازمی قدر ملنے تک زنجیر کے ساتھ نتائج کی پیروی کریں۔ ”ٹکراؤ“ کا مطلب ہے کہ دو امیدوار ایک ساتھ درست نہیں ہو سکتے: جیسے قطار، کالم یا بلاک مشترک رکھنے والے خانوں میں وہی ہندسہ، یا ایک ہی خانے میں مختلف ہندسے۔"
             },
             "step3": {
-                "title": "Make the Elimination",
-                "description": "The chain proves that {{digits}} cannot be in {{cells}}. Why? Because the chain's endpoints create a 'trap': no matter which endpoint is true, the elimination cell would see a cell that has the candidate. Remove {{digits}} from: {{cells}}."
+                "title": "امیدوار ہٹائیں",
+                "description": "صرف یہ امیدوار ہٹائیں، جنہیں زنجیر ناممکن ثابت کرتی ہے:\n{{actions}}"
             }
         },
         "als": {
@@ -970,67 +998,78 @@
         },
         "xy_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it's called the 'hinge' and has exactly two candidates. Now look at the two green cells at {{pincerNamesText}} - these are the 'pincers'. Each pincer shares one candidate with the hinge, but they both have {{targetDigitText}} in common. Here's the key: no matter which candidate goes in the hinge, one of the pincers MUST end up with {{targetDigitText}}."
+                "title": "{{wingType}} پیٹرن تلاش کریں",
+                "description": "{{pivotName}} پر پیلے خانے کو دیکھیں - اسے 'قبضہ' کہا جاتا ہے اور اس میں بالکل دو امیدوار ہیں۔ اب {{pincerNamesText}} پر دو سبز خانوں کو دیکھیں - یہ 'چمٹے' ہیں۔ ہر چمٹا قبضے کے ساتھ ایک امیدوار مشترک رکھتا ہے، لیکن دونوں میں {{targetDigitText}} مشترک ہے۔ اصل بات یہ ہے: قبضے میں کوئی بھی امیدوار آئے، چمٹوں میں سے ایک میں {{targetDigitText}} ضرور آئے گا۔",
+                "descriptionPattern": "بالکل دو امیدواروں {X, Y} والا ایک خانہ (قبضہ) تلاش کریں، اور دو ایسے خانے جن میں سے ہر ایک اس کے ساتھ ایک ہی قطار، کالم یا بلاک میں ہو (چمٹے)۔ ہر چمٹے میں بھی دو امیدوار ہوتے ہیں۔\n\nان کی مکمل فہرستیں یہ ہونی چاہئیں: ایک چمٹا {X, Z}، دوسرا {Y, Z}۔ Z کی قدر {{targetDigitText}} ہے۔ پیٹرن کے خانوں کی تفصیل یہاں دستیاب نہیں، اس لیے اسے پہچان کے رہنما کے طور پر استعمال کریں؛ آخری مرحلہ تصدیق شدہ اخراج دکھاتا ہے۔"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Since one pincer MUST have {{targetDigitText}}, any cell that can see BOTH pincers cannot have {{targetDigitText}}. It would conflict with whichever pincer ends up with that digit. The solid line shows that one pincer must be true for {{targetDigitText}}."
+                "title": "سمجھیں کہ یہ کیوں کام کرتا ہے",
+                "description": "چونکہ ایک چمٹے میں {{targetDigitText}} ہونا لازمی ہے، اس لیے جو خانہ دونوں چمٹوں کو دیکھ سکتا ہے اس میں {{targetDigitText}} نہیں ہو سکتا۔ وہ اس چمٹے سے ٹکرائے گا جس میں آخرکار یہ ہندسہ آئے گا۔"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "پیٹرن کو دیکھنے والے خانوں سے {{digit}} ہٹائیں",
+                "description": "{{cells}} سے {{digit}} ہٹائیں۔ ان میں سے ہر خانہ دونوں چمٹوں کے ساتھ قطار، کالم یا بلاک مشترک رکھتا ہے، اور چمٹوں میں سے ایک میں {{digit}} ہونا لازمی ہے۔ ہدف خانے کا قبضے کو دیکھنا ضروری نہیں۔"
             }
         },
         "xyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it has three candidates: {{wingDigitText}}. The two green cells at {{pincerNamesText}} each share two of those candidates with the hinge. The digit {{targetDigitText}} appears in ALL three cells. Since every outcome forces {{targetDigitText}} into one of these cells, any cell that can see all three cannot have {{targetDigitText}}."
+                "title": "{{wingType}} پیٹرن تلاش کریں",
+                "description": "{{pivotName}} پر مرکزی خانہ (قبضہ) صرف تین ہندسوں میں سے ایک ہو سکتا ہے: {{wingDigitText}}۔ {{pincerNamesText}} پر باقی دو خانوں (چمٹوں) میں سے ہر ایک میں ان میں سے صرف دو ہندسے آ سکتے ہیں۔ دونوں قبضے کو دیکھتے ہیں، یعنی اس کے ساتھ قطار، کالم یا بلاک مشترک رکھتے ہیں۔\n\nمشترک ہندسے کو Z = {{targetDigitText}} کہیں، اور باقی دو ہندسوں کو X اور Y۔ کوئی اور امیدوار ممکن نہیں: قبضے میں زیادہ سے زیادہ {X, Y, Z}، ایک چمٹے میں زیادہ سے زیادہ {X, Z}، دوسرے چمٹے میں زیادہ سے زیادہ {Y, Z}۔ اگر آپ ان میں سے کسی کو پہلے ہی کاٹ چکے ہیں تو وہ امکان خود بخود ختم ہے۔",
+                "descriptionPattern": "تین امیدواروں والا ایک مرکزی خانہ (قبضہ) تلاش کریں، اور دو ایسے خانے جن میں سے ہر ایک اس کے ساتھ ایک ہی قطار، کالم یا بلاک میں ہو (چمٹے)۔ ہر چمٹے میں دو امیدوار ہوتے ہیں۔\n\nمکمل فہرستیں یہ ہونی چاہئیں: قبضہ {X, Y, Z}، ایک چمٹا {X, Z}، دوسرا {Y, Z}۔ Z کی قدر {{targetDigitText}} ہے۔ پیٹرن کے خانوں کی تفصیل یہاں دستیاب نہیں، اس لیے اسے پہچان کے رہنما کے طور پر استعمال کریں؛ آخری مرحلہ تصدیق شدہ اخراج دکھاتا ہے۔"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The three cells form a 'closed group' for {{targetDigitText}}. No matter what happens, {{targetDigitText}} will end up in one of them. Any cell that sees all three is blocked from having {{targetDigitText}}."
+                "title": "سمجھیں کہ یہ کیوں کام کرتا ہے",
+                "description": "قبضے کے لیے ہر امکان آزمائیں:\n• اگر یہ X ہے تو {X, Z} والا چمٹا X نہیں ہو سکتا، اس لیے وہ Z ہوگا۔\n• اگر یہ Y ہے تو {Y, Z} والے چمٹے کو Z ہونا ہوگا۔\n• اگر یہ Z ہے تو قبضے ہی میں Z موجود ہے۔\n\nصرف مثال: قبضہ {2, 5, 7}، چمٹے {2, 7} اور {5, 7}۔ قبضے میں 2 ہو تو پہلے چمٹے میں 7 آتا ہے؛ 5 ہو تو دوسرے چمٹے میں 7 آتا ہے؛ 7 ہو تو وہ قبضے ہی میں ہے۔ تینوں میں سے ایک خانے میں ہمیشہ 7 ہوتا ہے۔ اس پہیلی میں وہ مشترک ہندسہ {{targetDigitText}} ہے۔"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "پیٹرن کو دیکھنے والے خانوں سے {{digit}} ہٹائیں",
+                "description": "{{cells}} سے {{digit}} ہٹائیں۔ ان میں سے ہر خانہ قبضے کے ساتھ اور دونوں چمٹوں میں سے ہر ایک کے ساتھ بھی قطار، کالم یا بلاک مشترک رکھتا ہے۔ ان تین خانوں میں {{digit}} جہاں بھی آئے، وہ یہاں {{digit}} کو ناممکن بنا دیتا ہے۔"
             }
         },
         "wxyz_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This pattern uses four cells that together contain four different candidates. The digit {{targetDigitText}} is special - it appears in a way that guarantees one of these cells will have it. Think of it like musical chairs: {{targetDigitText}} must sit somewhere in this group."
+                "title": "{{wingType}} پیٹرن تلاش کریں",
+                "description": "پیٹرن کو مرحلہ وار جانچیں:\n1. وہاں سے شروع کریں جہاں کوئی قطار یا کالم کسی بلاک کو کاٹتا ہے۔ اس قطار یا کالم پر اور اس بلاک کے اندر پھیلے ہوئے چار غیر حل شدہ خانے تلاش کریں۔\n2. ان کے امیدواروں کی مکمل فہرستیں ملائیں۔ کل ملا کر بالکل چار مختلف ہندسے ہونے چاہئیں؛ کسی خانے میں کوئی اور امیدوار نہیں ہو سکتا۔ ہر خانے میں چاروں امیدواروں کا ہونا ضروری نہیں۔\n3. ہٹانے کے لیے ایک ممکنہ ہندسہ چنیں۔ اس اشارے میں وہ {{targetDigitText}} ہے۔\n4. باقی تین ہندسوں کو الگ الگ جانچیں: پیٹرن کے جن خانوں میں وہ ہندسہ ہے، ان سب کو ایک دوسرے کو دیکھنا چاہیے۔ یوں وہ ہندسہ پیٹرن کے دو خانے نہیں بھر سکتا۔ اگر کوئی جوڑا ناکام ہو تو یہ انتخاب درست نہیں۔\n5. پیٹرن کے باہر ایسا خانہ تلاش کریں جس میں {{targetDigitText}} ہو اور جو اس امیدوار والے پیٹرن کے ہر خانے کو دیکھتا ہو۔ وہ ممکنہ ہدف ہے۔ ”دیکھنے“ کا مطلب ہے قطار، کالم یا بلاک مشترک ہونا۔"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The four cells 'lock' {{targetDigitText}} within their group. Any outside cell that can see all four must give up {{targetDigitText}}."
+                "title": "سمجھیں کہ یہ کیوں کام کرتا ہے",
+                "description": "صرف مثال — یہ حروف ایک نمونہ ترتیب بتاتے ہیں، اس پہیلی کے خانے نہیں:\n• A میں {1, 2, 3, 7} ہیں۔\n• B میں {1, 7} اور C میں {2, 7} ہیں۔ دونوں A کی قطار میں ہیں، A کے بلاک سے باہر۔\n• D میں {3, 7} ہیں۔ یہ A کے بلاک میں ہے، A کی قطار سے باہر۔\n\nباقی ہندسے جانچیں: A/B کے دونوں 1 قطار میں ایک دوسرے کو دیکھتے ہیں؛ A/C کے دونوں 2 بھی؛ A/D کے دونوں 3 بلاک میں ایک دوسرے کو دیکھتے ہیں۔ اس لیے 1، 2 اور 3 میں سے ہر ایک زیادہ سے زیادہ ایک خانہ بھر سکتا ہے۔ 7 کے بغیر صرف تین خانے بھر سکتے ہیں، لیکن خانے چار ہیں۔ کم از کم ایک میں 7 ہونا لازمی ہے۔\n\nپیٹرن سے باہر کا جو خانہ A کی قطار اور A کے بلاک دونوں میں ہے، وہ چاروں ممکنہ 7 کو دیکھتا ہے۔ اگر اس میں 7 ہے تو ہٹا دیں۔ یہی گنتی ثابت کرتی ہے کہ اس پہیلی کے پیٹرن میں {{targetDigitText}} ہونا لازمی ہے۔"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "پیٹرن کو دیکھنے والے خانوں سے {{digit}} ہٹائیں",
+                "description": "{{cells}} سے {{digit}} ہٹائیں۔ ہر ہدف چار خانوں والے پیٹرن کے ان تمام خانوں کو دیکھتا ہے جن میں ابھی بھی امیدوار {{digit}} ہے۔ ان میں سے کم از کم ایک میں {{digit}} ہونا لازمی ہے۔ پیٹرن کے جس خانے میں یہ امیدوار نہیں، ہدف کا اسے دیکھنا ضروری نہیں۔"
             }
         },
         "w_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "Look at the two green cells at {{pincerNamesText}}. They both have the same two candidates. These cells are connected by a 'strong link' (shown as a solid line) on one of those digits. This means: if the linking digit is removed from one cell, the other cell MUST have it. Either way, one of these cells will have {{targetDigitText}}."
+                "title": "{{wingType}} پیٹرن تلاش کریں",
+                "description": "بالکل ایک جیسے دو امیدواروں X اور Y والے دو خانے تلاش کریں۔ یہاں Y ہٹایا جانے والا ہندسہ ہے: {{targetDigitText}}۔ ان دو خانوں کا قطار، کالم یا بلاک مشترک ہونا ضروری نہیں۔\n\nاب ایک الگ قطار، کالم یا بلاک تلاش کریں جس میں X کے لیے بالکل دو ممکنہ جگہیں ہوں۔ ان جگہوں کو A اور B کہیں۔ پہلے {X, Y} خانے کو A دیکھنا چاہیے، اور دوسرے کو B۔ ”دیکھنے“ کا مطلب ہے قطار، کالم یا بلاک مشترک ہونا۔ یہ جوڑنے والا جوڑا لازمی ہے؛ صرف دو مماثل امیدوار جوڑے W-Wing نہیں بناتے۔",
+                "descriptionCells": "{{pincerNamesText}} پر دو مماثل خانوں میں وہی دو امیدوار ہیں: {{wingDigitText}}۔ ہٹائے جانے والے ہندسے کو Y = {{targetDigitText}} اور دوسرے ہندسے کو X = {{linkDigit}} کہیں۔\n\nایک قطار، کالم یا بلاک میں X کے لیے صرف دو جگہیں باقی ہیں: A = {{linkA}} اور B = {{linkB}} (”/“ سے جڑے خانے ایک ہی جگہ شمار ہوتے ہیں)۔ پہلا مماثل خانہ پورے A کو دیکھتا ہے، اور دوسرا پورے B کو۔ ”دیکھنے“ کا مطلب ہے قطار، کالم یا بلاک مشترک ہونا۔ یہ جوڑنے والا جوڑا لازمی ہے۔"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "Because the two cells are connected by a strong link, their 'other' candidate ({{targetDigitText}}) is restricted. Any cell seeing both green cells would conflict with whichever one ends up with {{targetDigitText}}."
+                "title": "سمجھیں کہ یہ کیوں کام کرتا ہے",
+                "description": "کیا دونوں مماثل خانے Y = {{targetDigitText}} سے بچ سکتے ہیں؟ نہیں:\n1. پھر ہر ایک کو X ہونا پڑے گا، جو اس کا واحد دوسرا امیدوار ہے۔\n2. پہلا A پر X کو خارج کر دے گا؛ دوسرا B پر X کو خارج کر دے گا۔\n3. جوڑنے والے جوڑے کی قطار، کالم یا بلاک میں X کے لیے کوئی جگہ نہیں بچے گی۔\n\nاس لیے کم از کم ایک مماثل خانے کا Y ہونا لازمی ہے۔ صرف مثال: اگر دو {2, 7} خانے 2 کے ایک جوڑے سے جڑے ہوں تو ان میں سے کم از کم ایک 7 ہوگا۔"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "پیٹرن کو دیکھنے والے خانوں سے {{digit}} ہٹائیں",
+                "description": "{{cells}} سے {{digit}} ہٹائیں۔ فہرست کا ہر ہدف دو امیدواروں والے دونوں مماثل خانوں کو دیکھتا ہے۔ ان میں سے کم از کم ایک میں {{digit}} ہونا لازمی ہے، اس لیے ہدف میں یہ نہیں ہو سکتا۔ ہدف کا الگ جوڑنے والے جوڑے کو دیکھنا ضروری نہیں۔"
             }
         },
         "generic_wing": {
             "step1": {
-                "title": "Find the {{wingType}} pattern",
-                "description": "This {{wingType}} pattern connects cells in a way that forces {{targetDigitText}} to appear in specific locations."
+                "title": "{{wingType}} پیٹرن تلاش کریں",
+                "description": "یہ {{wingType}} پیٹرن کئی خانوں کو اس طرح جوڑتا ہے کہ دوسری جگہوں پر کچھ امیدوار ناممکن ہو جاتے ہیں۔ پیٹرن کے خانوں کی تفصیل یہاں دستیاب نہیں، اس لیے پیٹرن کا کوئی خانہ نشان زد نہیں؛ آخری مرحلہ تصدیق شدہ اخراج دکھاتا ہے۔",
+                "descriptionCells": "یہ {{wingType}} {{count}} خانے استعمال کرتا ہے: {{cells}}۔ ان سب میں ملا کر صرف {{count}} ہندسے آ سکتے ہیں: {{digits}}۔\n\nہٹائے جانے والے ہر ہندسے ({{targetDigitText}}) کو الگ الگ جانچیں اور باقی ہندسوں کو دیکھیں۔ پیٹرن کے جن خانوں میں کوئی ایک باقی ہندسہ آ سکتا ہے، وہ سب ایک دوسرے کو دیکھتے ہیں، یعنی قطار، کالم یا بلاک مشترک رکھتے ہیں۔ اس لیے باقی ہندسوں میں سے ہر ایک پیٹرن کا زیادہ سے زیادہ ایک خانہ بھر سکتا ہے۔"
             },
             "step2": {
-                "title": "Understand why it works",
-                "description": "The pattern guarantees {{targetDigitText}} appears in one of the highlighted cells, blocking it elsewhere."
+                "title": "سمجھیں کہ یہ کیوں کام کرتا ہے",
+                "description": "ہٹائے گئے ہندسے ({{targetDigitText}}) کو اس کے کسی ہدف خانے میں رکھنے سے پیٹرن کا کوئی درست حل باقی نہیں رہتا۔ اسی لیے وہ امیدوار ہٹایا جا سکتا ہے۔",
+                "descriptionCells": "فرض کریں کہ پیٹرن کے کسی خانے میں ہٹایا جانے والا ہندسہ ({{targetDigitText}}) نہیں ہے۔ تب {{count}} خانوں کے لیے صرف {{otherCount}} ہندسے بچیں گے، اور ہر ایک زیادہ سے زیادہ ایک بار استعمال ہو سکتا ہے۔ ایک خانے کے لیے کچھ نہیں بچے گا، جو ناممکن ہے۔\n\nاس لیے پیٹرن کے کم از کم ایک خانے میں وہ ہندسہ ہونا لازمی ہے۔"
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "{{digit}} ہٹائیں",
+                "description": "{{cells}} سے {{digit}} ہٹائیں۔ پیٹرن ثابت کرتا ہے کہ {{digit}} ان میں سے کسی خانے میں نہیں آ سکتا۔",
+                "descriptionCells": "{{cells}} سے {{digit}} ہٹائیں۔ ہر ہدف پیٹرن کے ان تمام خانوں کو دیکھتا ہے جن میں ابھی بھی امیدوار {{digit}} ہے: {{patternCells}}۔ ان میں سے کم از کم ایک میں {{digit}} ہونا لازمی ہے۔ پیٹرن کے جس خانے میں یہ امیدوار نہیں، ہدف کا اسے دیکھنا ضروری نہیں۔"
             }
         },
         "kite": {

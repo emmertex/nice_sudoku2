@@ -1,7 +1,7 @@
 // Network-first resources keep releases fresh; cached resources support offline play.
-const CACHE_NAME = 'nice-sudoku-v1.4.0';
+const CACHE_NAME = 'nice-sudoku-v1.4.1';
 const STATIC_CACHE_URLS = [
-  '/', '/index.html', '/web.js?v=1.4.0', '/manifest.json', '/CHANGELOG.md?v=v1.4.0',
+  '/', '/index.html', '/web.js?v=1.4.1', '/manifest.json', '/CHANGELOG.md?v=v1.4.1',
   '/favicon.svg', '/favicon.ico', '/icon-192.png', '/icon-512.png',
   '/icon-maskable-512.png', '/apple-touch-icon.png',
   ...['en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur'].map(code => `/languages/${code}.json`),

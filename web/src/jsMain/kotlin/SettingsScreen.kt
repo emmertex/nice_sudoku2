@@ -16,8 +16,7 @@ internal fun SudokuApp.renderSettings() {
                 button(classes = "back-btn") {
                     +LanguageConfig.getString("ui.settings.back")
                     onClickFunction = {
-                        currentScreen = AppScreen.GAME
-                        render()
+                        returnToGame()
                     }
                 }
                 h1 { +LanguageConfig.getString("ui.settings.title") }
@@ -148,24 +147,7 @@ internal fun SudokuApp.renderSettings() {
                                 if (kotlinx.browser.window.confirm(LanguageConfig.getString("ui.settings.autoConfirm"))) {
                                     candidateMode = CandidateMode.AUTO
                                     GameStateManager.setCandidateMode(CandidateMode.AUTO)
-                                    // Reset current game's pencil marks
-                                    currentGame?.let { game ->
-                                        val puzzleString = game.puzzleString
-                                        val newState = puzzleString + "0".repeat(729)
-                                        currentGame = game.copy(currentState = newState)
-                                        GameStateManager.saveGame(currentGame!!)
-                                        // Reload the puzzle
-                                        gameEngine.loadPuzzle(puzzleString)
-                                        val (values, userEliminations) = SavedGameState.parseStateString(newState)
-                                        for (i in 0 until 81) {
-                                            val originalValue = puzzleString[i].digitToIntOrNull() ?: 0
-                                            if (values[i] != 0 && values[i] != originalValue) {
-                                                gameEngine.setCellValue(i, values[i])
-                                            }
-                                            // Apply user eliminations (empty set in AUTO mode)
-                                            gameEngine.setUserEliminations(i, userEliminations[i])
-                                        }
-                                    }
+                                    resetPencilMarks()
                                     render()
                                 }
                             }
@@ -179,25 +161,7 @@ internal fun SudokuApp.renderSettings() {
                                 if (kotlinx.browser.window.confirm(LanguageConfig.getString("ui.settings.manualConfirm"))) {
                                     candidateMode = CandidateMode.MANUAL
                                     GameStateManager.setCandidateMode(CandidateMode.MANUAL)
-                                    showHints = false  // Disable hints when switching to manual
-                                    // Reset current game's pencil marks to all eliminated (blank)
-                                    currentGame?.let { game ->
-                                        val puzzleString = game.puzzleString
-                                        val newState = puzzleString + "1".repeat(729)
-                                        currentGame = game.copy(currentState = newState)
-                                        GameStateManager.saveGame(currentGame!!)
-                                        // Reload the puzzle
-                                        gameEngine.loadPuzzle(puzzleString)
-                                        val (values, userEliminations) = SavedGameState.parseStateString(newState)
-                                        for (i in 0 until 81) {
-                                            val originalValue = puzzleString[i].digitToIntOrNull() ?: 0
-                                            if (values[i] != 0 && values[i] != originalValue) {
-                                                gameEngine.setCellValue(i, values[i])
-                                            }
-                                            // Apply user eliminations (all candidates eliminated in MANUAL mode)
-                                            gameEngine.setUserEliminations(i, userEliminations[i])
-                                        }
-                                    }
+                                    resetPencilMarks()
                                     render()
                                 }
                             }
@@ -210,6 +174,31 @@ internal fun SudokuApp.renderSettings() {
                         CandidateMode.AUTO -> LanguageConfig.getString("ui.settings.autoDesc")
                         CandidateMode.MANUAL -> LanguageConfig.getString("ui.settings.manualDesc")
                     }
+                }
+            }
+
+            // Number Entry section
+            div("section") {
+                h2 { +LanguageConfig.getString("ui.settings.numberEntry") }
+                p("setting-desc") { +LanguageConfig.getString("ui.settings.numberEntryDesc") }
+
+                div("mode-options") {
+                    for ((keep, label) in listOf(false to "numberEntryOnce", true to "numberEntryKeep")) {
+                        button(classes = "mode-btn ${if (keepNumberSelected == keep) "active" else ""}") {
+                            +LanguageConfig.getString("ui.settings.$label")
+                            attributes["aria-pressed"] = "${keepNumberSelected == keep}"
+                            onClickFunction = {
+                                keepNumberSelected = keep
+                                GameStateManager.setKeepNumberSelected(keep)
+                                render()
+                            }
+                        }
+                    }
+                }
+
+                div("mode-explanation") {
+                    +LanguageConfig.getString(
+                        if (keepNumberSelected) "ui.settings.numberEntryKeepDesc" else "ui.settings.numberEntryOnceDesc")
                 }
             }
 
@@ -314,11 +303,8 @@ internal fun SudokuApp.renderSettings() {
                             if (!trackPlayTime) {
                                 trackPlayTime = true
                                 GameStateManager.setTrackPlayTime(true)
-                                currentGame?.let {
-                                    // R9 fix: Initialize from saved elapsed time
-                                    accumulatedTime = it.elapsedTimeMs
-                                    segmentStart = currentTimeMillis()
-                                }
+                                // Leaving the game pauses it, so the clock must not run in this menu either
+                                isPaused = currentGame != null && !isGameCompleted()
                                 render()
                             }
                         }
@@ -327,12 +313,11 @@ internal fun SudokuApp.renderSettings() {
                         +LanguageConfig.getString("ui.settings.trackPlayTimeOff")
                         onClickFunction = {
                             if (trackPlayTime) {
+                                saveCurrentState(passive = true)
                                 trackPlayTime = false
                                 GameStateManager.setTrackPlayTime(false)
+                                segmentStart = null
                                 isPaused = false
-                                if (currentGame != null) {
-                                    saveCurrentState()
-                                }
                                 render()
                             }
                         }

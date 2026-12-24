@@ -106,7 +106,9 @@ data class SavedGameState(
     val author: String = "",         // Optional author name
     val authorContact: String = "",  // Optional author contact (URL or email)
     val description: String = "",    // Optional puzzle description
-    val metadataImportLocks: MetadataImportLocks = MetadataImportLocks()
+    val metadataImportLocks: MetadataImportLocks = MetadataImportLocks(),
+    /** True once moves were made with time tracking off, so elapsedTimeMs is not a full solve time. */
+    val timeUntracked: Boolean = false
 ) {
     companion object {
         /**
@@ -386,6 +388,7 @@ data class GameSummary(
     val title: String = "",
     val author: String = "",
     val authorContact: String = "",
-    val description: String = ""
+    val description: String = "",
+    val timeUntracked: Boolean = false
 )
 

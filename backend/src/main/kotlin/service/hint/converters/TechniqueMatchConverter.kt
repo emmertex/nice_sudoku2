@@ -31,7 +31,7 @@ fun techniqueMatchToDto(id: String, technique: Technique, match: TechniqueMatch,
     solvedCells.forEach { highlightCells.add(it.cell) }
     
     // Extract visual data based on match type
-    val (lines, groups, eurekaNotation) = extractVisualData(match, technique, puzzleString)
+    val (lines, groups, eurekaNotation) = extractVisualData(match, technique, puzzleString, eliminations)
     
     // Generate explanation steps
     val explanationSteps = generateExplanationSteps(technique, match, eliminations, solvedCells, puzzleString)

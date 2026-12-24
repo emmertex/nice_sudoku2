@@ -22,9 +22,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                 button(classes = "back-btn") {
                     +LanguageConfig.getString("ui.puzzleBrowser.back")
                     onClickFunction = {
-                        browserSelectedPuzzleId = null
-                        currentScreen = AppScreen.GAME
-                        render()
+                        returnToGame()
                     }
                 }
                 h1 { +LanguageConfig.getString("ui.puzzleBrowser.title") }
@@ -82,11 +80,10 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                 }
                                 button(classes = "delete-btn") {
                                     +LanguageConfig.getString("ui.puzzleBrowser.delete")
-                                    attributes["title"] = LanguageConfig.getString("ui.puzzleBrowser.deleteTitle")
+                                    attributes["aria-label"] = LanguageConfig.getString("ui.puzzleBrowser.deleteTitle")
+                                    attributes["title"] = attributes.getValue("aria-label")
                                     onClickFunction = {
-                                        GameStateManager.deleteGame(summary.puzzleId)
-                                        showToast(LanguageConfig.getString("ui.puzzleBrowser.gameDeleted"))
-                                        render()
+                                        requestDelete(summary.puzzleId, summary.title, custom = false)
                                     }
                                 }
                             }
@@ -127,9 +124,10 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                 
                 val puzzles = PuzzleLibrary.getPuzzlesForCategory(selectedCategory)
                 val isLoading = PuzzleLibrary.isPuzzlesLoading(selectedCategory)
-                if (puzzles.isEmpty() && !isLoading && selectedCategory != DifficultyCategory.CUSTOM) {
-                    PuzzleLibrary.getPuzzlesForCategoryAsync(selectedCategory) {
-                        render()
+                if (isLoading) {
+                    val requested = selectedCategory
+                    PuzzleLibrary.getPuzzlesForCategoryAsync(requested) {
+                        if (currentScreen == AppScreen.PUZZLE_BROWSER && selectedCategory == requested) render()
                     }
                 }
 
@@ -193,7 +191,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                 if (isCompleted) {
                                     span("status completed") { +LanguageConfig.getString("ui.puzzleBrowser.completed") }
                                     span("completion-stats") { 
-                                        +"${formatTime(existingGame.elapsedTimeMs)} · ❌${existingGame.mistakeCount} · 💡${existingGame.hintCount}"
+                                        +"${recordedTime(existingGame.elapsedTimeMs, true, existingGame.timeUntracked)} · ❌${existingGame.mistakeCount} · 💡${existingGame.hintCount}"
                                     }
                                 } else {
                                     span("status progress") { +"${existingGame.progressPercent}%" }
@@ -212,23 +210,27 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             if (selectedCategory == DifficultyCategory.CUSTOM) {
                                 button(classes = "delete-btn") {
                                     +LanguageConfig.getString("ui.puzzleBrowser.delete")
-                                    attributes["title"] = LanguageConfig.getString("ui.puzzleBrowser.deleteCustomPuzzle")
+                                    attributes["aria-label"] = LanguageConfig.getString("ui.puzzleBrowser.deleteCustomPuzzle")
+                                    attributes["title"] = attributes.getValue("aria-label")
                                     onClickFunction = {
-                                        GameStateManager.deleteCustomPuzzle(puzzle.id)
-                                        // Also delete the saved game if it exists
-                                        GameStateManager.deleteGame(puzzle.id)
-                                        if (browserSelectedPuzzleId == puzzle.id) {
-                                            browserSelectedPuzzleId = null
-                                        }
-                                        showToast(LanguageConfig.getString("ui.puzzleBrowser.customPuzzleDeleted"))
-                                        render()
+                                        requestDelete(puzzle.id, puzzle.title, custom = true)
                                     }
                                 }
                             }
-                            button(classes = "play-btn") {
-                                +if (isCompleted) LanguageConfig.getString("ui.puzzleBrowser.replay") else LanguageConfig.getString("ui.puzzleBrowser.play")
-                                onClickFunction = {
-                                    startNewGame(puzzle)
+                            if (isCompleted) {
+                                button(classes = "resume-btn view-btn") {
+                                    +LanguageConfig.getString("ui.puzzleBrowser.view")
+                                    onClickFunction = { startNewGame(puzzle) }
+                                }
+                                button(classes = "play-btn") {
+                                    +LanguageConfig.getString("ui.puzzleBrowser.replay")
+                                    onClickFunction = { requestRestart(puzzle.id, openAfter = true) }
+                                }
+                            } else {
+                                button(classes = "play-btn") {
+                                    +LanguageConfig.getString(
+                                        if (existingGame != null) "ui.puzzleBrowser.resume" else "ui.puzzleBrowser.play")
+                                    onClickFunction = { startNewGame(puzzle) }
                                 }
                             }
                         }
@@ -295,7 +297,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             if (saved != null) {
                                 div("detail-stats-row") {
                                     span("detail-label") { +LanguageConfig.getString("ui.puzzleBrowser.statsPlayTime") }
-                                    span("detail-value") { +formatTime(saved.elapsedTimeMs) }
+                                    span("detail-value") { +recordedTime(saved.elapsedTimeMs, saved.isCompleted, saved.timeUntracked) }
                                     span("detail-label") { +LanguageConfig.getString("ui.puzzleBrowser.statsMistakes") }
                                     span("detail-value") { +"${saved.mistakeCount}" }
                                     span("detail-label") { +LanguageConfig.getString("ui.puzzleBrowser.statsHints") }
@@ -304,7 +306,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                 button(classes = "reset-puzzle-btn") {
                                     +LanguageConfig.getString("ui.puzzleBrowser.resetPuzzle")
                                     onClickFunction = {
-                                        resetSavedPuzzleToGivens(selId)
+                                        requestRestart(selId, openAfter = false)
                                     }
                                 }
                             }
@@ -328,3 +330,27 @@ internal fun SudokuApp.renderPuzzleBrowser() {
     }
 }
 
+private fun SudokuApp.requestDelete(id: String, name: String, custom: Boolean) {
+    val stamp = GameStateManager.loadGame(id)?.lastPlayedTimestamp
+    val action = if (custom) "deleteCustomPuzzle" else "deleteTitle"
+    confirmRequest = ConfirmRequest(
+        title = LanguageConfig.getString("ui.puzzleBrowser.$action"),
+        message = name.ifBlank { id } + " — " + LanguageConfig.getString("ui.puzzleBrowser.deleteWarning"),
+        confirmLabel = LanguageConfig.getString("ui.puzzleBrowser.confirmDelete")
+    ) {
+        val latest = GameStateManager.loadGame(id)
+        if (latest?.lastPlayedTimestamp != stamp) {
+            if (latest != null) resumeGame(latest) else render()
+        } else {
+            if (custom) {
+                GameStateManager.deleteCustomPuzzle(id)
+                if (browserSelectedPuzzleId == id) browserSelectedPuzzleId = null
+            }
+            deleteSavedGame(id)
+            val message = if (custom) "customPuzzleDeleted" else "gameDeleted"
+            showToast(LanguageConfig.getString("ui.puzzleBrowser.$message"))
+            render()
+        }
+    }
+    render()
+}

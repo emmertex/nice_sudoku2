@@ -4,6 +4,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.events.Event
 import adapter.GameEngine
 import adapter.TechniqueMatchInfo
 import view.*
@@ -23,12 +24,15 @@ class SudokuApp {
     internal var solution: String? = null  // Background solved solution for mistake detection
     // One accumulated-time source plus one active-segment start (R9 fix)
     internal var accumulatedTime: Long = 0L  // Total elapsed from completed segments
-    internal var segmentStart: Long? = null   // Start of current active segment (null when paused)
+    internal var segmentStart: Long? = null   // Start of current active segment (null when paused or completed)
+    internal var clock: () -> Long = ::currentTimeMillis  // Time source for play time
     
     // UI state
     internal var currentScreen = AppScreen.GAME
     internal var selectedCategory: DifficultyCategory = DifficultyCategory.EASY
     internal var toastMessage: String? = null
+    internal var toastTimeoutId: Int? = null
+    internal var importDraft = ""  // Text in the import field, kept across renders
     
     // Highlight and Play mode state (loaded from preferences)
     internal var highlightMode = GameStateManager.getHighlightMode()
@@ -38,6 +42,7 @@ class SudokuApp {
     internal var candidateMode = GameStateManager.getCandidateMode()
     internal var hintPlacement = GameStateManager.getHintPlacement()
     internal var trackPlayTime = GameStateManager.getTrackPlayTime()
+    internal var keepNumberSelected = GameStateManager.getKeepNumberSelected()
     internal var selectedNumbers1: MutableSet<Int> = mutableSetOf()  // Selected numbers (light blue)
     internal var multiSelectAction: MultiSelectAction = MultiSelectAction.CLEAR_SELECTED
     
@@ -66,7 +71,8 @@ class SudokuApp {
     internal var showHelpModal = false
     internal var showButtonHelpModal = false  // Quick reference modal for buttons/icons
     internal var showCompletionModal = false
-    internal var completionShownForPuzzle: String? = null  // Track which puzzle we've shown completion for
+    internal var confirmRequest: ConfirmRequest? = null  // Destructive action awaiting confirmation
+    internal var nextGameOffer: NextGameOffer? = null    // Choices when a category has no new puzzles
     internal var showVersionModal = false
     internal var showPuzzleInfoModal = false
     internal var puzzleInfoTarget: Any? = null  // Puzzle or SavedGameState to show info for
@@ -127,9 +133,33 @@ class SudokuApp {
         // trailing "ghost" click for the same tap. Track when we synthesize so
         // the buster below can swallow that ghost.
         var lastSynthClickTime = 0.0
+        // A swipe also ends in touchend, on the element it started from: only a still finger is a tap.
+        // Tracked per finger, so that overlapping taps with two thumbs still register.
+        val tapStarts = mutableMapOf<Int, Pair<Double, Double>>()
+        fun changedTouches(event: Event): List<dynamic> {
+            val touches = event.asDynamic().changedTouches
+            return List(touches.length as Int) { touches[it] }
+        }
+        val passiveListener = js("{ passive: true }")
+        document.addEventListener("touchstart", { event ->
+            // A finger lifted from an element that was re-rendered meanwhile is never reported
+            if (event.asDynamic().touches.length == 1) tapStarts.clear()
+            for (touch in changedTouches(event)) tapStarts[touch.identifier as Int] = Pair(touch.clientX as Double, touch.clientY as Double)
+        }, passiveListener)
+        document.addEventListener("touchmove", { event ->
+            for (touch in changedTouches(event)) {
+                val (x, y) = tapStarts[touch.identifier as Int] ?: continue
+                val dx = (touch.clientX as Double) - x
+                val dy = (touch.clientY as Double) - y
+                if (dx * dx + dy * dy > 100.0) tapStarts.remove(touch.identifier as Int)
+            }
+        }, passiveListener)
+        document.addEventListener("touchcancel", { event ->
+            for (touch in changedTouches(event)) tapStarts.remove(touch.identifier as Int)
+        }, passiveListener)
         document.addEventListener("touchend", { event ->
-            val touchEvent = event.asDynamic()
-            val target = touchEvent.target as? HTMLElement
+            val isTap = changedTouches(event).count { tapStarts.remove(it.identifier as Int) != null } > 0
+            val target = (event.target as? HTMLElement).takeIf { isTap }
             if (target != null) {
                 // Check if target or parent is a button or cell
                 val clickable = target.closest("button, .cell") as? HTMLElement
@@ -188,7 +218,8 @@ class SudokuApp {
         })
         
         window.addEventListener("focus", {
-            // Don't auto-resume - let user click to resume
+            // Don't auto-resume - let user click to resume. Without a pause screen, catch up with other tabs here.
+            if (!trackPlayTime && currentScreen == AppScreen.GAME) newerSave()?.let { resumeGame(it) }
         })
         
         // Handle shared game URLs when hash changes
@@ -213,7 +244,7 @@ class SudokuApp {
             render()  // Re-render to show/hide loading indicator
         }
         
-        window.addEventListener("pagehide", { saveCurrentState() })
+        window.addEventListener("pagehide", { saveCurrentState(passive = true) })
         document.addEventListener("visibilitychange", {
             if (document.asDynamic().hidden == true) pauseGame()
         })
@@ -232,24 +263,16 @@ class SudokuApp {
             return
         }
         
-        // Try to resume last game
-        val lastGameId = GameStateManager.getCurrentGameId()
-        if (lastGameId != null) {
-            val saved = GameStateManager.loadGame(lastGameId)
-            if (saved != null && !saved.isCompleted) {
-                resumeGame(saved)
-                render()
-                return
-            }
-        }
-        
-        // Otherwise start fresh with a random easy puzzle
-        PuzzleLibrary.getRandomPuzzleAsync(DifficultyCategory.EASY) { puzzle ->
-            if (puzzle != null) {
-                startNewGame(puzzle)
-            } else {
-                render()
-            }
+        openInitialGame()
+    }
+
+    /** Resume the last active game if it is unfinished, otherwise start a puzzle that has no saved game yet. */
+    internal fun openInitialGame() {
+        val saved = GameStateManager.getCurrentGameId()?.let { GameStateManager.loadGame(it) }
+        if (saved != null && !saved.isCompleted && SudokuGrid.fromString(saved.puzzleString) != null) {
+            resumeGame(saved)
+        } else {
+            startDefaultGame()
         }
     }
 
@@ -267,6 +290,14 @@ class SudokuApp {
             AppScreen.PUZZLE_BROWSER -> renderPuzzleBrowser()
             AppScreen.IMPORT_EXPORT -> renderImportExport()
             AppScreen.SETTINGS -> renderSettings()
+        }
+        toastMessage?.let { message ->
+            appRoot.append {
+                div("toast") {
+                    attributes["role"] = "status"
+                    +message
+                }
+            }
         }
         if (currentScreen != AppScreen.GAME) {
             document.title = "Nice Sudoku"
@@ -292,6 +323,9 @@ class SudokuApp {
             renderCompletionModal()
         }
         
+        // Choices when a category has no new puzzles
+        nextGameOffer?.let { renderNextGameModal(it) }
+
         // Version modal (shown on new version)
         if (showVersionModal) {
             renderVersionModal()
@@ -301,6 +335,9 @@ class SudokuApp {
         if (showPuzzleInfoModal && puzzleInfoTarget != null) {
             renderPuzzleInfoModal(puzzleInfoTarget!!)
         }
+
+        // Confirmation for destructive actions, above everything else
+        confirmRequest?.let { renderConfirmModal(it) }
         
         // Always show version number in bottom left corner (if loaded)
         if (currentVersion.isNotEmpty()) {
@@ -329,9 +366,11 @@ class SudokuApp {
             applyBoardSize()
         }
 
-        // Start timer if on game screen with active game
-        if (currentScreen == AppScreen.GAME && currentGame != null) {
+        // Tick while a game is being played; a completed game's time is final
+        if (currentScreen == AppScreen.GAME && currentGame != null && !isGameCompleted()) {
             startTimer()
+        } else {
+            stopTimer()
         }
     }
 
@@ -383,34 +422,32 @@ class SudokuApp {
     }
     
     private fun updateTimerDisplay() {
-        // Only update if we're on the game screen with an active game
-        if (currentScreen != AppScreen.GAME || currentGame == null) {
+        // Only update if we're on the game screen with a game in progress
+        if (currentScreen != AppScreen.GAME || currentGame == null || isGameCompleted()) {
             stopTimer()
             return
         }
         
-        // Calculate current elapsed time (don't increment if paused)
-        val currentElapsed = elapsedPlayTime()
-
         // Find and update the timer element
         val timerElement = document.querySelector(".timer") as? HTMLElement
-        timerElement?.textContent = "⏱ ${formatTime(currentElapsed)}"
+        timerElement?.textContent = "⏱ ${displayedPlayTime()}"
     }
     
     internal fun pauseGame() {
-        if (!trackPlayTime || isPaused || currentGame == null) return
+        if (!trackPlayTime || isPaused || currentGame == null || isGameCompleted()) return
         
-        accumulatedTime = elapsedPlayTime()
-        segmentStart = null
-        isPaused = true
-        saveCurrentState()
+        isPaused = true  // Before saving, so no new segment is opened
+        saveCurrentState(passive = true)
         render()
     }
     
     internal fun resumeGame() {
         if (!trackPlayTime || !isPaused || currentGame == null) return
+
+        // The same puzzle may have been played on in another tab while this one was paused
+        newerSave()?.let { resumeGame(it); return }
         
-        segmentStart = currentTimeMillis()
+        segmentStart = clock()
         isPaused = false
         render()
     }

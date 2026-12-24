@@ -6,7 +6,8 @@ private var returnFocusIndex: Int? = null
 internal data class DialogFocusState(val pageIndex: Int, val dialogIndex: Int, val hadDialog: Boolean)
 
 internal fun SudokuApp.hasOpenModal(): Boolean = showAboutModal || showHelpModal ||
-    showButtonHelpModal || showCompletionModal || showVersionModal || showPuzzleInfoModal || showExplanation
+    showButtonHelpModal || showCompletionModal || showVersionModal || showPuzzleInfoModal || showExplanation ||
+    confirmRequest != null || nextGameOffer != null
 
 private fun focusable(root: org.w3c.dom.Element): List<HTMLElement> {
     val nodes = root.querySelectorAll(focusableSelector)
@@ -47,8 +48,10 @@ internal fun SudokuApp.handleDialogKey(key: String, shift: Boolean): Boolean {
     if (!hasOpenModal()) return false
     if (key == "Escape") {
         when {
+            confirmRequest != null -> confirmRequest = null
             showPuzzleInfoModal -> showPuzzleInfoModal = false
             showVersionModal -> { closeVersionModal(); return true }
+            nextGameOffer != null -> nextGameOffer = null
             showCompletionModal -> showCompletionModal = false
             showButtonHelpModal -> showButtonHelpModal = false
             showHelpModal -> showHelpModal = false

@@ -104,7 +104,13 @@
             "candidate": "Kandidat",
             "offDesc": "Keine Fehlererkennung - spielen Sie ohne Feedback",
             "placementDesc": "Warnung beim Platzieren einer falschen Zahl in einer Zelle",
-            "candidateDesc": "Warnung bei falschen Platzierungen UND beim Entfernen korrekter Kandidaten"
+            "candidateDesc": "Warnung bei falschen Platzierungen UND beim Entfernen korrekter Kandidaten",
+            "numberEntry": "Zahleneingabe",
+            "numberEntryDesc": "Legt fest, was nach der Eingabe in eine ausgewählte Zelle mit der Zahl geschieht",
+            "numberEntryOnce": "Nach Eingabe aufheben",
+            "numberEntryOnceDesc": "Die Zahl wird in die ausgewählte Zelle eingetragen und danach abgewählt. Um mehrere Zellen mit derselben Zahl zu füllen, wählen Sie zuerst die Zahl, ohne dass eine leere Zelle ausgewählt ist.",
+            "numberEntryKeep": "Zahl ausgewählt lassen",
+            "numberEntryKeepDesc": "Die Zahl bleibt nach jeder Eingabe ausgewählt und wird auch in die nächste leere Zelle eingetragen, die Sie wählen."
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "Hinweise",
                 "difficulty": "Schwierigkeit",
                 "close": "Schließen",
-                "nextGame": "Nächstes Spiel"
+                "nextGame": "Nächstes Spiel",
+                "timeNotTracked": "Nicht erfasst"
             },
             "version": {
                 "title": "Was ist neu",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "Verwendete Techniken",
                 "close": "Schließen",
                 "playPuzzle": "Rätsel spielen"
+            },
+            "restart": {
+                "title": "Dieses Rätsel neu starten?",
+                "message": "Fortschritt, Notizen, Zeit und Statistik dieses Rätsels werden endgültig gelöscht.",
+                "confirm": "Neu starten",
+                "cancel": "Abbrechen"
+            },
+            "nextGame": {
+                "completedTitle": "Alle Rätsel der Kategorie {{category}} gelöst!",
+                "completedMessage": "Probieren Sie eine andere Kategorie oder spielen Sie ein Lieblingsrätsel noch einmal.",
+                "startedTitle": "Keine neuen Rätsel: {{category}}",
+                "startedMessage": "Sie haben bereits jedes Rätsel dieser Kategorie begonnen. Setzen Sie eines fort oder probieren Sie eine andere Kategorie.",
+                "resume": "Spiel fortsetzen",
+                "tryCategory": "{{category}} probieren",
+                "browse": "Rätsel durchsuchen"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "Keine Rätsel für diese Kategorie verfügbar.",
             "resume": "Fortsetzen",
             "delete": "🗑️",
+            "confirmDelete": "Löschen",
+            "deleteWarning": "Dein Fortschritt wird dauerhaft gelöscht.",
             "deleteTitle": "Gespeichertes Spiel löschen",
             "gameDeleted": "Spiel gelöscht",
             "completed": "✓ Abgeschlossen",
@@ -215,7 +239,8 @@
             "play": "Spielen",
             "deleteCustomPuzzle": "Benutzerdefiniertes Rätsel löschen",
             "customPuzzleDeleted": "Benutzerdefiniertes Rätsel gelöscht",
-            "puzzleInfo": "Rätsel-Info"
+            "puzzleInfo": "Rätsel-Info",
+            "view": "Ansehen"
         },
         "help": {
             "title": "Hilfe",
@@ -240,7 +265,7 @@
             "numberEntry": "Zahleneingabe",
             "basicEntry": "Grundlegende Eingabe",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": Geben Sie Zahlen basierend auf dem Spielmodus ein:",
+            "numberKeysDesc": ": Ist eine leere Zelle ausgewählt, wird die Zahl dort eingetragen (oder im Notizmodus als Notiz umgeschaltet). Andernfalls wird die Zahl ausgewählt oder wieder abgewählt",
             "fastMode": "Schnellmodus",
             "fastModeDesc": ": Wählt die Zahl zur Hervorhebung aus. Wenn eine Zelle ausgewählt ist, wird die Zahl auf diese Zelle angewendet",
             "advancedMode": "Fortgeschrittener Modus",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "Wählen Sie eine leere Zelle und dann eine Zahl. Oder wählen Sie zuerst eine Zahl und klicken Sie dann auf jede Zelle, die sie erhalten soll; erneutes Wählen der Zahl oder Escape beendet dies.",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -433,7 +458,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "Keine neuen Rätsel in {{category}}. Wählen Sie ein Rätsel zum Fortsetzen.",
+            "solutionReady": "Lösung geprüft. Die Fehlererkennung ist für dieses Rätsel aktiv.",
+            "solutionUnverified": "Für dieses Rätsel gibt es keine eindeutig geprüfte Lösung, daher werden Fehler nicht gezählt."
         }
     },
     "hints": {
@@ -588,11 +616,11 @@
             },
             "step2": {
                 "title": "Der Logik folgen",
-                "description": "Folgen wir der Kette Schritt für Schritt:\n\n{{chainSteps}}\n\nDie Endpunkte der Kette sind entscheidend - jede Zelle, die beide Endpunkte 'sieht', kann den Zielkandidaten nicht enthalten."
+                "description": "Folgen wir der Kette Schritt für Schritt (✗ = Kandidat ist falsch, ✓ = Kandidat ist wahr; bei mehreren Zellen bedeutet ✓, dass die Ziffer in einer davon steht, und ✗, dass sie in keiner steht):\n\n{{chainLinks}}\n\nBei einer offenen Kette mit starken Verbindungen an beiden Enden gilt: Ist der erste Endpunkt falsch, muss der letzte wahr sein. Ein Kandidat, der mit beiden Endpunkten in Konflikt steht, ist daher unmöglich. Bei Schleifen oder anderen Kettenformen folgen Sie den Schlüssen rund um die Kette bis zum Widerspruch oder zum erzwungenen Wert. „Konflikt“ heißt, dass zwei Kandidaten nicht beide wahr sein können: zum Beispiel dieselbe Ziffer in Zellen derselben Zeile, Spalte oder desselben Blocks, oder verschiedene Ziffern in einer Zelle."
             },
             "step3": {
                 "title": "Die Eliminierung vornehmen",
-                "description": "Die Kette beweist, dass {{digits}} nicht in {{cells}} sein können. Warum? Weil die Endpunkte der Kette eine 'Falle' bilden: Egal welcher Endpunkt wahr ist, die Eliminierungszelle würde eine Zelle sehen, die den Kandidaten hat. Entferne {{digits}} aus: {{cells}}."
+                "description": "Entfernen Sie nur diese Kandidaten, deren Unmöglichkeit die Kette beweist:\n{{actions}}"
             }
         },
         "als": {
@@ -842,66 +870,77 @@
         "xy_wing": {
             "step1": {
                 "title": "Das {{wingType}}-Muster finden",
-                "description": "Schauen Sie sich die gelbe Zelle bei {{pivotName}} an - sie wird 'Scharnier' (pivot) genannt und hat genau zwei Kandidaten. Schauen Sie sich nun die zwei grünen Zellen bei {{pincerNamesText}} an - das sind die 'Zangen' (pincers). Jede Zange teilt sich einen Kandidaten mit dem Scharnier, aber beide haben {{targetDigitText}} gemeinsam. Der Schlüssel: Egal welcher Kandidat im Scharnier steht, eine der Zangen MUSS am Ende {{targetDigitText}} enthalten."
+                "description": "Schauen Sie sich die gelbe Zelle bei {{pivotName}} an - sie wird 'Scharnier' (pivot) genannt und hat genau zwei Kandidaten. Schauen Sie sich nun die zwei grünen Zellen bei {{pincerNamesText}} an - das sind die 'Zangen' (pincers). Jede Zange teilt sich einen Kandidaten mit dem Scharnier, aber beide haben {{targetDigitText}} gemeinsam. Der Schlüssel: Egal welcher Kandidat im Scharnier steht, eine der Zangen MUSS am Ende {{targetDigitText}} enthalten.",
+                "descriptionPattern": "Suchen Sie eine Zelle mit genau zwei Kandidaten {X, Y} (das Scharnier) und dazu zwei Zellen, die jeweils eine Zeile, eine Spalte oder einen Block mit ihr teilen (die Zangen). Auch die Zangen haben jeweils zwei Kandidaten.\n\nIhre vollständigen Kandidatenlisten müssen lauten: eine Zange {X, Z}, die andere {Y, Z}. Z ist {{targetDigitText}}. Die genauen Musterzellen sind hier nicht verfügbar; nutzen Sie dies als Erkennungshilfe. Der letzte Schritt markiert die bestätigten Eliminierungen."
             },
             "step2": {
                 "title": "Verstehen, warum es funktioniert",
-                "description": "Da eine Zange {{targetDigitText}} haben MUSS, kann jede Zelle, die BEIDE Zangen sehen kann, {{targetDigitText}} nicht enthalten. Sie würde mit der Zange kollidieren, die am Ende diese Ziffer erhält. Die durchgehende Linie zeigt, dass eine Zange für {{targetDigitText}} wahr sein muss."
+                "description": "Da eine Zange {{targetDigitText}} haben MUSS, kann jede Zelle, die BEIDE Zangen sehen kann, {{targetDigitText}} nicht enthalten. Sie würde mit der Zange kollidieren, die am Ende diese Ziffer erhält."
             },
             "step3": {
-                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen"
+                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen",
+                "description": "Entfernen Sie {{digit}} aus {{cells}}. Jede dieser Zellen teilt eine Zeile, eine Spalte oder einen Block mit BEIDEN Zangen, und eine der Zangen muss {{digit}} enthalten. Die Zielzelle muss das Scharnier nicht sehen."
             }
         },
         "xyz_wing": {
             "step1": {
                 "title": "Das {{wingType}}-Muster finden",
-                "description": "Schauen Sie sich die gelbe Zelle bei {{pivotName}} an - sie hat drei Kandidaten: {{wingDigitText}}. Die zwei grünen Zellen bei {{pincerNamesText}} teilen sich jeweils zwei dieser Kandidaten mit dem Scharnier. Die Ziffer {{targetDigitText}} erscheint in ALLEN drei Zellen. Da jedes Ergebnis die {{targetDigitText}} in eine dieser Zellen zwingt, kann jede Zelle, die alle drei sehen kann, {{targetDigitText}} nicht enthalten."
+                "description": "Die mittlere Zelle (das Scharnier) bei {{pivotName}} kann nur eine von drei Ziffern sein: {{wingDigitText}}. Die beiden anderen Zellen (die Zangen) bei {{pincerNamesText}} lassen jeweils nur zwei dieser Ziffern zu. Beide sehen das Scharnier, das heißt, sie teilen eine Zeile, eine Spalte oder einen Block mit ihm.\n\nNennen Sie die gemeinsame Ziffer Z = {{targetDigitText}} und die beiden anderen Ziffern X und Y. Andere Kandidaten sind nicht möglich: Scharnier höchstens {X, Y, Z}, eine Zange höchstens {X, Z}, die andere Zange höchstens {Y, Z}. Haben Sie einen davon schon gestrichen, entfällt diese Möglichkeit einfach.",
+                "descriptionPattern": "Suchen Sie eine mittlere Zelle (das Scharnier) mit drei Kandidaten und dazu zwei Zellen, die jeweils eine Zeile, eine Spalte oder einen Block mit ihr teilen (die Zangen). Die Zangen haben jeweils zwei Kandidaten.\n\nDie vollständigen Listen müssen lauten: Scharnier {X, Y, Z}, eine Zange {X, Z}, die andere {Y, Z}. Z ist {{targetDigitText}}. Die genauen Musterzellen sind hier nicht verfügbar; nutzen Sie dies als Erkennungshilfe. Der letzte Schritt markiert die bestätigten Eliminierungen."
             },
             "step2": {
                 "title": "Verstehen, warum es funktioniert",
-                "description": "Die drei Zellen bilden eine 'geschlossene Gruppe' für {{targetDigitText}}. Egal was passiert, {{targetDigitText}} wird in einer von ihnen landen. Jede Zelle, die alle drei sieht, ist davon ausgeschlossen, {{targetDigitText}} zu haben."
+                "description": "Probieren Sie jede Möglichkeit für das Scharnier:\n• Ist es X, kann die Zange {X, Z} nicht X sein, also muss sie Z sein.\n• Ist es Y, muss die Zange {Y, Z} Z sein.\n• Ist es Z, enthält das Scharnier selbst Z.\n\nNur ein Beispiel: Scharnier {2, 5, 7}, Zangen {2, 7} und {5, 7}. Eine 2 im Scharnier erzwingt 7 in der ersten Zange; eine 5 erzwingt 7 in der zweiten Zange; eine 7 steht bereits im Scharnier. Eine der drei Zellen enthält immer 7. In diesem Rätsel ist die gemeinsame Ziffer {{targetDigitText}}."
             },
             "step3": {
-                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen"
+                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen",
+                "description": "Entfernen Sie {{digit}} aus {{cells}}. Jede dieser Zellen teilt eine Zeile, eine Spalte oder einen Block mit dem Scharnier UND mit jeder der beiden Zangen. Wo auch immer {{digit}} in diesen drei Zellen steht, schließt es {{digit}} hier aus."
             }
         },
         "wxyz_wing": {
             "step1": {
                 "title": "Das {{wingType}}-Muster finden",
-                "description": "Dieses Muster verwendet vier Zellen, die zusammen vier verschiedene Kandidaten enthalten. Die Ziffer {{targetDigitText}} ist besonders - sie erscheint auf eine Weise, die garantiert, dass eine dieser Zellen sie haben wird. Denken Sie an die Reise nach Jerusalem: {{targetDigitText}} muss irgendwo in dieser Gruppe sitzen."
+                "description": "Prüfen Sie das Muster Schritt für Schritt:\n1. Beginnen Sie dort, wo eine Zeile oder Spalte einen Block kreuzt. Suchen Sie vier ungelöste Zellen entlang dieser Linie und in diesem Block.\n2. Fassen Sie ihre VOLLSTÄNDIGEN Kandidatenlisten zusammen. Es müssen insgesamt genau vier verschiedene Ziffern sein; keine Zelle darf einen weiteren Kandidaten haben. Nicht jede Zelle muss alle vier Kandidaten enthalten.\n3. Wählen Sie eine mögliche Eliminierungsziffer. In diesem Hinweis ist es {{targetDigitText}}.\n4. Prüfen Sie jede der drei ANDEREN Ziffern einzeln: Alle Musterzellen mit dieser Ziffer müssen sich paarweise sehen. So kann die Ziffer nicht zwei Musterzellen füllen. Trifft das für ein Paar nicht zu, funktioniert diese Auswahl nicht.\n5. Suchen Sie außerhalb des Musters eine Zelle, die {{targetDigitText}} enthält und jede Musterzelle mit diesem Kandidaten sieht. Das ist eine mögliche Zielzelle. „Sehen“ heißt, eine Zeile, eine Spalte oder einen Block zu teilen."
             },
             "step2": {
                 "title": "Verstehen, warum es funktioniert",
-                "description": "Die vier Zellen 'sperren' {{targetDigitText}} innerhalb ihrer Gruppe ein. Jede Zelle außerhalb, die alle vier sehen kann, muss auf {{targetDigitText}} verzichten."
+                "description": "Nur ein Beispiel – die Buchstaben beschreiben eine Musteranordnung, keine Zellen in diesem Rätsel:\n• A hat {1, 2, 3, 7}.\n• B hat {1, 7} und C hat {2, 7}. Beide liegen in der Zeile von A, außerhalb des Blocks von A.\n• D hat {3, 7}. Die Zelle liegt im Block von A, außerhalb der Zeile von A.\n\nPrüfen Sie die anderen Ziffern: Die beiden 1en in A/B sehen sich über die Zeile, die beiden 2en in A/C ebenfalls, die beiden 3en in A/D über den Block. 1, 2 und 3 können also jeweils höchstens eine Zelle füllen. Ohne 7 ließen sich nur drei Zellen füllen – es sind aber vier. Mindestens eine muss 7 sein.\n\nEine Zelle außerhalb des Musters, die in der Zeile und im Block von A liegt, sieht alle vier möglichen 7en. Dort kann die 7 entfernt werden. Dieselbe Zählung beweist, dass das Muster in diesem Rätsel {{targetDigitText}} enthalten muss."
             },
             "step3": {
-                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen"
+                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen",
+                "description": "Entfernen Sie {{digit}} aus {{cells}}. Jede Zielzelle sieht JEDE Zelle des Vier-Zellen-Musters, die noch den Kandidaten {{digit}} hat. Mindestens eine dieser Zellen muss {{digit}} enthalten. Musterzellen ohne diesen Kandidaten muss die Zielzelle nicht sehen."
             }
         },
         "w_wing": {
             "step1": {
                 "title": "Das {{wingType}}-Muster finden",
-                "description": "Schauen Sie sich die zwei grünen Zellen bei {{pincerNamesText}} an. Sie haben beide dieselben zwei Kandidaten. Diese Zellen sind durch eine 'starke Verbindung' (als durchgehende Linie gezeigt) bei einer dieser Ziffern verbunden. Das bedeutet: Wenn die Verbindungsziffer aus einer Zelle entfernt wird, MUSS die andere Zelle sie haben. In jedem Fall wird eine dieser Zellen {{targetDigitText}} haben."
+                "description": "Suchen Sie zwei Zellen mit genau denselben zwei Kandidaten X und Y. Hier ist Y die zu entfernende Ziffer: {{targetDigitText}}. Die beiden Zellen brauchen weder eine gemeinsame Zeile oder Spalte noch einen gemeinsamen Block.\n\nSuchen Sie nun eine separate Zeile, Spalte oder einen Block mit genau zwei möglichen Plätzen für X. Nennen Sie diese Plätze A und B. Die erste {X, Y}-Zelle muss A sehen, die zweite muss B sehen. „Sehen“ heißt, eine Zeile, eine Spalte oder einen Block zu teilen. Dieses verbindende Paar ist entscheidend; zwei gleiche Kandidatenpaare allein bilden keinen W-Wing.",
+                "descriptionCells": "Die beiden gleichen Zellen bei {{pincerNamesText}} haben dieselben zwei Kandidaten: {{wingDigitText}}. Nennen Sie die zu entfernende Ziffer Y = {{targetDigitText}} und die andere Ziffer X = {{linkDigit}}.\n\nIn einer Zeile, einer Spalte oder einem Block gibt es nur noch zwei Plätze für X: A = {{linkA}} und B = {{linkB}} (mit „/“ verbundene Zellen zählen als ein Platz). Die erste der gleichen Zellen sieht ganz A, die zweite sieht ganz B. „Sehen“ heißt, eine Zeile, eine Spalte oder einen Block zu teilen. Dieses verbindende Paar ist entscheidend."
             },
             "step2": {
                 "title": "Verstehen, warum es funktioniert",
-                "description": "Da die beiden Zellen durch eine starke Verbindung verbunden sind, ist ihr 'anderer' Kandidat ({{targetDigitText}}) eingeschränkt. Jede Zelle, die beide grünen Zellen sieht, würde mit derjenigen kollidieren, die am Ende {{targetDigitText}} erhält."
+                "description": "Könnten beide gleichen Zellen Y = {{targetDigitText}} vermeiden? Nein:\n1. Dann müsste jede X sein, ihr einziger anderer Kandidat.\n2. Die erste würde X bei A ausschließen, die zweite würde X bei B ausschließen.\n3. Damit bliebe in der Zeile, der Spalte oder dem Block des verbindenden Paares kein Platz für X.\n\nMindestens eine der gleichen Zellen muss also Y sein. Nur ein Beispiel: Bei zwei {2, 7}-Zellen, die über ein Paar von 2en verbunden sind, muss mindestens eine der beiden Zellen 7 sein."
             },
             "step3": {
-                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen"
+                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen",
+                "description": "Entfernen Sie {{digit}} aus {{cells}}. Jede genannte Zielzelle sieht BEIDE gleichen Zellen mit den zwei Kandidaten. Mindestens eine davon muss {{digit}} enthalten, also kann die Zielzelle es nicht. Die Zielzelle muss das separate verbindende Paar nicht sehen."
             }
         },
         "generic_wing": {
             "step1": {
                 "title": "Das {{wingType}}-Muster finden",
-                "description": "Dieses {{wingType}}-Muster verbindet Zellen so, dass {{targetDigitText}} an bestimmten Stellen erscheinen muss."
+                "description": "Dieses {{wingType}}-Muster verknüpft mehrere Zellen so, dass bestimmte Kandidaten an anderer Stelle unmöglich werden. Die genauen Musterzellen sind hier nicht verfügbar, daher sind keine Musterzellen markiert. Der letzte Schritt markiert die bestätigten Eliminierungen.",
+                "descriptionCells": "Dieser {{wingType}} verwendet {{count}} Zellen: {{cells}}. Zusammen können sie nur {{count}} Ziffern enthalten: {{digits}}.\n\nPrüfen Sie jede zu entfernende Ziffer ({{targetDigitText}}) einzeln und betrachten Sie die anderen Ziffern. Alle Musterzellen, die dieselbe andere Ziffer enthalten können, sehen sich gegenseitig, das heißt, sie teilen eine Zeile, eine Spalte oder einen Block. Jede dieser anderen Ziffern kann also höchstens eine Musterzelle füllen."
             },
             "step2": {
                 "title": "Verstehen, warum es funktioniert",
-                "description": "Das Muster garantiert, dass {{targetDigitText}} in einer der hervorgehobenen Zellen erscheint, wodurch sie woanders blockiert wird."
+                "description": "Stünde eine zu entfernende Ziffer ({{targetDigitText}}) in einer ihrer Zielzellen, hätte das Muster keine gültige Lösung mehr. Deshalb kann der Kandidat entfernt werden.",
+                "descriptionCells": "Angenommen, keine Musterzelle enthielte die zu entfernende Ziffer ({{targetDigitText}}). Dann blieben nur {{otherCount}} Ziffern für {{count}} Zellen, und jede davon kann höchstens einmal verwendet werden. Für eine Zelle bliebe nichts übrig, und das ist unmöglich.\n\nMindestens eine der Musterzellen muss also diese Ziffer enthalten."
             },
             "step3": {
-                "title": "{{digit}} aus Zellen entfernen, die das Muster sehen"
+                "title": "{{digit}} entfernen",
+                "description": "Entfernen Sie {{digit}} aus {{cells}}. Das Muster beweist, dass {{digit}} in keiner dieser Zellen stehen kann.",
+                "descriptionCells": "Entfernen Sie {{digit}} aus {{cells}}. Jede Zielzelle sieht JEDE Musterzelle, die noch den Kandidaten {{digit}} hat: {{patternCells}}. Mindestens eine davon muss {{digit}} enthalten. Musterzellen ohne diesen Kandidaten muss die Zielzelle nicht sehen."
             }
         },
         "kite": {

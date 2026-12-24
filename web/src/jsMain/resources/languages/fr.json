@@ -104,7 +104,13 @@
             "candidate": "Candidat",
             "offDesc": "Pas de détection d'erreurs - jouez sans retour",
             "placementDesc": "Alerte lors du placement d'un mauvais numéro dans une cellule",
-            "candidateDesc": "Alerte pour les placements incorrects ET la suppression de candidats corrects"
+            "candidateDesc": "Alerte pour les placements incorrects ET la suppression de candidats corrects",
+            "numberEntry": "Saisie des chiffres",
+            "numberEntryDesc": "Choisissez ce que devient un chiffre après sa saisie dans une cellule sélectionnée",
+            "numberEntryOnce": "Désélectionner après la saisie",
+            "numberEntryOnceDesc": "Le chiffre est placé dans la cellule sélectionnée, puis désélectionné. Pour remplir plusieurs cellules avec un même chiffre, choisissez d’abord le chiffre sans cellule vide sélectionnée.",
+            "numberEntryKeep": "Garder le chiffre sélectionné",
+            "numberEntryKeepDesc": "Le chiffre reste sélectionné après chaque saisie : la prochaine cellule vide choisie le reçoit aussi."
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "Indices",
                 "difficulty": "Difficulté",
                 "close": "Fermer",
-                "nextGame": "Jeu suivant"
+                "nextGame": "Jeu suivant",
+                "timeNotTracked": "Non mesuré"
             },
             "version": {
                 "title": "Quoi de neuf",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "Techniques utilisées",
                 "close": "Fermer",
                 "playPuzzle": "Jouer au puzzle"
+            },
+            "restart": {
+                "title": "Recommencer ce puzzle ?",
+                "message": "La progression, les notes, le temps et les statistiques de ce puzzle seront définitivement effacés.",
+                "confirm": "Recommencer",
+                "cancel": "Annuler"
+            },
+            "nextGame": {
+                "completedTitle": "Vous avez terminé tous les puzzles de la catégorie {{category}} !",
+                "completedMessage": "Essayez une autre catégorie ou parcourez vos puzzles pour en rejouer un.",
+                "startedTitle": "Aucun nouveau puzzle : {{category}}",
+                "startedMessage": "Vous avez déjà commencé tous les puzzles de cette catégorie. Continuez l’un d’eux ou essayez une autre catégorie.",
+                "resume": "Reprendre une partie",
+                "tryCategory": "Essayer {{category}}",
+                "browse": "Parcourir les puzzles"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "Aucun puzzle disponible pour cette catégorie.",
             "resume": "Reprendre",
             "delete": "🗑️",
+            "confirmDelete": "Supprimer",
+            "deleteWarning": "Votre progression sera définitivement supprimée.",
             "deleteTitle": "Supprimer le jeu sauvegardé",
             "gameDeleted": "Jeu supprimé",
             "completed": "✓ Terminé",
@@ -215,7 +239,8 @@
             "play": "Jouer",
             "deleteCustomPuzzle": "Supprimer le puzzle personnalisé",
             "customPuzzleDeleted": "Puzzle personnalisé supprimé",
-            "puzzleInfo": "Infos sur le puzzle"
+            "puzzleInfo": "Infos sur le puzzle",
+            "view": "Voir"
         },
         "help": {
             "title": "Aide",
@@ -240,7 +265,7 @@
             "numberEntry": "Saisie de numéro",
             "basicEntry": "Saisie de base",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": Entrez les numéros en fonction du mode de jeu:",
+            "numberKeysDesc": " : Si une cellule vide est sélectionnée, y placer le chiffre (ou basculer une note en mode Notes). Sinon, sélectionner le chiffre, ou le désélectionner s’il l’est déjà",
             "fastMode": "Mode Rapide",
             "fastModeDesc": ": Sélectionne le numéro pour la surbrillance. Si une cellule est sélectionnée, applique le numéro à cette cellule",
             "advancedMode": "Mode Avancé",
@@ -341,7 +366,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "Sélectionnez une cellule vide, puis un chiffre pour le placer. Ou sélectionnez d’abord un chiffre, puis cliquez sur chaque cellule qui doit le recevoir ; sélectionnez-le à nouveau ou appuyez sur Échap pour arrêter.",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -433,7 +458,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "Plus de nouveau puzzle dans {{category}}. Choisissez un puzzle à continuer.",
+            "solutionReady": "Solution vérifiée. La détection des erreurs est active pour ce puzzle.",
+            "solutionUnverified": "Ce puzzle n’a pas de solution unique vérifiée ; les erreurs ne sont donc pas comptées."
         }
     },
     "hints": {
@@ -588,11 +616,11 @@
             },
             "step2": {
                 "title": "Suivre la logique",
-                "description": "Suivons la chaîne étape par étape:\n\n{{chainSteps}}\n\nLes extrémités de la chaîne sont critiques - toute cellule capable de 'voir' les deux extrémités ne peut pas avoir le candidat cible."
+                "description": "Suivons la chaîne étape par étape (✗ = le candidat est faux, ✓ = le candidat est vrai; avec plusieurs cellules, ✓ signifie que le chiffre est dans l'une d'elles et ✗ qu'il n'est dans aucune):\n\n{{chainLinks}}\n\nDans une chaîne ouverte avec un lien fort à chaque extrémité, si la première extrémité est fausse, la dernière est forcément vraie. Un candidat en conflit avec les deux extrémités est donc impossible. Pour les boucles ou les autres formes de chaîne, suivez les implications le long de la chaîne jusqu'à la contradiction ou la valeur forcée. « Conflit » signifie que deux candidats ne peuvent pas être vrais tous les deux: par exemple le même chiffre dans des cellules partageant une ligne, une colonne ou une boîte, ou des chiffres différents dans une même cellule."
             },
             "step3": {
                 "title": "Faire l'élimination",
-                "description": "La chaîne prouve que {{digits}} ne peut pas être dans {{cells}}. Pourquoi? Parce que les extrémités de la chaîne créent un 'piège': quel que soit l'extrémité vraie, la cellule d'élimination verrait une cellule possédant le candidat. Supprimez {{digits}} de: {{cells}}."
+                "description": "Supprimez uniquement ces candidats, dont la chaîne prouve l'impossibilité:\n{{actions}}"
             }
         },
         "als": {
@@ -842,66 +870,77 @@
         "xy_wing": {
             "step1": {
                 "title": "Trouver le motif {{wingType}}",
-                "description": "Regardez la cellule jaune à {{pivotName}} - elle est appelée la 'charnière' (pivot) et possède exactement deux candidats. Maintenant, regardez les deux cellules vertes à {{pincerNamesText}} - ce sont les 'pinces' (pincers). Chaque pince partage un candidat avec la charnière, mais elles ont toutes deux {{targetDigitText}} en commun. Voici la clé: quel que soit le candidat placé dans la charnière, l'une des pinces DOIT finir avec {{targetDigitText}}."
+                "description": "Regardez la cellule jaune à {{pivotName}} - elle est appelée la 'charnière' (pivot) et possède exactement deux candidats. Maintenant, regardez les deux cellules vertes à {{pincerNamesText}} - ce sont les 'pinces' (pincers). Chaque pince partage un candidat avec la charnière, mais elles ont toutes deux {{targetDigitText}} en commun. Voici la clé: quel que soit le candidat placé dans la charnière, l'une des pinces DOIT finir avec {{targetDigitText}}.",
+                "descriptionPattern": "Cherchez une cellule avec exactement deux candidats {X, Y} (la charnière), plus deux cellules qui partagent chacune une ligne, une colonne ou une boîte avec elle (les pinces). Les pinces ont elles aussi deux candidats chacune.\n\nLeurs listes complètes doivent être: une pince {X, Z}, l'autre {Y, Z}. Z est {{targetDigitText}}. Les détails des cellules du motif ne sont pas disponibles ici; servez-vous de ceci comme guide de reconnaissance. La dernière étape marque les éliminations confirmées."
             },
             "step2": {
                 "title": "Comprendre pourquoi ça fonctionne",
-                "description": "Comme une pince DOIT avoir {{targetDigitText}}, toute cellule capable de voir les DEUX pinces ne peut pas avoir {{targetDigitText}}. Elle serait en conflit avec la pince qui finit par avoir ce chiffre. La ligne pleine montre qu'une pince doit être vraie pour {{targetDigitText}}."
+                "description": "Comme une pince DOIT avoir {{targetDigitText}}, toute cellule capable de voir les DEUX pinces ne peut pas avoir {{targetDigitText}}. Elle serait en conflit avec la pince qui finit par avoir ce chiffre."
             },
             "step3": {
-                "title": "Supprimer {{digit}} des cellules qui voient le motif"
+                "title": "Supprimer {{digit}} des cellules qui voient le motif",
+                "description": "Supprimez {{digit}} de {{cells}}. Chacune de ces cellules partage une ligne, une colonne ou une boîte avec les DEUX pinces, et l'une des pinces doit contenir {{digit}}. La cellule cible n'a pas besoin de voir la charnière."
             }
         },
         "xyz_wing": {
             "step1": {
                 "title": "Trouver le motif {{wingType}}",
-                "description": "Regardez la cellule jaune à {{pivotName}} - elle a trois candidats: {{wingDigitText}}. Les deux cellules vertes à {{pincerNamesText}} partagent chacune deux de ces candidats avec la charnière. Le chiffre {{targetDigitText}} apparaît dans les TROIS cellules. Comme chaque résultat force {{targetDigitText}} dans l'une de ces cellules, toute cellule voyant les trois ne peut pas avoir {{targetDigitText}}."
+                "description": "La cellule centrale (la charnière) à {{pivotName}} ne peut être que l'un de trois chiffres: {{wingDigitText}}. Les deux autres cellules (les pinces) à {{pincerNamesText}} n'admettent chacune que deux de ces chiffres. Toutes deux voient la charnière, c'est-à-dire qu'elles partagent une ligne, une colonne ou une boîte avec elle.\n\nAppelez Z = {{targetDigitText}} le chiffre commun, et X et Y les deux autres. Aucun autre candidat n'est possible: charnière au plus {X, Y, Z}, une pince au plus {X, Z}, l'autre pince au plus {Y, Z}. Si vous avez déjà barré l'un d'eux, ce choix est simplement exclu.",
+                "descriptionPattern": "Cherchez une cellule centrale (la charnière) avec trois candidats, plus deux cellules qui partagent chacune une ligne, une colonne ou une boîte avec elle (les pinces). Les pinces ont deux candidats chacune.\n\nLes listes complètes doivent être: charnière {X, Y, Z}, une pince {X, Z}, l'autre {Y, Z}. Z est {{targetDigitText}}. Les détails des cellules du motif ne sont pas disponibles ici; servez-vous de ceci comme guide de reconnaissance. La dernière étape marque les éliminations confirmées."
             },
             "step2": {
                 "title": "Comprendre pourquoi ça fonctionne",
-                "description": "Les trois cellules forment un 'groupe fermé' pour {{targetDigitText}}. Quoi qu'il arrive, {{targetDigitText}} finira dans l'une d'elles. Toute cellule voyant les trois est empêchée d'avoir {{targetDigitText}}."
+                "description": "Essayez chaque choix pour la charnière:\n• Si c'est X, la pince {X, Z} ne peut pas être X, donc elle doit être Z.\n• Si c'est Y, la pince {Y, Z} doit être Z.\n• Si c'est Z, la charnière contient elle-même Z.\n\nSimple exemple: charnière {2, 5, 7}, pinces {2, 7} et {5, 7}. Un 2 dans la charnière force 7 dans la première pince; un 5 force 7 dans la seconde; un 7 est déjà dans la charnière. L'une des trois cellules contient toujours 7. Dans cette grille, ce chiffre commun est {{targetDigitText}}."
             },
             "step3": {
-                "title": "Supprimer {{digit}} des cellules qui voient le motif"
+                "title": "Supprimer {{digit}} des cellules qui voient le motif",
+                "description": "Supprimez {{digit}} de {{cells}}. Chacune de ces cellules partage une ligne, une colonne ou une boîte avec la charnière ET avec chacune des deux pinces. Où que {{digit}} se place parmi ces trois cellules, il exclut {{digit}} ici."
             }
         },
         "wxyz_wing": {
             "step1": {
                 "title": "Trouver le motif {{wingType}}",
-                "description": "Ce motif utilise quatre cellules qui contiennent ensemble quatre candidats différents. Le chiffre {{targetDigitText}} est spécial - il apparaît d'une manière qui garantit que l'une de ces cellules l'aura. Pensez-y comme au jeu de la chaise musicale: {{targetDigitText}} doit s'asseoir quelque part dans ce groupe."
+                "description": "Vérifiez le motif étape par étape:\n1. Partez de l'endroit où une ligne ou une colonne croise une boîte. Cherchez quatre cellules non résolues réparties sur cette ligne ou colonne et dans cette boîte.\n2. Réunissez leurs listes COMPLÈTES de candidats. Il doit y avoir exactement quatre chiffres différents au total; aucune cellule ne peut avoir un autre candidat. Chaque cellule n'a pas besoin d'avoir les quatre.\n3. Choisissez un chiffre d'élimination possible. Dans cet indice, c'est {{targetDigitText}}.\n4. Vérifiez séparément chacun des trois AUTRES chiffres: toutes les cellules du motif qui le contiennent doivent se voir deux à deux. Ce chiffre ne peut alors pas remplir deux cellules du motif. Si une paire échoue, ce choix ne fonctionne pas.\n5. Cherchez hors du motif une cellule qui contient {{targetDigitText}} et voit toutes les cellules du motif ayant ce candidat. C'est une cible possible. « Voir » signifie partager une ligne, une colonne ou une boîte."
             },
             "step2": {
                 "title": "Comprendre pourquoi ça fonctionne",
-                "description": "Les quatre cellules 'verrouillent' {{targetDigitText}} au sein de leur groupe. Toute cellule extérieure voyant les quatre doit renoncer à {{targetDigitText}}."
+                "description": "Simple exemple: les lettres décrivent une disposition type, pas des cellules de cette grille:\n• A a {1, 2, 3, 7}.\n• B a {1, 7} et C a {2, 7}. Toutes deux sont sur la ligne de A, hors de la boîte de A.\n• D a {3, 7}. Elle est dans la boîte de A, hors de la ligne de A.\n\nVérifiez les autres chiffres: les deux 1 de A/B se voient sur la ligne; les deux 2 de A/C aussi; les deux 3 de A/D se voient dans la boîte. Les chiffres 1, 2 et 3 peuvent donc remplir chacun au plus une cellule. Sans 7, on ne pourrait remplir que trois cellules, or il y en a quatre. Au moins une doit être 7.\n\nUne cellule hors du motif située sur la ligne et dans la boîte de A voit les quatre 7 possibles. Supprimez son 7 s'il est présent. Le même comptage prouve que le motif de cette grille doit contenir {{targetDigitText}}."
             },
             "step3": {
-                "title": "Supprimer {{digit}} des cellules qui voient le motif"
+                "title": "Supprimer {{digit}} des cellules qui voient le motif",
+                "description": "Supprimez {{digit}} de {{cells}}. Chaque cible voit TOUTES les cellules du motif de quatre cellules qui ont encore le candidat {{digit}}. Au moins l'une d'elles doit le contenir. La cible n'a pas besoin de voir une cellule du motif qui n'a pas ce candidat."
             }
         },
         "w_wing": {
             "step1": {
                 "title": "Trouver le motif {{wingType}}",
-                "description": "Regardez les deux cellules vertes à {{pincerNamesText}}. Elles ont toutes deux les deux mêmes candidats. Ces cellules sont reliées par un 'lien fort' (indiqué par une ligne pleine) sur l'un de ces chiffres. Cela signifie: si le chiffre de liaison est supprimé d'une cellule, l'autre cellule DOIT l'avoir. Quoi qu'il en soit, l'une de ces cellules aura {{targetDigitText}}."
+                "description": "Cherchez deux cellules avec exactement les deux mêmes candidats, X et Y. Ici, Y est le chiffre à supprimer: {{targetDigitText}}. Les deux cellules n'ont pas besoin de partager une ligne, une colonne ou une boîte.\n\nCherchez maintenant une autre ligne, colonne ou boîte avec exactement deux emplacements possibles pour X. Appelez-les A et B. La première cellule {X, Y} doit voir A, et la seconde doit voir B. « Voir » signifie partager une ligne, une colonne ou une boîte. Cette paire de liaison est essentielle; deux paires de candidats identiques ne suffisent pas à former un W-Wing.",
+                "descriptionCells": "Les deux cellules identiques à {{pincerNamesText}} ont les deux mêmes candidats: {{wingDigitText}}. Appelez Y = {{targetDigitText}} le chiffre à supprimer et X = {{linkDigit}} l'autre chiffre.\n\nDans une ligne, une colonne ou une boîte, il ne reste que deux emplacements pour X: A = {{linkA}} et B = {{linkB}} (des cellules jointes par « / » comptent comme un seul emplacement). La première cellule identique voit tout A, et la seconde voit tout B. « Voir » signifie partager une ligne, une colonne ou une boîte. Cette paire de liaison est essentielle."
             },
             "step2": {
                 "title": "Comprendre pourquoi ça fonctionne",
-                "description": "Comme les deux cellules sont reliées par un lien fort, leur 'autre' candidat ({{targetDigitText}}) est restreint. Toute cellule voyant les deux cellules vertes serait en conflit avec celle qui finit par avoir {{targetDigitText}}."
+                "description": "Les deux cellules identiques pourraient-elles éviter Y = {{targetDigitText}}? Non:\n1. Chacune devrait être X, son seul autre candidat.\n2. La première exclurait X en A; la seconde exclurait X en B.\n3. Il ne resterait aucune place pour X dans la ligne, la colonne ou la boîte de la paire de liaison.\n\nAu moins une des cellules identiques doit donc être Y. Simple exemple: avec deux cellules {2, 7} reliées par une paire de 2, au moins l'une d'elles doit être 7."
             },
             "step3": {
-                "title": "Supprimer {{digit}} des cellules qui voient le motif"
+                "title": "Supprimer {{digit}} des cellules qui voient le motif",
+                "description": "Supprimez {{digit}} de {{cells}}. Chaque cible indiquée voit les DEUX cellules identiques à deux candidats. Au moins l'une d'elles doit contenir {{digit}}, donc la cible ne le peut pas. La cible n'a pas besoin de voir la paire de liaison."
             }
         },
         "generic_wing": {
             "step1": {
                 "title": "Trouver le motif {{wingType}}",
-                "description": "Ce motif {{wingType}} relie les cellules d'une manière qui force {{targetDigitText}} à apparaître à des endroits spécifiques."
+                "description": "Ce motif {{wingType}} relie plusieurs cellules de telle sorte que certains candidats deviennent impossibles ailleurs. Les détails des cellules du motif ne sont pas disponibles ici, donc aucune n'est marquée; la dernière étape marque les éliminations confirmées.",
+                "descriptionCells": "Ce {{wingType}} utilise {{count}} cellules: {{cells}}. Ensemble, elles ne peuvent contenir que {{count}} chiffres: {{digits}}.\n\nVérifiez séparément chaque chiffre à supprimer ({{targetDigitText}}) et regardez les autres chiffres. Toutes les cellules du motif qui peuvent contenir un même autre chiffre se voient, c'est-à-dire qu'elles partagent une ligne, une colonne ou une boîte. Chacun de ces autres chiffres peut donc remplir au plus une cellule du motif."
             },
             "step2": {
                 "title": "Comprendre pourquoi ça fonctionne",
-                "description": "Le motif garantit que {{targetDigitText}} apparaît dans l'une des cellules mises en évidence, le bloquant ailleurs."
+                "description": "Placer un chiffre supprimé ({{targetDigitText}}) dans l'une de ses cellules cibles ne laisserait au motif aucune solution valide. C'est pourquoi le candidat peut être supprimé.",
+                "descriptionCells": "Supposez qu'aucune cellule du motif ne contienne le chiffre à supprimer ({{targetDigitText}}). Il ne resterait que {{otherCount}} chiffres pour {{count}} cellules, et chacun peut servir au plus une fois. Une cellule n'aurait plus rien, ce qui est impossible.\n\nAu moins une des cellules du motif doit donc contenir ce chiffre."
             },
             "step3": {
-                "title": "Supprimer {{digit}} des cellules qui voient le motif"
+                "title": "Supprimer {{digit}}",
+                "description": "Supprimez {{digit}} de {{cells}}. Le motif prouve que {{digit}} ne peut aller dans aucune de ces cellules.",
+                "descriptionCells": "Supprimez {{digit}} de {{cells}}. Chaque cible voit TOUTES les cellules du motif qui ont encore le candidat {{digit}}: {{patternCells}}. Au moins l'une d'elles doit le contenir. La cible n'a pas besoin de voir une cellule du motif qui n'a pas ce candidat."
             }
         },
         "kite": {

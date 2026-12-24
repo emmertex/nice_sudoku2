@@ -1,6 +1,7 @@
 package view
 
 import SudokuApp
+import closeHints
 import adapter.ExplanationStepDto
 import adapter.TechniqueMatchInfo
 import htmlEscape
@@ -91,8 +92,7 @@ internal fun TagConsumer<HTMLElement>.renderLandscapeHintSidebar(app: SudokuApp,
             button(classes = "hint-close-btn") {
                 +"✕ Close"
                 onClickFunction = {
-                    app.showHints = false
-                    app.expandedHintIndex = null
+                    app.closeHints()
                     app.render()
                 }
             }
@@ -144,7 +144,7 @@ internal fun TagConsumer<HTMLElement>.renderPortraitHintCard(app: SudokuApp,
             button(classes = "hint-close-btn-small") {
                 +"✕"
                 onClickFunction = {
-                    app.showHints = false
+                    app.closeHints()
                     app.render()
                 }
             }
@@ -331,9 +331,7 @@ internal fun TagConsumer<HTMLElement>.renderExplanationView(app: SudokuApp, hint
         button(classes = "hint-close-btn") {
             +"✕ Close Hints"
             onClickFunction = {
-                    app.showHints = false
-                    app.showExplanation = false
-                    app.explanationStepIndex = 0
+                    app.closeHints()
                     app.render()
             }
         }

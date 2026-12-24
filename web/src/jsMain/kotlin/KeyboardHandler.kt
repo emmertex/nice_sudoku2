@@ -40,13 +40,12 @@ class KeyboardHandler {
                     app.render()
                     return true
                 }
-                if (app.showHints) {
-                    app.showHints = false
-                    app.render()
+                if (app.currentScreen != AppScreen.GAME) {
+                    app.returnToGame()
                     return true
                 }
-                if (app.currentScreen != AppScreen.GAME) {
-                    app.currentScreen = AppScreen.GAME
+                if (app.showHints) {
+                    app.closeHints()
                     app.render()
                     return true
                 }
@@ -130,7 +129,7 @@ class KeyboardHandler {
                     }
                     "PageDown" -> {
                         val hints = app.gameEngine.getHints()
-                        app.selectedHintIndex = hints.size - 1
+                        app.selectedHintIndex = (hints.size - 1).coerceAtLeast(0)
                         app.explanationStepIndex = 0
                         app.render()
                         return true
@@ -197,9 +196,7 @@ class KeyboardHandler {
             // Ctrl/Cmd+Z: Undo
             if ((ctrlKey || metaKey) && key.lowercase() == "z" && !shiftKey) {
                 if (app.gameEngine.canUndo()) {
-                    app.gameEngine.undoLastAction()
-                    app.saveCurrentState()
-                    app.render()
+                    app.handleUndo()
                     return true
                 }
             }
@@ -218,17 +215,7 @@ class KeyboardHandler {
                     app.selectedCell?.let { cellIndex ->
                         val cell = grid.getCell(cellIndex)
                         if (!cell.isGiven && !cell.isSolved) {
-                            val isCandidatePresent = num in cell.displayCandidates
-                            val wasMistake = app.checkCandidateRemovalMistake(cellIndex, num, isCandidatePresent)
-                            if (wasMistake) app.showToast(i18n.LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                            // R11 fix: Record both eliminations and additions
-                            if (isCandidatePresent) {
-                                app.gameEngine.recordAction(app.gameEngine.createEliminationAction(cellIndex, num))
-                            } else {
-                                app.gameEngine.recordAction(app.gameEngine.createAddCandidateAction(cellIndex, num))
-                            }
-                            app.gameEngine.toggleCandidate(cellIndex, num)
-                            app.saveCurrentState()
+                            app.togglePencilMark(cellIndex, num, grid)
                             app.render()
                             return true
                         }
@@ -261,18 +248,8 @@ class KeyboardHandler {
                 }
                 "h" -> {
                     if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
-                        // Toggle hints (only in AUTO mode)
-                        if (!app.isLoadingHints && app.candidateMode == CandidateMode.AUTO) {
-                            app.showHints = !app.showHints
-                            if (app.showHints) {
-                                app.selectedHintIndex = 0
-                                app.gameEngine.findAllTechniques()
-                                // Increment hint counter
-                                app.saveCurrentState(newHint = true)
-                            }
-                            app.render()
-                            return true
-                        }
+                        app.toggleHints()
+                        return true
                     }
                 }
                 "p" -> {
@@ -289,17 +266,7 @@ class KeyboardHandler {
                         if (num != null) {
                             val cell = grid.getCell(cellIndex)
                             if (!cell.isGiven && !cell.isSolved) {
-                                val isCandidatePresent = num in cell.displayCandidates
-                                val wasMistake = app.checkCandidateRemovalMistake(cellIndex, num, isCandidatePresent)
-                                if (wasMistake) app.showToast(i18n.LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                                // R11 fix: Record both eliminations and additions
-                                if (isCandidatePresent) {
-                                    app.gameEngine.recordAction(app.gameEngine.createEliminationAction(cellIndex, num))
-                                } else {
-                                    app.gameEngine.recordAction(app.gameEngine.createAddCandidateAction(cellIndex, num))
-                                }
-                                app.gameEngine.toggleCandidate(cellIndex, num)
-                                app.saveCurrentState()
+                                app.togglePencilMark(cellIndex, num, grid)
                                 app.render()
                                 return true
                             }

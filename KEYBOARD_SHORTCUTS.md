@@ -15,8 +15,9 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 ## Number Entry
 
 ### Place Mode
-- **1-9**: Select a number on the number bar. If a cell is selected, place that number (or toggle a pencil mark when Notes mode is on)
-- Click a cell with a number already selected to place it in Place mode
+- **1-9** with an empty cell selected: Enter the number in that cell (or toggle a pencil mark when Notes mode is on). The number is then released, so the next cell you choose is only selected
+- **1-9** otherwise: Select the number on the number bar, or deselect it if it is already selected. Each empty cell you then click receives it
+- To keep a number selected after entering it in a cell, choose **Settings → Number Entry → Keep number selected**
 
 ### Candidate Entry (Pencil Marks)
 - **Ctrl + 1-9**: Toggle pencil mark candidate in the selected cell
@@ -57,9 +58,9 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 ## Play Modes
 
 ### Place Mode
-- Select a number, then click a cell to place it
-- With Notes (✏️) on, the same flow toggles pencil marks instead
-- Number keys select the digit and apply it when a cell is already selected
+- Cell first: select an empty cell, then a number to enter it
+- Number first: with no empty cell selected, select a number, then click each cell that should receive it. Select it again or press **Escape** to stop
+- With Notes (✏️) on, the same flows toggle pencil marks instead
 
 ### Multi-Select Notes Mode (✏️✏️)
 - Select one or more numbers on the number bar

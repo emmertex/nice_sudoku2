@@ -5,43 +5,27 @@ import i18n.LanguageConfig
  * Extension functions for handling user input in SudokuApp.
  */
 
+/**
+ * A digit from the number pad or the keyboard.
+ *
+ * Place mode has two workflows. Cell first: with an empty cell selected the digit goes into that cell and
+ * is not kept, so the next cell clicked is only selected. Number first: with no empty cell selected the
+ * digit becomes active, and each empty cell clicked receives it until it is deselected.
+ * The "keep number selected" preference keeps the digit active after cell-first entry as well.
+ */
 internal fun SudokuApp.handleNumberClick(num: Int, grid: SudokuGrid) {
     if (isPaused || hasOpenModal()) return
     when (playMode) {
         PlayMode.PLACE -> {
-            // Single selection - clear and select the new number
-            if (num in selectedNumbers1) {
+            val target = selectedCell?.let { grid.getCell(it) }?.takeIf { !it.isGiven && !it.isSolved }
+            if (target != null) {
                 selectedNumbers1.clear()
+                if (keepNumberSelected) selectedNumbers1.add(num)
+                enterNumber(target.index, num, grid)
             } else {
+                val wasActive = num in selectedNumbers1
                 selectedNumbers1.clear()
-                selectedNumbers1.add(num)
-            }
-
-            // If cell is selected, apply the number
-            selectedCell?.let { cellIndex ->
-                val cell = grid.getCell(cellIndex)
-                if (!cell.isGiven && !cell.isSolved) {
-                    if (isNotesMode) {
-                        val isCandidatePresent = num in cell.displayCandidates
-                        val wasMistake = checkCandidateRemovalMistake(cellIndex, num, isCandidatePresent)
-                        if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                        // R11 fix: Record both eliminations and additions
-                        if (isCandidatePresent) {
-                            gameEngine.recordAction(gameEngine.createEliminationAction(cellIndex, num))
-                        } else {
-                            gameEngine.recordAction(gameEngine.createAddCandidateAction(cellIndex, num))
-                        }
-                        gameEngine.toggleCandidate(cellIndex, num)
-                    } else {
-                        val wasMistake = checkMistake(cellIndex, num)
-                        if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongNumber"))
-                        // R11 fix: Include previous note state for undo
-                        val previousCandidates = cell.displayCandidates.toSet()
-                        gameEngine.recordAction(gameEngine.createPlacementAction(cellIndex, num, previousCandidates))
-                        gameEngine.setCellValue(cellIndex, num)
-                    }
-                    saveCurrentState()
-                }
+                if (!wasActive) selectedNumbers1.add(num)
             }
         }
         PlayMode.MULTI_SELECT_NOTES -> {
@@ -54,6 +38,37 @@ internal fun SudokuApp.handleNumberClick(num: Int, grid: SudokuGrid) {
         }
     }
     render()
+}
+
+/** Put [num] into an empty cell, or toggle it as a pencil mark in notes mode. */
+private fun SudokuApp.enterNumber(cellIndex: Int, num: Int, grid: SudokuGrid) {
+    if (isNotesMode) {
+        togglePencilMark(cellIndex, num, grid)
+        return
+    }
+    val wasMistake = checkMistake(cellIndex, num)
+    // R11 fix: Include previous note state for undo
+    val previousCandidates = grid.getCell(cellIndex).displayCandidates.toSet()
+    gameEngine.recordAction(gameEngine.createPlacementAction(cellIndex, num, previousCandidates))
+    gameEngine.setCellValue(cellIndex, num)
+    // The number pad retires a digit once all nine are placed, so it cannot stay active either
+    if (gameEngine.getCurrentGrid().cells.count { it.value == num } >= 9) selectedNumbers1.remove(num)
+    saveCurrentState()
+    if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongNumber"))
+}
+
+/** Toggle one pencil mark in an empty cell, as a single undoable step. */
+internal fun SudokuApp.togglePencilMark(cellIndex: Int, num: Int, grid: SudokuGrid) {
+    val isCandidatePresent = num in grid.getCell(cellIndex).displayCandidates
+    val wasMistake = checkCandidateRemovalMistake(cellIndex, num, isCandidatePresent)
+    // R11 fix: Record both eliminations and additions
+    gameEngine.recordAction(
+        if (isCandidatePresent) gameEngine.createEliminationAction(cellIndex, num)
+        else gameEngine.createAddCandidateAction(cellIndex, num)
+    )
+    gameEngine.toggleCandidate(cellIndex, num)
+    saveCurrentState()
+    if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
 }
 
 /**
@@ -93,34 +108,9 @@ internal fun SudokuApp.handleCellClick(cellIndex: Int, grid: SudokuGrid) {
 
     if (playMode == PlayMode.PLACE) {
         val selectedNum = selectedNumbers1.singleOrNull()
-        if (selectedNum != null && !cell.isGiven) {
-            if (isNotesMode) {
-                if (!cell.isSolved) {
-                    val isCandidatePresent = selectedNum in cell.displayCandidates
-                    val wasMistake = checkCandidateRemovalMistake(cellIndex, selectedNum, isCandidatePresent)
-                    if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongCandidate"))
-                    // R11 fix: Record both eliminations and additions
-                    if (isCandidatePresent) {
-                        gameEngine.recordAction(gameEngine.createEliminationAction(cellIndex, selectedNum))
-                    } else {
-                        gameEngine.recordAction(gameEngine.createAddCandidateAction(cellIndex, selectedNum))
-                    }
-                    gameEngine.toggleCandidate(cellIndex, selectedNum)
-                    saveCurrentState()
-                }
-                selectedCell = null
-            } else if (!cell.isSolved) {
-                val wasMistake = checkMistake(cellIndex, selectedNum)
-                if (wasMistake) showToast(LanguageConfig.getString("ui.toasts.wrongNumber"))
-                // R11 fix: Include previous note state for undo
-                val previousCandidates = cell.displayCandidates.toSet()
-                gameEngine.recordAction(gameEngine.createPlacementAction(cellIndex, selectedNum, previousCandidates))
-                gameEngine.setCellValue(cellIndex, selectedNum)
-                saveCurrentState()
-                selectedCell = null
-            } else {
-                selectedCell = cellIndex
-            }
+        if (selectedNum != null && !cell.isGiven && !cell.isSolved) {
+            selectedCell = null
+            enterNumber(cellIndex, selectedNum, grid)
             render()
             return
         }
@@ -173,7 +163,7 @@ internal fun SudokuApp.handleCellClick(cellIndex: Int, grid: SudokuGrid) {
 }
 
 /**
- * Check if placing a value is a mistake.
+ * Check if placing a value is a mistake, and count it. The caller saves the move, and the count with it.
  */
 internal fun SudokuApp.checkMistake(cellIndex: Int, value: Int): Boolean {
     if (mistakeDetectionMode == MistakeDetectionMode.OFF) return false
@@ -181,7 +171,6 @@ internal fun SudokuApp.checkMistake(cellIndex: Int, value: Int): Boolean {
     val isMistake = GameStateManager.isMistake(solution, cellIndex, value)
     if (isMistake) {
         currentGame = currentGame?.copy(mistakeCount = (currentGame?.mistakeCount ?: 0) + 1)
-        currentGame?.let { GameStateManager.saveGame(it) }
     }
     return isMistake
 }
@@ -198,7 +187,6 @@ internal fun SudokuApp.checkCandidateRemovalMistake(cellIndex: Int, candidate: I
 
     if (candidate == correctValue) {
         currentGame = currentGame?.copy(mistakeCount = (currentGame?.mistakeCount ?: 0) + 1)
-        currentGame?.let { GameStateManager.saveGame(it) }
         return true
     }
     return false

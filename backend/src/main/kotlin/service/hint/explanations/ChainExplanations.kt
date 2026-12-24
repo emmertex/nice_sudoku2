@@ -110,7 +110,19 @@ import dto.*
                 }
             }
         }
-        val s2Description = hintKey(chainKey, 2, "description", "chainSteps" to chainSteps)
+        // The same steps in symbols, for locales whose text cannot contain the English sentences.
+        // Left-to-right marks keep the notation readable inside right-to-left text.
+        val chainLinks = nodes.zipWithNext().withIndex().joinToString("\n") { (i, link) ->
+            val isStrong = chain.isFirstLinkStrong xor (i % 2 == 1)
+            val (from, to) = link.toList().map { node ->
+                "(${node.digit() + 1})" + bitSetToList(node.cells()).joinToString(",") { formatCellName(it) }
+            }
+            "• \u200E$from ${if (isStrong) "✗" else "✓"} → $to ${if (isStrong) "✓" else "✗"}\u200E"
+        }
+        val s2Description = hintKey(chainKey, 2, "description",
+            "chainSteps" to chainSteps,
+            "chainLinks" to chainLinks
+        )
         steps.add(ExplanationStepDto(
             stepNumber = 2,
             title = hintKey(chainKey, 2, "title"),

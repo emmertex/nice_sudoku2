@@ -1,95 +1,268 @@
 package service.hint.techniques
 
-import sudoku.match.FishMatch
 import service.hint.helpers.*
 import service.hint.helpers.LanguageKeyBuilder.hintKey
-import service.hint.helpers.LanguageKeyBuilder.commonKey
 import service.hint.helpers.formatCellName
+import service.hint.explanations.generateChainSteps
+import sudoku.DataStorage.BasicGrid
+import sudoku.displayFormating.SimpleAIC
+import sudoku.match.AICMatch
 import sudoku.match.TechniqueMatch
+import sudoku.read.SudokuGridParser
 import dto.*
 
+    /** Which proof the verified pattern cells support. */
+    enum class WingProof { XY, XYZ, W, LOCKED_SET }
+
+    /**
+     * Pattern cells confirmed by the solver's own chain. Cells are 0-80, digits 1-9.
+     */
     data class WingMetadata(
+        val proof: WingProof,
         val pivotCells: List<Int> = emptyList(),
         val pincerCells: List<Int> = emptyList(),
         val otherCells: List<Int> = emptyList(),
-        val digits: List<Int> = emptyList()
+        val digits: List<Int> = emptyList(),
+        /** For each digit, every pattern cell that can hold it. */
+        val positions: Map<Int, List<Int>> = emptyMap(),
+        /** Digits whose [positions] are all confirmed candidates, not just possible ones. */
+        val confirmedDigits: Set<Int> = emptySet(),
+        /** W-Wing only: the digit of the strong link and its two ends. */
+        val linkDigit: Int? = null,
+        val linkEnds: List<List<Int>> = emptyList(),
+        val lines: List<LineDto> = emptyList()
     ) {
         val allCells: List<Int> = (pivotCells + pincerCells + otherCells).distinct()
     }
+
+    private val lockedSetWing = Regex("[r-w]*xyz_wing")
+
     fun detectWingType(techniqueName: String): String {
-        val lower = service.hint.helpers.LanguageKeyBuilder.normalizeTechniqueName(techniqueName)
+        val lower = LanguageKeyBuilder.normalizeTechniqueName(techniqueName)
         return when {
-            // Longest prefixes first: "uvwxyz" contains "vwxyz" contains "wxyz"…
-            lower.contains("uvwxyz") -> "UVWXYZ-Wing"
-            lower.contains("vwxyz") -> "VWXYZ-Wing"
-            lower.contains("wxyz") -> "WXYZ-Wing"
-            lower.contains("xyz") -> "XYZ-Wing"
-            lower.contains("w_wing") -> "W-Wing"
-            lower.contains("xy") || lower.contains("y_wing") -> "XY-Wing"
+            // Whole names only: "inverted_xy_wing" is a longer chain, not an XY-Wing.
+            lockedSetWing.matches(lower) -> lower.removeSuffix("_wing").uppercase() + "-Wing"
+            lower == "w_wing" -> "W-Wing"
+            lower == "xy_wing" || lower == "y_wing" -> "XY-Wing"
             else -> techniqueName
         }
     }
 
-    fun extractWingMetadata(match: TechniqueMatch): WingMetadata {
-        val pivotCells = mutableListOf<Int>()
-        val pincerCells = mutableListOf<Int>()
-        val otherCells = mutableListOf<Int>()
-        val digits = mutableListOf<Int>()
+    private fun cellsSee(a: Int, b: Int): Boolean =
+        a != b && (a / 9 == b / 9 || a % 9 == b % 9 || (a / 27 == b / 27 && a % 9 / 3 == b % 9 / 3))
 
-        try {
-            val matchClass = match.javaClass
-            for (field in matchClass.declaredFields) {
-                try {
-                    field.isAccessible = true
-                    val name = field.name.lowercase()
-                    val value = field.get(match)
+    private fun allSeeEachOther(cells: List<Int>): Boolean =
+        cells.indices.all { i -> (i + 1 until cells.size).all { j -> cellsSee(cells[i], cells[j]) } }
 
-                    fun addCells(target: MutableList<Int>, cells: List<Int>) {
-                        target.addAll(cells)
-                    }
+    /** Every target of [elimination] sees every one of [cells]. */
+    private fun targetsSee(elimination: EliminationDto, cells: List<Int>): Boolean =
+        cells.isNotEmpty() && elimination.cells.all { target -> cells.all { cellsSee(target, it) } }
 
-                    when (value) {
-                        is java.util.BitSet -> {
-                            val list = bitSetToList(value)
-                            when {
-                                name.contains("digit") -> digits.addAll(list.map { it + 1 })
-                                name.contains("hinge") || name.contains("pivot") -> addCells(pivotCells, list)
-                                name.contains("pincer") || name.contains("wing") -> addCells(pincerCells, list)
-                                name.contains("cell") -> addCells(otherCells, list)
-                            }
-                        }
-                        is IntArray -> {
-                            val list = value.toList()
-                            when {
-                                name.contains("digit") -> digits.addAll(list.map { it + 1 })
-                                name.contains("hinge") || name.contains("pivot") -> addCells(pivotCells, list)
-                                name.contains("pincer") || name.contains("wing") -> addCells(pincerCells, list)
-                                name.contains("cell") -> addCells(otherCells, list)
-                            }
-                        }
-                        is Int -> {
-                            when {
-                                name.contains("digit") -> digits.add(value + 1)
-                                name.contains("hinge") || name.contains("pivot") -> addCells(pivotCells, listOf(value))
-                                name.contains("pincer") || name.contains("wing") -> addCells(pincerCells, listOf(value))
-                                name.contains("cell") -> addCells(otherCells, listOf(value))
-                            }
-                        }
-                    }
-                } catch (_: Exception) {
-                    // Ignore individual field extraction issues
-                }
-            }
-        } catch (_: Exception) {
-            // Ignore reflection issues and fall back to eliminations only
+    /**
+     * Read the pattern cells from the solver's typed chain, or return null when they cannot be
+     * confirmed. The solver reports XY- and W-Wings as six-node chains, and the XYZ-Wing family
+     * as a chain through two almost locked sets.
+     */
+    fun extractWingMetadata(
+        wingType: String,
+        match: TechniqueMatch,
+        eliminations: List<EliminationDto>,
+        puzzleString: String = ""
+    ): WingMetadata? {
+        if (match !is AICMatch || eliminations.isEmpty()) return null
+        val nodes = match.chain.nodes
+        return when {
+            wingType == "XY-Wing" -> extractXYWing(match, nodes, eliminations)
+            wingType == "W-Wing" -> extractWWing(match, nodes, eliminations)
+            lockedSetWing.matches(LanguageKeyBuilder.normalizeTechniqueName(wingType)) ->
+                extractLockedSetWing(wingType, match, nodes, eliminations, puzzleString)
+            else -> null
         }
+    }
 
+    /** The cell of a two-node bivalue link, or null when the nodes are not one plain cell. */
+    private fun bivalueCell(a: SimpleAIC.Node, b: SimpleAIC.Node): Int? =
+        bitSetToList(a.cells()).singleOrNull()
+            ?.takeIf { a.cells() == b.cells() && a.digit() != b.digit() }
+
+    /** (Z=X)pincer-(X=Y)hinge-(Y=Z)pincer */
+    private fun extractXYWing(
+        match: AICMatch,
+        nodes: List<SimpleAIC.Node>,
+        eliminations: List<EliminationDto>
+    ): WingMetadata? {
+        if (nodes.size != 6 || !match.chain.isFirstLinkStrong || nodes.any { it.alsCells() != null }) return null
+        val first = bivalueCell(nodes[0], nodes[1]) ?: return null
+        val pivot = bivalueCell(nodes[2], nodes[3]) ?: return null
+        val second = bivalueCell(nodes[4], nodes[5]) ?: return null
+        val (z, x, y) = listOf(nodes[0], nodes[1], nodes[3]).map { it.digit() + 1 }
+        val pincers = listOf(first, second)
+        val valid = nodes[2].digit() + 1 == x && nodes[4].digit() + 1 == y && nodes[5].digit() + 1 == z &&
+            setOf(x, y, z).size == 3 && first != second && pincers.all { cellsSee(pivot, it) } &&
+            eliminations.all { it.digit == z && targetsSee(it, pincers) }
+        if (!valid) return null
         return WingMetadata(
-            pivotCells = pivotCells.distinct(),
-            pincerCells = pincerCells.distinct(),
-            otherCells = otherCells.distinct(),
-            digits = digits.distinct()
+            proof = WingProof.XY,
+            pivotCells = listOf(pivot),
+            pincerCells = pincers,
+            digits = listOf(x, y, z).sorted(),
+            positions = mapOf(x to listOf(first, pivot), y to listOf(pivot, second), z to pincers),
+            confirmedDigits = setOf(x, y, z),
+            lines = extractAICVisualData(match).first
         )
+    }
+
+    /** (Z=X)cell-(X)link=(X)link-(X=Z)cell */
+    private fun extractWWing(
+        match: AICMatch,
+        nodes: List<SimpleAIC.Node>,
+        eliminations: List<EliminationDto>
+    ): WingMetadata? {
+        if (nodes.size != 6 || !match.chain.isFirstLinkStrong || nodes.any { it.alsCells() != null }) return null
+        val first = bivalueCell(nodes[0], nodes[1]) ?: return null
+        val second = bivalueCell(nodes[4], nodes[5]) ?: return null
+        val z = nodes[0].digit() + 1
+        val x = nodes[1].digit() + 1
+        val ends = listOf(nodes[2], nodes[3]).map { bitSetToList(it.cells()) }
+        val pair = listOf(first, second)
+        val valid = nodes[5].digit() + 1 == z && (2..4).all { nodes[it].digit() + 1 == x } &&
+            // The solver also reports chains that return to their own start or run through the
+            // matching cells. Those are real chains, but not the W-Wing described in the text.
+            first != second && ends.flatten().none { it in pair } && ends[0].none { it in ends[1] } &&
+            ends[0].all { cellsSee(first, it) } && ends[1].all { cellsSee(second, it) } &&
+            eliminations.all { it.digit == z && targetsSee(it, pair) }
+        if (!valid) return null
+        return WingMetadata(
+            proof = WingProof.W,
+            pincerCells = pair,
+            otherCells = ends.flatten(),
+            digits = listOf(x, z).sorted(),
+            positions = mapOf(z to pair, x to pair + ends.flatten()),
+            confirmedDigits = setOf(x, z),
+            linkDigit = x,
+            linkEnds = ends,
+            lines = extractAICVisualData(match).first
+        )
+    }
+
+    /**
+     * XYZ-Wing and larger: N cells limited to N digits. If every digit except Z can fill only one
+     * of the cells, one of them must be Z. The chain and the grid give an upper bound for each
+     * cell's candidates, so a proof that holds for the bound also holds for the real candidates.
+     */
+    private fun extractLockedSetWing(
+        wingType: String,
+        match: AICMatch,
+        nodes: List<SimpleAIC.Node>,
+        eliminations: List<EliminationDto>,
+        puzzleString: String
+    ): WingMetadata? {
+        val sets = nodes.filter { it.alsCells() != null && it.alsDigits() != null }
+        if (nodes.size != 4 || sets != listOf(nodes[1], nodes[3])) return null
+        val cells = sets.flatMap { bitSetToList(it.alsCells()) }.distinct().sorted()
+        val digits = sets.flatMap { bitSetToList(it.alsDigits()) }.distinct().sorted()
+        if (cells.size != digits.size || cells.size != wingType.length - "-Wing".length) return null
+
+        val grid = readGrid(puzzleString)
+        val possible = cells.associateWith { cell ->
+            digits.filter { grid == null || grid.hasCandidate(cell, it) }.toMutableSet()
+        }
+        val confirmed = mutableSetOf<Pair<Int, Int>>()
+        for (index in listOf(1, 3)) {
+            val setCells = bitSetToList(nodes[index].alsCells())
+            val setDigits = bitSetToList(nodes[index].alsDigits())
+            setCells.forEach { possible.getValue(it).retainAll(setDigits) }
+            // Each end of the strong link inside a set lists all of that digit's cells in the set.
+            for (node in listOf(nodes[index - 1], nodes[index])) {
+                val nodeCells = bitSetToList(node.cells())
+                if (!setCells.containsAll(nodeCells) || node.digit() !in setDigits) return null
+                nodeCells.forEach { confirmed.add(it to node.digit()) }
+                (setCells - nodeCells).forEach { possible.getValue(it).remove(node.digit()) }
+            }
+        }
+        // A digit of a set with only one possible cell left must be a candidate there.
+        for (set in sets) {
+            for (digit in bitSetToList(set.alsDigits())) {
+                bitSetToList(set.alsCells()).singleOrNull { digit in possible.getValue(it) }
+                    ?.let { confirmed.add(it to digit) }
+            }
+        }
+        val positions = digits.associateWith { digit -> cells.filter { digit in possible.getValue(it) } }
+        val valid = eliminations.all { elimination ->
+            val z = elimination.digit - 1
+            z in digits && targetsSee(elimination, positions.getValue(z)) &&
+                (digits - z).all { allSeeEachOther(positions.getValue(it)) }
+        }
+        if (!valid) return null
+
+        val metadata = WingMetadata(
+            proof = WingProof.LOCKED_SET,
+            otherCells = cells,
+            digits = digits.map { it + 1 },
+            positions = positions.mapKeys { it.key + 1 },
+            confirmedDigits = digits.filter { digit -> positions.getValue(digit).all { (it to digit) in confirmed } }
+                .map { it + 1 }.toSet(),
+            lines = if (nodes.first().digit() == nodes.last().digit()) extractAICVisualData(match).first else emptyList()
+        )
+        return if (cells.size == 3) withXYZRoles(metadata, eliminations) else metadata
+    }
+
+    /**
+     * Name the hinge {X,Y,Z} and pincers {X,Z}, {Y,Z}. The lists are upper bounds: pencil marks the
+     * player removed are unknown here. The roles and the proof hold for any smaller lists too, and
+     * the text says so.
+     */
+    private fun withXYZRoles(metadata: WingMetadata, eliminations: List<EliminationDto>): WingMetadata {
+        val z = eliminations.map { it.digit }.distinct().singleOrNull() ?: return metadata
+        val candidates = metadata.allCells.associateWith { cell ->
+            metadata.positions.filterValues { cell in it }.keys
+        }
+        val pivot = candidates.entries.singleOrNull { it.value.size == 3 }?.key ?: return metadata
+        val pincers = (candidates.keys - pivot).toList()
+        val hasRoles = pincers.all { candidates.getValue(it).size == 2 && z in candidates.getValue(it) && cellsSee(pivot, it) } &&
+            candidates.getValue(pincers[0]) != candidates.getValue(pincers[1])
+        if (!hasRoles) return metadata
+        return metadata.copy(
+            proof = WingProof.XYZ,
+            pivotCells = listOf(pivot),
+            pincerCells = pincers,
+            otherCells = emptyList(),
+            lines = if (z !in metadata.confirmedDigits) emptyList() else pincers.map { pincer ->
+                LineDto(
+                    from = CandidateLocationDto(pivot / 9, pivot % 9, z),
+                    to = CandidateLocationDto(pincer / 9, pincer % 9, z),
+                    isStrongLink = false,
+                    lineType = "wing-xyz"
+                )
+            }
+        )
+    }
+
+    /** A chain of candidates only, without locked sets. */
+    private fun isPlainChain(match: AICMatch): Boolean = match.chain.nodes.none { it.alsCells() != null }
+
+    /**
+     * Match-level drawing for wings. The board shows it whenever a step has no lines or groups of
+     * its own, so it must not contain more than the steps claim. The raw locked-set groups list
+     * every digit of the set in every cell, including candidates the cells do not have.
+     */
+    fun extractWingVisualData(
+        techniqueName: String,
+        match: AICMatch,
+        eliminations: List<EliminationDto>,
+        puzzleString: String
+    ): Triple<List<LineDto>, List<GroupDto>, String?> {
+        val chainData = extractAICVisualData(match)
+        val metadata = extractWingMetadata(detectWingType(techniqueName), match, eliminations, puzzleString)
+        if (metadata == null && isPlainChain(match)) return chainData
+        return Triple(metadata?.lines.orEmpty(), emptyList(), chainData.third)
+    }
+
+    private fun readGrid(puzzleString: String): BasicGrid? = try {
+        if (puzzleString.length < 81) null
+        else SudokuGridParser.readPuzzleString(puzzleString).also { it.cleanUpCandidates() }
+    } catch (_: Exception) {
+        null
     }
 
     fun buildWingRegions(pivotCells: List<Int>, pincerCells: List<Int>): List<ColouredRegionDto> {
@@ -114,240 +287,164 @@ import dto.*
         return regions.map { (type, index) -> ColouredRegionDto(type, index, "primary") }
     }
 
-    /**
-     * Build visual lines connecting wing cells to show the pattern
-     */
-    fun buildWingLines(
-        wingType: String,
-        pivotCells: List<Int>,
-        pincerCells: List<Int>,
-        targetDigit: Int?,
-        wingDigits: List<Int>
-    ): List<LineDto> {
-        val lines = mutableListOf<LineDto>()
-        
-        if (pivotCells.isEmpty() || targetDigit == null) return lines
-        
-        val pivotCell = pivotCells.first()
-        val pivotRow = pivotCell / 9
-        val pivotCol = pivotCell % 9
-        
-        // For XY-Wing: Draw weak links from pivot to each pincer
-        // The pincers share the elimination digit, pivot connects them
-        when (wingType) {
-            "XY-Wing" -> {
-                // Draw lines from pivot (hinge) to each pincer
-                for (pincer in pincerCells) {
-                    val pincerRow = pincer / 9
-                    val pincerCol = pincer % 9
-                    lines.add(LineDto(
-                        from = CandidateLocationDto(pivotRow, pivotCol, targetDigit),
-                        to = CandidateLocationDto(pincerRow, pincerCol, targetDigit),
-                        isStrongLink = false, // Weak link - shares a candidate
-                        lineType = "wing-pivot-pincer",
-                        description = "The hinge shares a candidate with this pincer"
-                    ))
-                }
-                // Draw a conceptual line between pincers showing what they both see
-                if (pincerCells.size >= 2) {
-                    val p1 = pincerCells[0]
-                    val p2 = pincerCells[1]
-                    lines.add(LineDto(
-                        from = CandidateLocationDto(p1 / 9, p1 % 9, targetDigit),
-                        to = CandidateLocationDto(p2 / 9, p2 % 9, targetDigit),
-                        isStrongLink = true, // Strong link - one must be true
-                        lineType = "wing-pincer-pincer",
-                        description = "One of these pincers must have $targetDigit"
-                    ))
-                }
-            }
-            "XYZ-Wing" -> {
-                // Pivot has all 3 digits, pincers each have 2
-                for (pincer in pincerCells) {
-                    val pincerRow = pincer / 9
-                    val pincerCol = pincer % 9
-                    lines.add(LineDto(
-                        from = CandidateLocationDto(pivotRow, pivotCol, targetDigit),
-                        to = CandidateLocationDto(pincerRow, pincerCol, targetDigit),
-                        isStrongLink = false,
-                        lineType = "wing-xyz",
-                        description = "Connected through shared candidates"
-                    ))
-                }
-            }
-            "W-Wing" -> {
-                // Two bivalue cells connected by a strong link on one digit
-                if (pincerCells.size >= 2) {
-                    val p1 = pincerCells[0]
-                    val p2 = pincerCells[1]
-                    // The strong link digit (not the elimination digit)
-                    val linkDigit = wingDigits.firstOrNull { it != targetDigit } ?: targetDigit
-                    lines.add(LineDto(
-                        from = CandidateLocationDto(p1 / 9, p1 % 9, linkDigit),
-                        to = CandidateLocationDto(p2 / 9, p2 % 9, linkDigit),
-                        isStrongLink = true,
-                        lineType = "wing-w-strong",
-                        description = "Strong link on $linkDigit connects the two cells"
-                    ))
-                }
-            }
-            "WXYZ-Wing" -> {
-                // Four cells, one common digit
-                val allCells = pivotCells + pincerCells
-                for (i in allCells.indices) {
-                    for (j in i + 1 until allCells.size) {
-                        val c1 = allCells[i]
-                        val c2 = allCells[j]
-                        lines.add(LineDto(
-                            from = CandidateLocationDto(c1 / 9, c1 % 9, targetDigit),
-                            to = CandidateLocationDto(c2 / 9, c2 % 9, targetDigit),
-                            isStrongLink = false,
-                            lineType = "wing-wxyz",
-                            description = "Part of the WXYZ pattern"
-                        ))
-                    }
-                }
-            }
-        }
-        
-        return lines
-    }
-
     fun generateWingSteps(
         techniqueName: String,
         match: TechniqueMatch,
-        eliminations: List<EliminationDto>
+        eliminations: List<EliminationDto>,
+        puzzleString: String = ""
     ): List<ExplanationStepDto> {
         val steps = mutableListOf<ExplanationStepDto>()
-        val eliminationCells = eliminations.flatMap { it.cells }.distinct()
-        val targetDigit = eliminations.firstOrNull()?.digit
         val wingType = detectWingType(techniqueName)
+        val metadata = extractWingMetadata(wingType, match, eliminations, puzzleString)
 
-        val metadata = extractWingMetadata(match)
-        val wingCells = metadata.allCells
-        val pivotCells = metadata.pivotCells
-        val pincerCells = metadata.pincerCells
-        val supportingCells = metadata.otherCells.filterNot { pivotCells.contains(it) || pincerCells.contains(it) }
-        val wingDigits = if (metadata.digits.isNotEmpty()) metadata.digits else listOfNotNull(targetDigit)
+        // Other named wings are plain chains. Explain the links the solver reported instead of
+        // describing a pattern that was not confirmed.
+        if (metadata == null && match is AICMatch && isPlainChain(match)) {
+            return generateChainSteps(techniqueName, match, eliminations)
+        }
 
-        // Build visual elements
-        val colouredCells = mutableListOf<ColouredCellDto>()
-        pivotCells.forEach { colouredCells.add(ColouredCellDto(it, "warning")) }  // Yellow for pivot/hinge
-        pincerCells.forEach { colouredCells.add(ColouredCellDto(it, "target")) }   // Green for pincers
-        supportingCells.forEach { colouredCells.add(ColouredCellDto(it, "secondary")) }
+        val eliminationCells = eliminations.flatMap { it.cells }.distinct()
+        val targetDigits = eliminations.map { it.digit }.distinct()
+        val targetDigitText = targetDigits.joinToString(", ").ifEmpty { "the shared digit" }
 
+        val pivotCells = metadata?.pivotCells.orEmpty()
+        val pincerCells = metadata?.pincerCells.orEmpty()
+        val wingCells = metadata?.allCells.orEmpty()
+        val wingLines = metadata?.lines.orEmpty()
         val linkRegions = buildWingRegions(pivotCells, pincerCells)
-        
-        // Build lines connecting wing cells
-        val wingLines = buildWingLines(wingType, pivotCells, pincerCells, targetDigit, wingDigits)
 
-        // Build candidate highlighting
-        val allWingCandidates = mutableListOf<ColouredCandidateDto>()
-        
-        // Highlight all wing digits in pivot cells
-        pivotCells.forEach { cell ->
-            wingDigits.forEach { digit ->
-                allWingCandidates.add(ColouredCandidateDto(cell / 9, cell % 9, digit, "highlight"))
-            }
-        }
-        
-        // Highlight target digit in pincer cells (green - these are the "endpoints")
-        if (targetDigit != null) {
-            pincerCells.forEach { cell ->
-                allWingCandidates.add(ColouredCandidateDto(cell / 9, cell % 9, targetDigit, "target"))
-            }
+        // Yellow for the hinge, green for pincers, blue for other pattern cells
+        val colouredCells = pivotCells.map { ColouredCellDto(it, "warning") } +
+            pincerCells.map { ColouredCellDto(it, "target") } +
+            metadata?.otherCells.orEmpty().map { ColouredCellDto(it, "primary") }
+
+        // Green marks the digit that must land in the pattern, yellow the digits that force it there
+        val wingCandidates = metadata?.positions.orEmpty().flatMap { (digit, cells) ->
+            cells.map { ColouredCandidateDto(it / 9, it % 9, digit, if (digit in targetDigits) "target" else "highlight") }
         }
 
-        // Build descriptive text based on wing type
-        val pivotName = pivotCells.firstOrNull()?.let { formatCellName(it) } ?: "the hinge"
-        val pincerNames = pincerCells.map { formatCellName(it) }
-        val pincerNamesText = if (pincerNames.size >= 2) "${pincerNames[0]} and ${pincerNames[1]}" else pincerNames.joinToString(", ")
-        val wingDigitText = if (wingDigits.isNotEmpty()) wingDigits.joinToString(", ") else "the wing digits"
-        val targetDigitText = targetDigit?.toString() ?: "the shared digit"
-
-        // Determine the wing key
-        val wingKey = when (wingType) {
-            "XY-Wing" -> "xy_wing"
-            "XYZ-Wing" -> "xyz_wing"
-            "WXYZ-Wing" -> "wxyz_wing"
-            "W-Wing" -> "w_wing"
+        val wingKey = when {
+            // The solver can report sets that contain the removal cell itself. The visibility rules
+            // of the named wings are not true for those, so only the generic text fits.
+            metadata == null && match is AICMatch -> "generic_wing"
+            wingType == "XY-Wing" -> "xy_wing"
+            wingType == "XYZ-Wing" -> "xyz_wing"
+            wingType == "WXYZ-Wing" -> "wxyz_wing"
+            wingType == "W-Wing" -> "w_wing"
             else -> "generic_wing"
         }
 
-        val eliminationKey = when (wingType) {
-            "XYZ-Wing" -> "xyz_wing"
-            "W-Wing" -> "w_wing"
-            "WXYZ-Wing" -> "wxyz_wing"
-            else -> null
-        }
+        fun names(cells: List<Int>, separator: String = ", ") = cells.joinToString(separator) { formatCellName(it) }
+
         steps.add(
             ExplanationStepDto(
                 stepNumber = 1,
                 title = hintKey(wingKey, 1, "title",
                     "wingType" to wingType
                 ),
-                description = if (wingType == "XYZ-Wing" && (metadata.pivotCells.size != 1 || pincerCells.size != 2)) {
-                    hintKey("xyz_wing", 1, "descriptionPattern", "targetDigitText" to targetDigitText)
-                } else hintKey(wingKey, 1, "description",
-                    "wingType" to wingType,
-                    "pivotName" to pivotName,
-                    "pincerNamesText" to pincerNamesText,
-                    "targetDigitText" to targetDigitText,
-                    "wingDigitText" to wingDigitText
-                ),
+                description = when (metadata?.proof) {
+                    WingProof.XY -> hintKey("xy_wing", 1, "description",
+                        "pivotName" to names(pivotCells),
+                        "pincerNamesText" to names(pincerCells),
+                        "targetDigitText" to targetDigitText
+                    )
+                    WingProof.XYZ -> hintKey("xyz_wing", 1, "description",
+                        "pivotName" to names(pivotCells),
+                        "pincerNamesText" to names(pincerCells),
+                        "targetDigitText" to targetDigitText,
+                        "wingDigitText" to metadata.digits.joinToString(", ")
+                    )
+                    WingProof.W -> hintKey("w_wing", 1, "descriptionCells",
+                        "pincerNamesText" to names(pincerCells),
+                        "wingDigitText" to metadata.digits.joinToString(", "),
+                        "targetDigitText" to targetDigitText,
+                        "linkDigit" to metadata.linkDigit.toString(),
+                        "linkA" to names(metadata.linkEnds[0], "/"),
+                        "linkB" to names(metadata.linkEnds[1], "/")
+                    )
+                    WingProof.LOCKED_SET -> hintKey("generic_wing", 1, "descriptionCells",
+                        "wingType" to wingType,
+                        "count" to wingCells.size.toString(),
+                        "cells" to names(wingCells),
+                        "digits" to metadata.digits.joinToString(", "),
+                        "targetDigitText" to targetDigitText
+                    )
+                    null -> when (wingKey) {
+                        "xy_wing" -> hintKey("xy_wing", 1, "descriptionPattern", "targetDigitText" to targetDigitText)
+                        "xyz_wing" -> hintKey("xyz_wing", 1, "descriptionPattern", "targetDigitText" to targetDigitText)
+                        "wxyz_wing" -> hintKey("wxyz_wing", 1, "description", "targetDigitText" to targetDigitText)
+                        "w_wing" -> hintKey("w_wing", 1, "description", "targetDigitText" to targetDigitText)
+                        else -> hintKey("generic_wing", 1, "description", "wingType" to wingType)
+                    }
+                },
                 highlightCells = wingCells,
                 regions = linkRegions,
                 colouredCells = colouredCells,
-                colouredCandidates = allWingCandidates,
+                colouredCandidates = wingCandidates,
                 lines = wingLines
             )
         )
 
         // Step 2: Explain WHY the elimination works
-        if (pincerCells.isNotEmpty() || eliminationCells.isNotEmpty()) {
+        if (eliminationCells.isNotEmpty()) {
             steps.add(
                 ExplanationStepDto(
                     stepNumber = 2,
                     title = hintKey(wingKey, 2, "title"),
-                    description = hintKey(wingKey, 2, "description",
-                        "targetDigitText" to targetDigitText
-                    ),
+                    description = if (metadata?.proof == WingProof.LOCKED_SET) {
+                        hintKey("generic_wing", 2, "descriptionCells",
+                            "targetDigitText" to targetDigitText,
+                            "count" to wingCells.size.toString(),
+                            "otherCount" to (wingCells.size - 1).toString()
+                        )
+                    } else {
+                        hintKey(wingKey, 2, "description",
+                            "targetDigitText" to targetDigitText
+                        )
+                    },
                     highlightCells = pincerCells.ifEmpty { wingCells },
                     regions = linkRegions,
                     colouredCells = colouredCells,
-                    colouredCandidates = allWingCandidates,
+                    colouredCandidates = wingCandidates,
                     lines = wingLines
                 )
             )
         }
 
-        // Step 3: Make the elimination
-        if (eliminationCells.isNotEmpty() && targetDigit != null) {
-            val eliminationNames = eliminationCells.joinToString(", ") { formatCellName(it) }
-            val eliminationColouredCells = eliminationCells.map { ColouredCellDto(it, "warning") }
+        // Step 3: Make the elimination, one step per digit so each digit keeps its own cells
+        for (elimination in eliminations.filter { it.cells.isNotEmpty() }) {
+            val digit = elimination.digit
+            val patternCells = metadata?.positions?.get(digit).orEmpty()
+            val listsPatternCells = metadata?.proof == WingProof.LOCKED_SET && digit in metadata.confirmedDigits
 
             steps.add(
                 ExplanationStepDto(
-                    stepNumber = 3,
+                    stepNumber = steps.size + 1,
                     title = hintKey(wingKey, 3, "title",
-                        "digit" to targetDigit.toString()
+                        "digit" to digit.toString()
                     ),
                     // Each wing family has its own visibility requirement.
-                    description = if (eliminationKey != null) {
-                        hintKey(eliminationKey, 3, "description",
-                            "cells" to eliminationNames,
-                            "digit" to targetDigit.toString()
+                    description = when {
+                        listsPatternCells -> hintKey("generic_wing", 3, "descriptionCells",
+                            "cells" to names(elimination.cells),
+                            "digit" to digit.toString(),
+                            "patternCells" to names(patternCells)
                         )
-                    } else {
-                        commonKey("wingElimination",
-                            "cells" to eliminationNames,
-                            "digit" to targetDigit.toString()
+                        // Three cells without hinge and pincer roles
+                        metadata?.proof == WingProof.LOCKED_SET && wingType == "XYZ-Wing" ->
+                            hintKey("generic_wing", 3, "description",
+                                "cells" to names(elimination.cells),
+                                "digit" to digit.toString()
+                            )
+                        else -> hintKey(wingKey, 3, "description",
+                            "cells" to names(elimination.cells),
+                            "digit" to digit.toString()
                         )
                     },
-                    highlightCells = eliminationCells,
+                    highlightCells = elimination.cells,
                     regions = linkRegions,
-                    colouredCells = colouredCells + eliminationColouredCells,
-                    colouredCandidates = allWingCandidates + eliminationCandidates(eliminations),
+                    colouredCells = colouredCells,
+                    colouredCandidates = wingCandidates + eliminationCandidates(listOf(elimination)),
                     lines = wingLines
                 )
             )

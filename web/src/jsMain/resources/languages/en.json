@@ -104,7 +104,13 @@
             "candidate": "Candidate",
             "offDesc": "No mistake detection — wrong digits are not highlighted or counted",
             "placementDesc": "Alert when placing a wrong number in a cell",
-            "candidateDesc": "Alert for wrong placements AND removing correct candidates"
+            "candidateDesc": "Alert for wrong placements AND removing correct candidates",
+            "numberEntry": "Number Entry",
+            "numberEntryDesc": "Choose what happens to a number after you enter it in a selected cell",
+            "numberEntryOnce": "Clear after entry",
+            "numberEntryOnceDesc": "The number goes into the selected cell and is then released. To fill several cells with one number, pick the number first with no empty cell selected.",
+            "numberEntryKeep": "Keep number selected",
+            "numberEntryKeepDesc": "The number stays selected after every entry, so the next empty cell you choose receives it too."
         },
         "modals": {
             "close": "✕",
@@ -129,7 +135,8 @@
                 "hints": "Hints",
                 "difficulty": "Difficulty",
                 "close": "Close",
-                "nextGame": "Next Game"
+                "nextGame": "Next Game",
+                "timeNotTracked": "Not tracked"
             },
             "version": {
                 "title": "What's New",
@@ -148,6 +155,21 @@
                 "techniquesUsed": "Techniques Used",
                 "close": "Close",
                 "playPuzzle": "Play Puzzle"
+            },
+            "restart": {
+                "title": "Restart this puzzle?",
+                "message": "Your progress, notes, time and statistics for this puzzle will be permanently erased.",
+                "confirm": "Restart",
+                "cancel": "Cancel"
+            },
+            "nextGame": {
+                "completedTitle": "You've completed every {{category}} puzzle!",
+                "completedMessage": "Try another category, or browse your puzzles to replay a favourite.",
+                "startedTitle": "No new {{category}} puzzles",
+                "startedMessage": "You have already started every puzzle in this category. Continue one of them, or try another category.",
+                "resume": "Resume a game",
+                "tryCategory": "Try {{category}}",
+                "browse": "Browse puzzles"
             }
         },
         "importExport": {
@@ -208,6 +230,8 @@
             "noPuzzlesAvailable": "No puzzles available for this category.",
             "resume": "Resume",
             "delete": "🗑️",
+            "confirmDelete": "Delete",
+            "deleteWarning": "This will permanently delete your progress.",
             "deleteTitle": "Delete saved game",
             "gameDeleted": "Game deleted",
             "completed": "✓ Completed",
@@ -215,7 +239,8 @@
             "play": "Play",
             "deleteCustomPuzzle": "Delete custom puzzle",
             "customPuzzleDeleted": "Custom puzzle deleted",
-            "puzzleInfo": "Puzzle info"
+            "puzzleInfo": "Puzzle info",
+            "view": "View"
         },
         "help": {
             "title": "Help",
@@ -240,7 +265,7 @@
             "numberEntry": "Number Entry",
             "basicEntry": "Basic Entry",
             "numberKeys": "1-9",
-            "numberKeysDesc": ": Select a number (shown bold on the number bar). If a cell is selected, place it — or toggle a pencil mark when Notes mode is on",
+            "numberKeysDesc": ": With an empty cell selected, enter the number in that cell (or toggle a pencil mark when Notes mode is on). Otherwise, select the number, or deselect it if it is already selected",
             "candidateEntry": "Candidate Entry (Pencil Marks)",
             "ctrlNumberKeys": "Ctrl + 1-9",
             "ctrlNumberKeysDesc": ": Toggle pencil mark candidate in the selected cell",
@@ -310,7 +335,7 @@
             "ctrlZDesc": ": Undo your last action (placements, clears, and candidate eliminations)",
             "playModes": "Play Modes",
             "placeMode": "Place Mode",
-            "placeModeDesc": "Select a number from the number bar, then click a cell to place it.",
+            "placeModeDesc": "Select an empty cell, then a number to enter it. Or select a number first, then click each cell that should receive it; select the number again or press Escape to stop.",
             "notesModeTitle": "Notes / Pencil Mode",
             "notesModeDetail1": "Toggle with the Notes button or the N key",
             "notesModeDetail2": "When active, matching candidates show a slash — clicking a cell removes that candidate",
@@ -394,7 +419,10 @@
         },
         "toasts": {
             "wrongNumber": "Wrong number!",
-            "wrongCandidate": "Wrong candidate removed!"
+            "wrongCandidate": "Wrong candidate removed!",
+            "noUnstarted": "No new {{category}} puzzles left. Choose a puzzle to continue.",
+            "solutionReady": "Solution verified. Mistake detection is on for this puzzle.",
+            "solutionUnverified": "This puzzle does not have a single verified solution, so mistakes are not counted."
         }
     },
     "hints": {
@@ -835,20 +863,22 @@
         "xy_wing": {
             "step1": {
                 "title": "Find the {{wingType}} pattern",
-                "description": "Look at the yellow cell at {{pivotName}} - it's called the 'hinge' and has exactly two candidates. Now look at the two green cells at {{pincerNamesText}} - these are the 'pincers'. Each pincer shares one candidate with the hinge, but they both have {{targetDigitText}} in common. Here's the key: no matter which candidate goes in the hinge, one of the pincers MUST end up with {{targetDigitText}}."
+                "description": "Look at the yellow cell at {{pivotName}} - it's called the 'hinge' and has exactly two candidates. Now look at the two green cells at {{pincerNamesText}} - these are the 'pincers'. Each pincer shares one candidate with the hinge, but they both have {{targetDigitText}} in common. Here's the key: no matter which candidate goes in the hinge, one of the pincers MUST end up with {{targetDigitText}}.",
+                "descriptionPattern": "Look for a cell with exactly two candidates {X, Y} (the hinge), plus two cells that each share a row, column or box with it (the pincers). The pincers also have two candidates each.\n\nTheir complete lists must be: one pincer {X, Z}, the other {Y, Z}. Z is {{targetDigitText}}. The pattern-cell details are unavailable here, so use this as a recognition guide; the final step marks the confirmed removals."
             },
             "step2": {
                 "title": "Understand why it works",
-                "description": "Since one pincer MUST have {{targetDigitText}}, any cell that can see BOTH pincers cannot have {{targetDigitText}}. It would conflict with whichever pincer ends up with that digit. The solid line shows that one pincer must be true for {{targetDigitText}}."
+                "description": "Since one pincer MUST have {{targetDigitText}}, any cell that can see BOTH pincers cannot have {{targetDigitText}}. It would conflict with whichever pincer ends up with that digit."
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "Remove {{digit}} from cells that see the pattern",
+                "description": "Remove {{digit}} from {{cells}}. Each of these cells shares a row, column or box with BOTH pincers, and one of the pincers must contain {{digit}}. The target does not need to see the hinge."
             }
         },
         "xyz_wing": {
             "step1": {
                 "title": "Find the {{wingType}} pattern",
-                "description": "The centre cell (the hinge) at {{pivotName}} has three candidates: {{wingDigitText}}. The two other cells at {{pincerNamesText}} each have exactly two candidates. Both see the centre, meaning they share a row, column or box with it.\n\nCall the shared digit Z = {{targetDigitText}}, and call the other two digits X and Y. The candidate lists must be: centre {X, Y, Z}, one side {X, Z}, other side {Y, Z}.",
+                "description": "The centre cell (the hinge) at {{pivotName}} can only be one of three digits: {{wingDigitText}}. The two other cells (the pincers) at {{pincerNamesText}} can each hold only two of those digits. Both see the centre, meaning they share a row, column or box with it.\n\nCall the shared digit Z = {{targetDigitText}}, and call the other two digits X and Y. No other candidates are possible: centre at most {X, Y, Z}, one side at most {X, Z}, other side at most {Y, Z}. If you have already crossed one of these out, that choice is simply ruled out.",
                 "descriptionPattern": "Look for a centre cell with three candidates, plus two cells that each share a row, column or box with it. The side cells each have two candidates.\n\nTheir complete lists must be: centre {X, Y, Z}, one side {X, Z}, other side {Y, Z}. Z is {{targetDigitText}}. The pattern-cell details are unavailable here, so use this as a recognition guide; the final step marks the confirmed removals."
             },
             "step2": {
@@ -877,7 +907,8 @@
         "w_wing": {
             "step1": {
                 "title": "Find the {{wingType}} pattern",
-                "description": "Find two cells with exactly the same two candidates, X and Y. Here Y is the digit to remove: {{targetDigitText}}. The two cells do not need to share a row, column or box.\n\nNow find a separate row, column or box with exactly two possible places for X. Call those places A and B. The first {X, Y} cell must see A, and the second must see B. “Sees” means sharing a row, column or box. This connecting pair is essential; two matching candidate pairs alone do not make a W-Wing."
+                "description": "Find two cells with exactly the same two candidates, X and Y. Here Y is the digit to remove: {{targetDigitText}}. The two cells do not need to share a row, column or box.\n\nNow find a separate row, column or box with exactly two possible places for X. Call those places A and B. The first {X, Y} cell must see A, and the second must see B. “Sees” means sharing a row, column or box. This connecting pair is essential; two matching candidate pairs alone do not make a W-Wing.",
+                "descriptionCells": "The two matching cells at {{pincerNamesText}} have the same two candidates: {{wingDigitText}}. Call the digit to remove Y = {{targetDigitText}} and the other digit X = {{linkDigit}}.\n\nOne row, column or box has only two places left for X: A = {{linkA}} and B = {{linkB}} (cells joined by “/” count as one place). The first matching cell sees all of A, and the second sees all of B. “Sees” means sharing a row, column or box. This connecting pair is essential."
             },
             "step2": {
                 "title": "Understand why it works",
@@ -891,14 +922,18 @@
         "generic_wing": {
             "step1": {
                 "title": "Find the {{wingType}} pattern",
-                "description": "This {{wingType}} pattern connects cells in a way that forces {{targetDigitText}} to appear in specific locations."
+                "description": "This {{wingType}} pattern links several cells so that some candidates elsewhere become impossible. The pattern-cell details are unavailable here, so no pattern cells are marked; the final step marks the confirmed removals.",
+                "descriptionCells": "This {{wingType}} uses {{count}} cells: {{cells}}. Together they can only hold {{count}} digits: {{digits}}.\n\nCheck each digit to be removed ({{targetDigitText}}) on its own, and look at the other digits. All pattern cells that can hold the same other digit see each other, meaning they share a row, column or box. So each of those other digits can fill at most one pattern cell."
             },
             "step2": {
                 "title": "Understand why it works",
-                "description": "The pattern guarantees {{targetDigitText}} appears in one of the highlighted cells, blocking it elsewhere."
+                "description": "Placing a removed digit ({{targetDigitText}}) in one of its removal cells would leave the pattern without any valid solution. That is why the candidate can go.",
+                "descriptionCells": "Suppose no pattern cell contained the digit to be removed ({{targetDigitText}}). Only {{otherCount}} digits would be left for {{count}} cells, and each of them can be used at most once. One cell would have nothing left, which is impossible.\n\nSo at least one of the pattern cells must contain that digit."
             },
             "step3": {
-                "title": "Remove {{digit}} from cells that see the pattern"
+                "title": "Remove {{digit}}",
+                "description": "Remove {{digit}} from {{cells}}. The pattern proves that {{digit}} cannot go in any of these cells.",
+                "descriptionCells": "Remove {{digit}} from {{cells}}. Each target sees EVERY pattern cell that still has candidate {{digit}}: {{patternCells}}. At least one of those positions must contain it. A pattern cell without that candidate does not need to be seen."
             }
         },
         "kite": {

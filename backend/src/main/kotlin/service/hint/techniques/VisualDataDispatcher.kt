@@ -16,10 +16,15 @@ import service.hint.techniques.extractSubsetVisualData
  * Extract visual data (lines, groups, eureka notation) from a TechniqueMatch
  * Dispatches to specific extraction functions based on match type
  */
-fun extractVisualData(match: TechniqueMatch, technique: Technique, puzzleString: String): Triple<List<LineDto>, List<GroupDto>, String?> {
+fun extractVisualData(match: TechniqueMatch, technique: Technique, puzzleString: String, eliminations: List<EliminationDto>): Triple<List<LineDto>, List<GroupDto>, String?> {
     val techniqueName = technique.getName()
     return when (match) {
-        is AICMatch -> extractAICVisualData(match)
+        is AICMatch ->
+            if (techniqueName.contains("Wing", ignoreCase = true)) {
+                extractWingVisualData(techniqueName, match, eliminations, puzzleString)
+            } else {
+                extractAICVisualData(match)
+            }
         is ALSMatch -> extractALSVisualData(match)
         is SubsetMatch -> extractSubsetVisualData(match)
         is FishMatch -> {

@@ -133,7 +133,7 @@ internal fun SudokuApp.renderCompletionModal() {
                         div("stat") {
                             span("stat-icon") { +"⏱️" }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.time") }
-                            span("stat-value") { +formatTime(game.elapsedTimeMs) }
+                            span("stat-value") { +recordedTime(game.elapsedTimeMs, true, game.timeUntracked) }
                         }
                         div("stat") {
                             span("stat-icon") { +"❌" }
@@ -167,6 +167,91 @@ internal fun SudokuApp.renderCompletionModal() {
                             showCompletionModal = false
                             loadNextUncompletedGame(game.category)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Ask before a destructive action. Cancel comes first, so it holds the initial focus. */
+internal fun SudokuApp.renderConfirmModal(request: ConfirmRequest) {
+    fun close(confirmed: Boolean) {
+        confirmRequest = null
+        if (confirmed) request.onConfirm() else render()
+    }
+    appRoot.append {
+        div("modal-overlay") {
+            onClickFunction = { event ->
+                if ((event.target as? Element)?.classList?.contains("modal-overlay") == true) close(false)
+            }
+            div("modal-content completion-modal confirm-modal") {
+                h1 { +request.title }
+                div("completion-content") {
+                    p { +request.message }
+                }
+                div("completion-actions") {
+                    button(classes = "close-btn") {
+                        +LanguageConfig.getString("ui.modals.restart.cancel")
+                        onClickFunction = { close(false) }
+                    }
+                    button(classes = "next-btn") {
+                        +request.confirmLabel
+                        onClickFunction = { close(true) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Shown instead of a next puzzle when every puzzle in the category already has a saved game. */
+internal fun SudokuApp.renderNextGameModal(offer: NextGameOffer) {
+    fun close(action: () -> Unit = { render() }) {
+        nextGameOffer = null
+        action()
+    }
+    val messageKey = if (offer.allCompleted) "completed" else "started"
+    appRoot.append {
+        div("modal-overlay") {
+            onClickFunction = { event ->
+                if ((event.target as? Element)?.classList?.contains("modal-overlay") == true) close()
+            }
+            div("modal-content completion-modal next-game-modal") {
+                h1 { +categoryString("ui.modals.nextGame.${messageKey}Title", offer.category) }
+                div("completion-content") {
+                    p { +LanguageConfig.getString("ui.modals.nextGame.${messageKey}Message") }
+                }
+                div("completion-actions") {
+                    offer.resumable?.let { saved ->
+                        button(classes = "next-btn") {
+                            +LanguageConfig.getString("ui.modals.nextGame.resume")
+                            onClickFunction = {
+                                close { GameStateManager.loadGame(saved.puzzleId)?.let { resumeGame(it) } ?: render() }
+                            }
+                        }
+                    }
+                    offer.suggestion?.let { puzzle ->
+                        button(classes = "next-btn") {
+                            +categoryString("ui.modals.nextGame.tryCategory", puzzle.category)
+                            onClickFunction = { close { startNewGame(puzzle) } }
+                        }
+                    }
+                    button(classes = "next-btn") {
+                        +LanguageConfig.getString("ui.modals.nextGame.browse")
+                        onClickFunction = {
+                            close {
+                                selectedCategory = offer.category
+                                // Otherwise the list would be empty; the saved preference stays as it is
+                                if (offer.allCompleted) hideCompletedPuzzles = false
+                                currentScreen = AppScreen.PUZZLE_BROWSER
+                                render()
+                            }
+                        }
+                    }
+                    button(classes = "close-btn") {
+                        +LanguageConfig.getString("ui.modals.completion.close")
+                        onClickFunction = { close() }
                     }
                 }
             }
@@ -237,7 +322,7 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                 quality = target.quality,
                 techniques = target.techniques,
                 url = target.url,
-                playTimeMs = saved?.elapsedTimeMs,
+                playTime = saved?.let { recordedTime(it.elapsedTimeMs, it.isCompleted, it.timeUntracked) },
                 mistakeCount = saved?.mistakeCount,
                 hintCount = saved?.hintCount
             )
@@ -254,7 +339,7 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                 quality = null,
                 techniques = null,
                 url = "",
-                playTimeMs = target.elapsedTimeMs,
+                playTime = recordedTime(target.elapsedTimeMs, target.isCompleted, target.timeUntracked),
                 mistakeCount = target.mistakeCount,
                 hintCount = target.hintCount
             )
@@ -329,7 +414,7 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                     div("info-row") {
                         span("info-label") { +LanguageConfig.getString("ui.puzzleBrowser.statsPlayTime") }
                         span("info-value") {
-                            +(data.playTimeMs?.let { formatTime(it) } ?: infoDash())
+                            +(data.playTime ?: infoDash())
                         }
                     }
                     div("info-row") {
@@ -403,7 +488,12 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                     // Only show play button for PuzzleDefinition
                     if (target is PuzzleDefinition) {
                         button(classes = "play-btn") {
-                            +LanguageConfig.getString("ui.modals.puzzleInfo.playPuzzle")
+                            val saved = GameStateManager.loadGame(target.id)
+                            +LanguageConfig.getString(when {
+                                saved == null -> "ui.modals.puzzleInfo.playPuzzle"
+                                saved.isCompleted -> "ui.puzzleBrowser.view"
+                                else -> "ui.puzzleBrowser.resume"
+                            })
                             onClickFunction = {
                                 showPuzzleInfoModal = false
                                 puzzleInfoTarget = null
@@ -431,7 +521,7 @@ private data class InfoData(
     val quality: Float?,
     val techniques: Map<String, Int>?,
     val url: String,
-    val playTimeMs: Long? = null,
+    val playTime: String? = null,
     val mistakeCount: Int? = null,
     val hintCount: Int? = null
 )
