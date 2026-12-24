@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check shipped puzzle data, icon resources, and release asset consistency."""
+"""Check shipped puzzle data, the daily schedule, translations, icon resources, and release asset consistency."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -22,8 +23,43 @@ for path in (RES / 'puzzles').glob('*.json'):
         units += [''.join(solution[(r+j)*9+c:(r+j)*9+c+3] for j in range(3))
                   for r in range(0,9,3) for c in range(0,9,3)]
         assert all(set(unit) == set('123456789') for unit in units)
-for path in (RES / 'languages').glob('*.json'):
-    json.loads(path.read_text())
+# The daily schedule refers to these puzzles by ID. Their boards must never change, or a published date would get
+# another puzzle. New puzzles may be added after them; see DailySchedule.kt.
+SCHEDULE_V1 = dict(beginner=200, easy=200, medium=200, tough=100, hard=64, expert=67, diabolical=30)
+SCHEDULE_V1_DIGEST = 'd1604e44a0c2ec174b606ba5b9ebd8594bfff7a716e8af17936dc3eec59a3e54'
+digest = hashlib.sha256()
+for category, size in SCHEDULE_V1.items():
+    boards = {p['puzzleId']: p['givens'] for p in json.loads((RES / f'puzzles/{category}.json').read_text())['puzzles']}
+    for number in range(1, size + 1):
+        digest.update(f"{category}_{number}:{boards[number].replace('.', '0')}\n".encode())
+assert digest.hexdigest() == SCHEDULE_V1_DIGEST, 'a puzzle used by the daily schedule has changed'
+
+# Every language has the interface texts of English, with the same placeholders, and the plural forms it needs (CLDR)
+PLURALS = {'ar': 'zero one two few many other', 'ru': 'one few many other', 'zh': 'other',
+           'es': 'one many other', 'fr': 'one many other', 'pt': 'one many other'}
+def texts(node, path=''):
+    if isinstance(node, dict) and 'other' in node:
+        yield path, node
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            yield from texts(value, f'{path}.{key}')
+    else:
+        yield path, node
+def names(text):
+    return sorted(re.findall(r'\{\{(\w+)\}\}', text))
+languages = {path.stem: dict(texts(json.loads(path.read_text())['ui'])) for path in (RES / 'languages').glob('*.json')}
+assert len(languages) == 11
+for language, found in languages.items():
+    assert not languages['en'].keys() - found.keys(), (language, languages['en'].keys() - found.keys())
+    for key, english in languages['en'].items():
+        text = found[key]
+        if isinstance(english, dict):
+            assert set(text) == set(PLURALS.get(language, 'one other').split()), (language, key)
+            # Forms for exactly one number may spell it out
+            assert all(names(t) == ['count'] or form in ('zero', 'one', 'two') for form, t in text.items()), (language, key)
+        else:
+            assert text.strip() or not english.strip(), (language, key, 'empty')
+            assert names(text) == names(english), (language, key, names(text), names(english))
 for icon in json.loads((RES / 'manifest.json').read_text())['icons']:
     data = (RES / icon['src'].lstrip('/')).read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
@@ -34,4 +70,4 @@ version = re.search(r'APP_VERSION = "v([\d.]+)"', (ROOT / 'web/src/jsMain/kotlin
 assert (RES / 'CHANGELOG.md').read_text().startswith(f'# v{version} - ')
 assert f'/web.js?v={version}' in (RES / 'index.html').read_text()
 assert f'/web.js?v={version}' in (RES / 'service-worker.js').read_text()
-print(f'{count} puzzles, language JSON, manifest icons, ICO sizes and release references passed.')
+print(f'{count} puzzles, daily schedule, translations, manifest icons, ICO sizes and release references passed.')

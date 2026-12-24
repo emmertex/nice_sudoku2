@@ -108,7 +108,20 @@ data class SavedGameState(
     val description: String = "",    // Optional puzzle description
     val metadataImportLocks: MetadataImportLocks = MetadataImportLocks(),
     /** True once moves were made with time tracking off, so elapsedTimeMs is not a full solve time. */
-    val timeUntracked: Boolean = false
+    val timeUntracked: Boolean = false,
+    // Added in 1.6.0. Version 1.5 ignores these, and drops them if it saves the game again.
+    /** For a daily challenge, the library puzzle whose board it uses; otherwise empty. */
+    val boardId: String = "",
+    /** Goes up by one with every confirmed restart. Together with puzzleId it identifies a result. */
+    val attempt: Int = 0,
+    /** True once this attempt has had its one result, or can have none: solving the board again adds nothing. */
+    val counted: Boolean = false,
+    /** Whether every digit so far was checked for mistakes. Null if an earlier version may have placed some. */
+    val mistakesChecked: Boolean? = null,
+    /** Whether the board came with work already done. Null for games from earlier versions, which did not note it. */
+    val importedProgress: Boolean? = null,
+    /** A result that could not be stored yet, kept here until it can. */
+    val unstoredResult: GameResult? = null
 ) {
     companion object {
         /**

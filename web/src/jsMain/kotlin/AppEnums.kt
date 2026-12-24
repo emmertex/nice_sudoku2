@@ -2,7 +2,9 @@ enum class AppScreen {
     GAME,
     PUZZLE_BROWSER,
     IMPORT_EXPORT,
-    SETTINGS
+    SETTINGS,
+    DAILY,      // The daily challenges in a calendar
+    PROGRESS    // Statistics
 }
 
 enum class HighlightMode {

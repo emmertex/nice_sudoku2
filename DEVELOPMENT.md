@@ -16,7 +16,7 @@ The first run may download test dependencies; add `--offline` only after the req
 
 ### Browser workflows
 
-`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, the first-run choice and play styles, keyboard focus and accessible names, swipes, hint placement and diagram alignment, all languages, and layout at six sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
+`scripts/test_browser_workflows.mjs` drives the production bundle in a headless browser: number entry, switching and refreshing games, completion, Next Game, reset, import, hints, offline play, the first-run choice and play styles, keyboard focus and accessible names, swipes, hint placement and diagram alignment, daily puzzles across midnight and time zones, statistics, bookmarks, all languages, and layout at six sizes in all themes. It needs Node 22 or later and no packages, serves the build on a free port, and uses a throwaway browser profile.
 
 ```sh
 ./gradlew :web:jsBrowserProductionWebpack
@@ -24,13 +24,45 @@ CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs          # 
 CHROME_BIN=/usr/bin/chromium node scripts/test_browser_workflows.mjs import   # only matching ones
 ```
 
-The hint scenarios need a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and are reported as skipped without one. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme.
+The hint scenarios need a backend (`./gradlew :backend:run`, or set `BACKEND_URL`) and are reported as skipped without one. Set `SCREENSHOT_DIR` to keep a screenshot of every size and theme. Set `PREVIOUS_BUILD` to a folder with the served files of the previous release (its `productionExecutable` and `processedResources/js/main` merged) to also test the upgrade and a rollback with that version. `scripts/fixtures/storage-1.5.0.json` is what a real 1.5.0 build had stored, and is checked every time.
 
 ### Game screen layout
 
 `GameLayout.kt` is the only place that decides where the parts of the game screen go and how large the board is. It measures the window and the controls as laid out, sets classes and custom properties on `.game`, and `view/GameStyles.kt` has a rule for each outcome. Do not add size queries for the game screen to the stylesheet. `BoardGeometry` holds the proportions of the board; the CSS and the chain diagrams both use it, so change them there. Icons are inline SVG in `view/Icons.kt` and need no caching.
 
 Text that screen readers should hear goes through `announce()`, whose live region sits outside `#app` because every render replaces what is inside. Buttons need a `data-key` to keep focus across renders.
+
+### Daily puzzles
+
+`DailySchedule.kt` turns a civil date into the ID of a bundled puzzle. It uses the date and constants only, so every device agrees without a server.
+
+Version 1 starts on Monday 2026-11-30. The levels are Monday Beginner, Tuesday Easy, Wednesday Medium, Thursday Tough, Friday Hard, Saturday Expert, and Sunday alternately Diabolical and Tough. Each level steps through its puzzle numbers with a stride that has no common factor with their count, so every puzzle is used once before any returns, which takes at least 420 days.
+
+**Published dates must keep their puzzles.** Never renumber, change or remove a bundled puzzle, and never edit a released rule. New puzzles may be added at the end of a category; the counts in the rule are frozen, so they change nothing until a new rule uses them. To change the schedule, append a rule that starts on a future Monday. `DailyScheduleTest` holds fixed dates with their IDs, and `scripts/check_resources.py` a digest of the boards. If either fails, fix the change, not the check.
+
+A date is always the player's local one. `systemToday()` in `LocalCalendar.kt` is the only place that reads the clock for it; everything else works in whole days with `CivilDate`. `SudokuApp.today` can be replaced in tests.
+
+### Results, bookmarks and storage
+
+Everything is in `localStorage`, under these keys besides those of 1.5:
+
+| Key | Content |
+|---|---|
+| `nice_sudoku_daily_game_<date>` | The save of one daily puzzle, with ID `daily_<date>` and the library puzzle in `boardId` |
+| `nice_sudoku_result_<save ID>#<attempt>` | One completed attempt (`GameResult`), written once |
+| `nice_sudoku_history_state` | Format version, how often statistics were cleared, and whether older games were taken over |
+| `nice_sudoku_bookmark_<puzzle ID>` | A bookmark |
+| `nice_sudoku_show_streak` | Preference |
+
+- `completeAttempt` in `GameController.kt` is the only caller that records a new result, at the moment `saveCurrentState` finds the board solved. The result is stored before the game. The key names the attempt, so a repeat finds it there and changes nothing, in any tab. Only a confirmed restart, or a deleted save, leads to a new attempt number.
+- `PlayHistory.importFinishedGames` takes over games finished in earlier versions. It can be interrupted and repeated, and it invents no dates.
+- Clearing raises the generation first and deletes afterwards. Results of an older generation never count, even if the deletion was cut short.
+- `PlayResults.kt` has all calculations, without storage or clock.
+- New fields in `SavedGameState` and `GameResult` need defaults, so that older data can be read.
+
+### Texts
+
+Language files are in `web/src/jsMain/resources/languages`; the other modules link to that folder. Counted texts have one entry for each plural category of the language and are read with `localizedCount`. Dates, durations and plural rules come from the browser's `Intl`. `scripts/check_resources.py` checks that no language lacks a text, placeholder or plural form. `preloadLanguages` fetches the files before the app starts: synchronous requests do not reach the service worker, so without it there are no texts offline.
 
 ## Running the application
 

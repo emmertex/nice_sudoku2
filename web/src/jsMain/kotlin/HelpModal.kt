@@ -195,6 +195,14 @@ internal fun SudokuApp.renderHelpModal() {
                             +LanguageConfig.getString("ui.help.iDesc")
                         }
                         li {
+                            strong { +"T" }
+                            +": ${localized("ui.daily.title")}"
+                        }
+                        li {
+                            strong { +"S" }
+                            +": ${localized("ui.progress.title")}"
+                        }
+                        li {
                             strong { +LanguageConfig.getString("ui.help.escapeScreen") }
                             +LanguageConfig.getString("ui.help.escapeScreenDesc")
                             ul {
@@ -227,6 +235,17 @@ internal fun SudokuApp.renderHelpModal() {
                     }
                 }
                 
+                div("help-section") {
+                    h2 { +"${localized("ui.daily.title")} · ${localized("ui.progress.title")}" }
+                    p { +localized("ui.daily.about") }
+                    p { +localized("ui.daily.practiceNote") }
+                    p { +localized("ui.daily.streakNote") }
+                    h3 { +localized("ui.progress.rulesTitle") }
+                    countingRules()
+                    h3 { +localized("ui.progress.storedTitle") }
+                    p { +localized("ui.progress.stored") }
+                }
+
                 div("help-section") {
                     h2 { +LanguageConfig.getString("ui.help.notes") }
                     ol {

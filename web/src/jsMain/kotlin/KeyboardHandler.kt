@@ -57,6 +57,11 @@ class KeyboardHandler {
                 AppScreen.SETTINGS -> {
                     return handleSettingsKeys(app, key, ctrlKey, shiftKey, altKey, metaKey, grid, event)
                 }
+                AppScreen.DAILY -> {
+                    if (ctrlKey || shiftKey || altKey || metaKey) return false
+                    return app.handleCalendarKey(key, document.activeElement?.getAttribute("data-key")?.takeIf { it.startsWith("day-") }?.removePrefix("day-"))
+                }
+                AppScreen.PROGRESS -> return false
             }
             return false
         }
@@ -218,6 +223,20 @@ class KeyboardHandler {
                         app.prepareLeaveGameScreen()
                         app.currentScreen = AppScreen.PUZZLE_BROWSER
                         app.render()
+                        return true
+                    }
+                }
+                "t" -> {
+                    if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
+                        // T: Open the daily challenges
+                        app.openScreen(AppScreen.DAILY)
+                        return true
+                    }
+                }
+                "s" -> {
+                    if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
+                        // S: Open statistics
+                        app.openScreen(AppScreen.PROGRESS)
                         return true
                     }
                 }

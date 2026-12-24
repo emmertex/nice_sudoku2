@@ -5,6 +5,7 @@ import org.w3c.dom.Element
 import view.Icon
 import view.icon
 import view.parseMarkdownToHtml
+import domain.DailySchedule
 import domain.PuzzleDefinition
 import domain.SavedGameState
 import domain.getLocalizedDisplayName
@@ -143,10 +144,24 @@ internal fun SudokuApp.renderCompletionModal() {
                 h1 { +LanguageConfig.getString("ui.modals.completion.title") }
                 
                 div("completion-content") {
-                    p { +LanguageConfig.getString("ui.modals.completion.message") }
+                    val daily = DailySchedule.dateOf(game.puzzleId)
+                    p {
+                        +(if (daily == null) LanguageConfig.getString("ui.modals.completion.message")
+                            else localized("ui.daily.solved", "date" to shortDate(daily)))
+                    }
+                    completion?.improvementMs?.let { faster ->
+                        p("personal-best") {
+                            icon(Icon.STAR)
+                            val category = game.category.getLocalizedDisplayName()
+                            +(if (faster < 1000) localized("ui.progress.personalBestSlight", "category" to category)
+                                else localized("ui.progress.personalBest", "category" to category, "time" to writtenDuration(faster)))
+                        }
+                    }
+                    completion?.streak?.let { p("streak") { +localizedCount("ui.daily.streakCurrent", it.current) } }
                     
                     div("completion-stats") {
-                        div("stat") {
+                        // A player who hid the clock did not ask for a time here either. It is under Progress
+                        if (showTimer) div("stat") {
                             span("stat-icon") { icon(Icon.CLOCK) }
                             span("stat-label") { +LanguageConfig.getString("ui.modals.completion.time") }
                             span("stat-value") { +recordedTime(game.elapsedTimeMs, true, game.timeUntracked) }
@@ -175,6 +190,13 @@ internal fun SudokuApp.renderCompletionModal() {
                         onClickFunction = {
                             showCompletionModal = false
                             render()
+                        }
+                    }
+                    if (DailySchedule.dateOf(game.puzzleId) != null) button(classes = "close-btn calendar-btn") {
+                        +localized("ui.daily.calendar")
+                        onClickFunction = {
+                            showCompletionModal = false
+                            openScreen(AppScreen.DAILY)
                         }
                     }
                     button(classes = "next-btn") {
@@ -341,7 +363,7 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
         }
         is SavedGameState -> {
             InfoData(
-                title = target.title,
+                title = gameTitle(target),
                 author = target.author,
                 authorContact = target.authorContact,
                 description = target.description,
@@ -385,6 +407,9 @@ internal fun SudokuApp.renderPuzzleInfoModal(target: Any) {
                     render()
                 }
                 h2 { +LanguageConfig.getString("ui.modals.puzzleInfo.title") }
+                div("info-bookmark") {
+                    bookmarkButton(this@renderPuzzleInfoModal, if (target is SavedGameState) boardOf(target) else puzzleId, withText = true)
+                }
                 
                 div("info-grid") {
                     div("info-row") {

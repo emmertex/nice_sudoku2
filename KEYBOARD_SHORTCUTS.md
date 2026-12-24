@@ -57,11 +57,22 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 - **M**: Open Menu/Settings screen
 - **B**: Open Puzzle Browser screen
 - **I**: Open Import/Export screen
+- **T**: Open the daily puzzles
+- **S**: Open your progress and statistics
 - **Escape**:
   - Close modals (About, Help, etc.)
   - Close hint panel
   - Return to Game screen from any other screen
   - Clear selections in Game screen
+
+These work on the game screen while the puzzle is not paused.
+
+### Calendar of daily puzzles
+With focus on a date:
+- **Arrow Keys**: Move by a day or a week. Later dates are closed, so the furthest is today
+- **Home** / **End**: Monday or Sunday of the same week
+- **Page Up** / **Page Down**: The same day of the previous or next month
+- **Tab**: Leave the dates; the card above the calendar opens the chosen one
 
 ## Play Modes
 

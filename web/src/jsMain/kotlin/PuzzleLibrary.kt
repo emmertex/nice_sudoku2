@@ -175,6 +175,11 @@ object PuzzleLibrary {
         }
     }
     
+    /** Load a category again next time if it came back empty, for example because the network was away. */
+    fun retryIfEmpty(category: DifficultyCategory) {
+        if (puzzleCache[category]?.isEmpty() == true) puzzleCache.remove(category)
+    }
+
     /**
      * Check if puzzles are loaded for a category
      */

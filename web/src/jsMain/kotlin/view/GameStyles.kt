@@ -49,7 +49,7 @@ internal val GAME_STYLES = """
     .nav-row { display: flex; align-items: center; gap: 4px; min-height: 44px; }
     .header-brand { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
     .side .header-brand { align-items: flex-start; }
-    .header-brand h1 { font-size: 1.15rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--colour-accent-primary)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .header-brand h1 { font-size: clamp(1rem, 5.3vw, 1.15rem); line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--colour-accent-primary)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .game-header-puzzle-title { max-width: 100%; min-height: 24px; border: none; background: none; cursor: pointer; font-size: 0.8rem; font-weight: 600; color: rgba(var(--colour-text-primary), 0.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.2em; }
     .icon-btn {
         width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -272,6 +272,72 @@ internal val GAME_STYLES = """
     .digit-ref { background: rgba(var(--colour-accent-secondary), 0.25); color: rgb(var(--colour-text-primary)); font-weight: 700; }
     .chain-link-ref { color: rgb(var(--colour-text-primary)); }
 
+    /* ---- Daily challenges, progress and bookmarks ---- */
+    .daily .section, .progress-screen .section { background: rgba(var(--colour-bg-tertiary), 0.1); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .daily-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+    .section.daily-card { box-shadow: inset 0 0 0 1.5px rgba(var(--colour-accent-primary), 0.6); }
+    .daily-card-text { flex: 1 1 11rem; min-width: 0; }
+    .section.daily-card h2 { margin-bottom: 2px; font-size: 1rem; }
+    .daily-date { font-size: 0.9rem; line-height: 1.35; }
+    .daily-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; font-size: 0.85rem; }
+    .daily-facts .category { padding: 1px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .day-state { display: inline-flex; align-items: center; gap: 4px; }
+    .daily-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .daily-play, .daily-more, .clear-stats-btn { min-height: 44px; padding: 8px 16px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; background: rgba(var(--colour-accent-desat), var(--colour-btn-opacity)); color: rgb(var(--colour-text-primary)); }
+    .daily-play { background: rgb(var(--colour-accent-primary)); color: rgb(var(--colour-accent-primary-text)); }
+    .daily-more:hover, .clear-stats-btn:hover { background: rgba(var(--colour-accent-desat), var(--colour-btn-hover-opacity)); }
+    .daily-note, .progress-note { font-size: 0.85rem; line-height: 1.5; color: rgba(var(--colour-text-primary), 0.85); }
+    .daily-card .daily-note { flex-basis: 100%; }
+    .daily .toggle-label { min-height: 44px; font-size: 0.95rem; white-space: normal; }
+    .streak { font-weight: 600; font-size: 0.95rem; line-height: 1.6; }
+
+    .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .section .calendar-head h2 { margin: 0; font-size: 1rem; text-align: center; }
+    .calendar { width: 100%; max-width: 480px; margin: 0 auto; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+    .calendar th { padding: 4px 0; font-size: 0.72rem; font-weight: 600; overflow: hidden; color: rgba(var(--colour-text-primary), 0.8); }
+    .day { width: 100%; height: 48px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: none; border-radius: 8px; cursor: pointer; background: rgba(var(--colour-cell), 0.17); color: rgb(var(--colour-text-primary)); }
+    .day:hover:not([disabled]) { background: rgba(var(--colour-cell), 0.42); }
+    .day-number { font-size: 0.92rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .day-mark { height: 1rem; font-size: 0.8rem; line-height: 1; }
+    .day.completed { background: rgba(var(--colour-accent-success), 0.3); }
+    .day.completed .icon svg { stroke-width: 3; }
+    .day.today .day-number { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+    .day.selected { box-shadow: inset 0 0 0 2.5px rgb(var(--colour-accent-primary)); }
+    .day[disabled] { cursor: default; background: none; color: rgba(var(--colour-text-primary), 0.5); }
+    .calendar-legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 10px; font-size: 0.82rem; }
+    .calendar-legend li { display: flex; align-items: center; gap: 5px; }
+
+    .progress-screen h3 { margin: 16px 0 8px; font-size: 0.95rem; }
+    .progress-screen h4 { margin-bottom: 6px; font-size: 0.92rem; }
+    .progress-screen .sources { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+    .progress-screen .sources .mode-btn { padding: 8px 4px; overflow-wrap: anywhere; }
+    .progress-screen .section > ul:not([class]) { padding-inline-start: 1.2em; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.5; color: rgba(var(--colour-text-primary), 0.85); }
+    .progress-screen .section > .progress-note + .clear-stats-btn { margin-top: 14px; }
+    .figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 10px 14px; }
+    .figures dt { font-size: 0.8rem; line-height: 1.3; color: rgba(var(--colour-text-primary), 0.82); }
+    .figures dd { font-size: 1.15rem; line-height: 1.35; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .figure-note { display: block; font-size: 0.75rem; font-weight: 400; color: rgba(var(--colour-text-primary), 0.82); }
+    .difficulty-group { padding: 12px 0; border-top: 1px solid rgba(var(--colour-text-primary), 0.18); }
+    .difficulty-group .figures dd { font-size: 0.98rem; }
+    .bar { height: 6px; margin: 4px 0 8px; border-radius: 3px; overflow: hidden; background: rgba(var(--colour-text-primary), 0.18); }
+    .bar > div { height: 100%; border-radius: 3px; background: rgb(var(--colour-accent-primary)); }
+    .library-progress, .recent { list-style: none; font-size: 0.88rem; }
+    .library-progress li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+    .library-progress .bar { flex-basis: 100%; }
+    .recent li { padding: 8px 0; border-top: 1px solid rgba(var(--colour-text-primary), 0.18); line-height: 1.45; }
+    .recent-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+    .recent-facts { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 0.82rem; color: rgba(var(--colour-text-primary), 0.85); }
+    .category-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 10px; font-size: 0.88rem; }
+    .category-progress .bar { flex: 1 1 5rem; margin: 0; }
+
+    .bookmark-btn.on { color: rgb(var(--colour-accent-primary)); }
+    .puzzle-details-section .bookmark-btn, .info-bookmark { margin-bottom: 10px; }
+    .info-bookmark { text-align: center; }
+    /* Beside a small board the header has no room for it; the puzzle details still offer it */
+    .side.square-pad .bookmark-btn { display: none; }
+    .personal-best { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .completion-modal .completion-content .personal-best, .completion-modal .completion-content .streak { margin-bottom: 10px; font-size: 0.92rem; font-weight: 600; line-height: 1.4; color: rgb(var(--colour-text-primary)); }
+
     /* Short, wide windows: the play styles side by side, so that Skip is in view */
     @media (max-height: 480px) and (min-width: 600px) {
         .preset-modal { max-width: 800px; padding: 12px 20px; }
@@ -296,6 +362,10 @@ internal val GAME_STYLES = """
         .cell, .tool, .num-btn, .action-btn, .mode-btn { border: 1px solid ButtonBorder; }
         .cell.selected, .tool.active, .num-btn.primary, .action-btn.active, .mode-btn.active, .hint-item.selected, .preset-card.active { outline: 3px solid Highlight; outline-offset: -3px; }
         .sudoku-grid-container::before, .sudoku-grid-container::after { border-color: CanvasText; }
+        .day { border: 1px solid ButtonBorder; }
+        .day.selected { outline: 3px solid Highlight; outline-offset: -3px; }
+        .bar { border: 1px solid CanvasText; }
+        .bar > div { background: Highlight; forced-color-adjust: none; }
         .candidate.pencil-removal, .candidate.hint-elimination, .candidate.hint-candidate-elimination { forced-color-adjust: none; }
     }
 """

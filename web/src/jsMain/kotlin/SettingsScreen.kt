@@ -40,6 +40,8 @@ internal fun SudokuApp.renderSettings() {
             attributes["data-screen"] = "settings"
             screenHeader("ui.settings.title", "ui.settings.back") { returnToGame() }
 
+            dailyCard(this@renderSettings, today())
+
             section("section") {
                 h2 { +localized("ui.settings.navigation") }
                 div("nav-grid") {
@@ -49,6 +51,7 @@ internal fun SudokuApp.renderSettings() {
                         onClickFunction = { open(); render() }
                     }
                     entry("ui.settings.puzzles") { currentScreen = AppScreen.PUZZLE_BROWSER }
+                    entry("ui.progress.title") { currentScreen = AppScreen.PROGRESS }
                     entry("ui.settings.importExport") { currentScreen = AppScreen.IMPORT_EXPORT }
                     entry("ui.presets.title") { offerPresets() }
                     entry("ui.modals.version.title") { showVersionModal = true }

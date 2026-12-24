@@ -29,6 +29,11 @@ internal enum class Icon(internal val shapes: String) {
     CHECK("<path d='M5 12.5l4.5 4.5L19 7.5'/>"),
     STAR("<path d='M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.7-5-2.8-5 2.8 1.1-5.7L4 9.9l5.6-.7z'/>"),
     MISTAKE("<circle cx='12' cy='12' r='8.5'/><path d='M9 9l6 6M15 9l-6 6'/>"),
+    BOOKMARK("<path d='M7 4.5h10v15l-5-4-5 4z'/>"),
+    BOOKMARKED("<path d='M7 4.5h10v15l-5-4-5 4z' fill='currentColor'/>"),
+    /** Begun but not finished. */
+    HALF("<circle cx='12' cy='12' r='7'/><path d='M12 5a7 7 0 0 1 0 14z' fill='currentColor'/>"),
+    RING("<circle cx='12' cy='12' r='3.5'/>"),
     CLOCK("<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>")
 }
 

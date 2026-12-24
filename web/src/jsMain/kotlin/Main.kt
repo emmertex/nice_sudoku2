@@ -11,6 +11,7 @@ import view.*
 import domain.*
 import helpers.importExport.*
 import i18n.LanguageConfig
+import i18n.preloadLanguages
 import kotlin.js.Date
 
 
@@ -80,6 +81,7 @@ class SudokuApp {
     internal var showHelpModal = false
     internal var showButtonHelpModal = false  // Quick reference modal for buttons/icons
     internal var showCompletionModal = false
+    internal var completion: Completion? = null  // Set only by the move that finished the puzzle
     internal var confirmRequest: ConfirmRequest? = null  // Destructive action awaiting confirmation
     internal var nextGameOffer: NextGameOffer? = null    // Choices when a category has no new puzzles
     internal var showVersionModal = false
@@ -110,6 +112,17 @@ class SudokuApp {
     /** Original: "81" | "coach"; Current: "729" | "891" | "coach" */
     internal var exportPanelSubKey: String = "coach"
     
+    internal var showBookmarked = false  // Bookmarks of every category instead of one category
+
+    // Daily challenge and progress screens
+    internal var today: () -> CivilDate = ::systemToday
+    internal var renderedToday: CivilDate? = null
+    internal var showStreak = GameStateManager.getShowStreak()
+    internal var dailySelected: CivilDate? = null  // Null follows today
+    internal var dailyMonth: CivilDate? = null     // First day of the month on show; null for that of the selected date
+    internal var progressSource = ResultSource.LIBRARY
+    internal val awaited = mutableSetOf<Pair<DifficultyCategory, AppScreen>>()  // Screens waiting for part of the library
+
     // Timer update interval
     internal var timerIntervalId: Int? = null
     internal var isPaused = false
@@ -119,6 +132,10 @@ class SudokuApp {
     fun start() {
         // Apply the current theme
         applyTheme(currentTheme)
+
+        // Before anything can restart or remove a finished game
+        PlayHistory.importFinishedGames()
+        PlayHistory.retryUnstored()
 
         // Set up keyboard listener
         document.addEventListener("keydown", { event ->
@@ -136,9 +153,10 @@ class SudokuApp {
             // Don't handle if focus is in an input/textarea
             val target = keyEvent.target
             // The browser presses the focused control with these
-            if ((key == " " || key == "Enter") && (target as? HTMLElement)?.closest("button, a, summary, select") != null) return@addEventListener
+            if ((key == " " || key == "Enter") && (target as? HTMLElement)?.closest("button, a, summary, select, input[type=checkbox]") != null) return@addEventListener
             val tagName = (target?.tagName as? String)?.lowercase() ?: ""
-            if (tagName != "input" && tagName != "textarea") {
+            // Nothing is typed into a checkbox, so Escape and the shortcuts work there
+            if ((tagName != "input" || target.type == "checkbox") && tagName != "textarea") {
                 val grid = gameEngine.getCurrentGrid()
                 val handled = KeyboardHandler.handleKeyPress(this, key, ctrlKey, shiftKey, altKey, metaKey, grid, event)
                 if (handled) {
@@ -252,8 +270,9 @@ class SudokuApp {
         
         window.addEventListener("pagehide", { saveCurrentState(passive = true) })
         document.addEventListener("visibilitychange", {
-            if (document.asDynamic().hidden == true) pauseGame()
+            if (document.asDynamic().hidden == true) pauseGame() else refreshToday(returned = true)
         })
+        watchDate()
 
         // Register the versioned offline shell.
         registerServiceWorker()
@@ -285,6 +304,7 @@ class SudokuApp {
 
     internal fun render() {
         val focusState = captureFocus()
+        renderedToday = today()
         appRoot.innerHTML = ""
         
         // Stop timer when switching away from game screen
@@ -297,6 +317,8 @@ class SudokuApp {
             AppScreen.PUZZLE_BROWSER -> renderPuzzleBrowser()
             AppScreen.IMPORT_EXPORT -> renderImportExport()
             AppScreen.SETTINGS -> renderSettings()
+            AppScreen.DAILY -> renderDaily()
+            AppScreen.PROGRESS -> renderProgress()
         }
         if (currentScreen != AppScreen.GAME) {
             document.title = "Nice Sudoku"
@@ -431,6 +453,17 @@ class SudokuApp {
         render()
     }
     
+    /** Go to another screen, leaving the game safe and paused if one is open. */
+    internal fun openScreen(screen: AppScreen) {
+        if (currentScreen == AppScreen.GAME) prepareLeaveGameScreen()
+        if (screen == AppScreen.DAILY) {
+            dailySelected = null
+            dailyMonth = null
+        }
+        currentScreen = screen
+        render()
+    }
+
     internal fun resumeGame() {
         if (!trackPlayTime || !isPaused || currentGame == null) return
 
@@ -480,49 +513,36 @@ fun main() {
         style.textContent = CSS_STYLES
         document.head?.appendChild(style)
         
-        // Detect language from URL path (e.g., /en/, /zh/, /de/, /es/)
-        detectAndApplyLanguageFromUrl()
-        applyDocumentLanguage()
-        
-        // Start the app
-        val app = SudokuApp()
-        app.start()
+        val language = preferredLanguage()
+        preloadLanguages(listOfNotNull("en", language).distinct()).then {
+            language?.let { LanguageConfig.setLanguage(it) }
+            applyDocumentLanguage()
+            SudokuApp().start()
+            // The others are listed by name in the menu, and can be chosen there offline
+            preloadLanguages(SUPPORTED_LANGUAGES)
+        }
     }
 }
 
+private val SUPPORTED_LANGUAGES = setOf("en", "zh", "de", "es", "hi", "fr", "ar", "bn", "ru", "pt", "ur")
+
 /**
- * Detect language from URL path and apply it
- * Supports paths like /en/, /zh/, /de/, /es/ or /en, /zh, etc.
+ * The language of the URL path (such as /de/), else the one chosen earlier, else that of the browser. Null if the
+ * app has none of them, which leaves English.
  */
-private fun detectAndApplyLanguageFromUrl() {
+private fun preferredLanguage(): String? {
     val pathname = window.location.pathname
-    val supportedLanguages = setOf("en", "zh", "de", "es", "hi", "fr", "ar", "bn", "ru", "pt", "ur")
     
     // Match language code at the start of the path: /en/, /en, /zh/, etc.
     val langMatch = Regex("^/([a-z]{2})(?:/|$)").find(pathname)
     val urlLang = langMatch?.groupValues?.getOrNull(1)
     
-    if (urlLang != null && urlLang in supportedLanguages) {
-        LanguageConfig.setLanguage(urlLang)
-    } else {
-        // Try to get language from localStorage or browser preference
-        val savedLang = try {
-            window.localStorage.getItem("sudoku_language")
-        } catch (e: Throwable) {
-            null
-        }
-        
-        if (savedLang != null && savedLang in supportedLanguages) {
-            LanguageConfig.setLanguage(savedLang)
-        } else {
-            // Default to browser language if supported
-            val browserLang = window.navigator.language.take(2).lowercase()
-            if (browserLang in supportedLanguages) {
-                LanguageConfig.setLanguage(browserLang)
-            }
-            // Otherwise stays as "en" (default)
-        }
+    val savedLang = try {
+        window.localStorage.getItem("sudoku_language")
+    } catch (e: Throwable) {
+        null
     }
+    return listOf(urlLang, savedLang, window.navigator.language.take(2).lowercase()).firstOrNull { it in SUPPORTED_LANGUAGES }
 }
 
 /** Tell the browser and screen readers the language, and lay the page out from the right for Arabic and Urdu. */

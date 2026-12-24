@@ -21,6 +21,8 @@ internal fun SudokuApp.renderPuzzleBrowser() {
             attributes["data-screen"] = "browser"
             screenHeader("ui.puzzleBrowser.title", "ui.puzzleBrowser.back") { returnToGame() }
             
+            dailyCard(this@renderPuzzleBrowser, today())
+
             // Resume incomplete games
             if (incompleteSummaries.isNotEmpty()) {
                 div("section") {
@@ -80,12 +82,14 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                 div("category-header") {
                     div("category-tabs") {
                         for (cat in DifficultyCategory.entries) {
-                            button(classes = "tab-btn ${if (selectedCategory == cat) "active" else ""}") {
-                                attributes["aria-pressed"] = "${selectedCategory == cat}"
+                            val active = !showBookmarked && selectedCategory == cat
+                            button(classes = "tab-btn ${if (active) "active" else ""}") {
+                                attributes["aria-pressed"] = "$active"
                                 attributes["data-key"] = "category-${cat.name}"
                                 +cat.getLocalizedDisplayName()
                                 onClickFunction = {
                                     selectedCategory = cat
+                                    showBookmarked = false
                                     browserSelectedPuzzleId = null
                                     render()
                                 }
@@ -95,6 +99,20 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                     // Hide completed toggle
                     label(classes = "toggle-label") {
                         input(InputType.checkBox, classes = "toggle-checkbox") {
+                            attributes["data-key"] = "bookmark-filter"
+                            checked = showBookmarked
+                            onInputFunction = {
+                                showBookmarked = !showBookmarked
+                                browserSelectedPuzzleId = null
+                                render()
+                            }
+                        }
+                        span { +localized("ui.bookmarks.filter") }
+                    }
+                    // Bookmarks are listed whether completed or not
+                    if (!showBookmarked) label(classes = "toggle-label") {
+                        input(InputType.checkBox, classes = "toggle-checkbox") {
+                            attributes["data-key"] = "hide-completed"
                             checked = hideCompletedPuzzles
                             onInputFunction = {
                                 hideCompletedPuzzles = !hideCompletedPuzzles
@@ -106,14 +124,14 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                     }
                 }
                 
-                val puzzles = PuzzleLibrary.getPuzzlesForCategory(selectedCategory)
-                val isLoading = PuzzleLibrary.isPuzzlesLoading(selectedCategory)
-                if (isLoading) {
-                    val requested = selectedCategory
-                    PuzzleLibrary.getPuzzlesForCategoryAsync(requested) {
-                        if (currentScreen == AppScreen.PUZZLE_BROWSER && selectedCategory == requested) render()
-                    }
-                }
+                val wanted = if (showBookmarked) DifficultyCategory.entries else listOf(selectedCategory)
+                val bookmarks = if (showBookmarked) Bookmarks.all() else emptySet()
+                val puzzles = wanted.flatMap { PuzzleLibrary.getPuzzlesForCategory(it) }.filter { !showBookmarked || it.id in bookmarks }
+                val loading = wanted.filter { PuzzleLibrary.isPuzzlesLoading(it) }
+                val isLoading = loading.isNotEmpty()
+                loading.forEach { redrawWhenLoaded(it, AppScreen.PUZZLE_BROWSER) }
+
+                if (!showBookmarked && selectedCategory != DifficultyCategory.CUSTOM) categoryProgress(this@renderPuzzleBrowser, puzzles)
 
                 // Puzzle list
                 div("puzzle-list") {
@@ -121,6 +139,11 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                         div("empty-message") {
                             +LanguageConfig.getString("ui.puzzleBrowser.loadingPuzzles")
                         }
+                    } else if (showBookmarked && bookmarks.isEmpty()) {
+                        div("empty-message") { +localized("ui.bookmarks.empty") }
+                    } else if (showBookmarked) {
+                        // Puzzles that an update or a deletion has removed. Their games, if any, can still be opened
+                        for (id in (bookmarks - puzzles.map { it.id }.toSet()).sorted()) missingBookmark(this@renderPuzzleBrowser, id)
                     } else if (puzzles.isEmpty() && selectedCategory == DifficultyCategory.CUSTOM) {
                         div("empty-message") {
                             +LanguageConfig.getString("ui.puzzleBrowser.noCustomPuzzles")
@@ -130,14 +153,17 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                             +LanguageConfig.getString("ui.puzzleBrowser.noPuzzlesAvailable")
                         }
                     }
-                    for ((index, puzzle) in puzzles.withIndex()) {
+                    for ((position, puzzle) in puzzles.withIndex()) {
+                        val custom = puzzle.id.startsWith("custom_")
+                        val index = if (showBookmarked) PuzzleLibrary.getPuzzlesForCategory(
+                            if (custom) DifficultyCategory.CUSTOM else puzzle.category).indexOfFirst { it.id == puzzle.id } else position
                         val existingGame = summaries.find { it.puzzleId == puzzle.id }
                         val isCompleted = existingGame?.isCompleted == true
                         
                         // Skip completed puzzles if hide completed is enabled
-                        if (hideCompletedPuzzles && isCompleted) continue
+                        if (hideCompletedPuzzles && isCompleted && !showBookmarked) continue
                         
-                        val puzzleTitleDisplay = if (selectedCategory == DifficultyCategory.CUSTOM) {
+                        val puzzleTitleDisplay = if (custom) {
                             puzzle.title.ifBlank { existingGame?.title.orEmpty() }
                         } else {
                             puzzle.title
@@ -165,7 +191,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                 }
                             }
                             // Show category for graded custom puzzles
-                            if (selectedCategory == DifficultyCategory.CUSTOM && puzzle.difficulty > 0) {
+                            if (custom && puzzle.difficulty > 0) {
                                 val displayCategory = DifficultyCategory.fromDifficulty(puzzle.difficulty)
                                 span("category ${displayCategory.name.lowercase()}") { 
                                     +displayCategory.getLocalizedDisplayName()
@@ -194,8 +220,9 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                     render()
                                 }
                             }
+                            bookmarkButton(this@renderPuzzleBrowser, puzzle.id, of = puzzleTitleDisplay.ifEmpty { "#${index + 1}" })
                             // Show delete button for custom puzzles
-                            if (selectedCategory == DifficultyCategory.CUSTOM) {
+                            if (custom) {
                                 button(classes = "delete-btn") {
                                     +LanguageConfig.getString("ui.puzzleBrowser.delete")
                                     attributes["aria-label"] = LanguageConfig.getString("ui.puzzleBrowser.deleteCustomPuzzle")
@@ -248,6 +275,7 @@ internal fun SudokuApp.renderPuzzleBrowser() {
                                     render()
                                 }
                             }
+                            bookmarkButton(this@renderPuzzleBrowser, selId, withText = true)
                             div("detail-fields") {
                                 fun FlowContent.detailRow(
                                     labelKey: String,
@@ -320,6 +348,42 @@ internal fun SudokuApp.renderPuzzleBrowser() {
     }
 }
 
+/** How much of the chosen category is solved, whatever the list below hides, and where to go on. */
+private fun FlowContent.categoryProgress(app: SudokuApp, puzzles: List<PuzzleDefinition>) {
+    val category = app.selectedCategory
+    val saves = GameStateManager.loadAllGames()
+    val (solved, total) = catalogueProgress(category, PlayHistory.load().list, saves.values.filter { it.isCompleted }.map { it.puzzleId }.toSet()) ?: return
+    div("category-progress") {
+        p {
+            +"${category.getLocalizedDisplayName()}: "
+            +localized("ui.progress.solvedOf", "done" to solved, "total" to total)
+        }
+        bar(solved, total)
+        val open = saves.values.filter { game -> !game.isCompleted && puzzles.any { it.id == game.puzzleId } }.maxByOrNull { it.lastPlayedTimestamp }
+        val next = unstartedPuzzles(puzzles, saves.keys).firstOrNull()
+        if (open != null || next != null) button(classes = "play-btn", type = ButtonType.button) {
+            attributes["data-key"] = "category-next"
+            +localized(if (open != null) "ui.progress.continueLast" else "ui.progress.playNext")
+            onClickFunction = {
+                if (open != null) GameStateManager.loadGame(open.puzzleId)?.let { app.resumeGame(it) } ?: app.render()
+                else app.startNewGame(next!!)
+            }
+        }
+    }
+}
+
+private fun FlowContent.missingBookmark(app: SudokuApp, id: String) {
+    div("puzzle-item") {
+        span("puzzle-title") { +(GameStateManager.loadGame(id)?.title?.ifBlank { null } ?: id) }
+        span("status") { +localized("ui.bookmarks.missing") }
+        bookmarkButton(app, id, of = id)
+        if (GameStateManager.loadGame(id) != null) button(classes = "play-btn", type = ButtonType.button) {
+            +localized("ui.puzzleBrowser.view")
+            onClickFunction = { GameStateManager.loadGame(id)?.let { app.resumeGame(it) } }
+        }
+    }
+}
+
 private fun SudokuApp.requestDelete(id: String, name: String, custom: Boolean) {
     val stamp = GameStateManager.loadGame(id)?.lastPlayedTimestamp
     val action = if (custom) "deleteCustomPuzzle" else "deleteTitle"
@@ -334,6 +398,7 @@ private fun SudokuApp.requestDelete(id: String, name: String, custom: Boolean) {
         } else {
             if (custom) {
                 GameStateManager.deleteCustomPuzzle(id)
+                Bookmarks.set(id, false)  // There is nothing left that it could lead to
                 if (browserSelectedPuzzleId == id) browserSelectedPuzzleId = null
             }
             deleteSavedGame(id)

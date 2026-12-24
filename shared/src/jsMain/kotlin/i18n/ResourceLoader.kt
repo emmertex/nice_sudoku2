@@ -1,19 +1,32 @@
 package i18n
 
 import kotlinx.browser.window
-import org.w3c.fetch.Response
 import kotlin.js.Promise
 import org.w3c.xhr.XMLHttpRequest
 
+private val preloaded = mutableMapOf<String, String>()
+
 /**
- * JS platform implementation: Load resources via fetch
- * Note: This uses synchronous XMLHttpRequest which works for bundled resources
- * For production, consider pre-loading language files or using async loading
+ * Fetch the files of these languages, so that [LanguageManager] finds them in memory. The promise is always
+ * fulfilled: a file that could not be fetched is requested again when it is needed.
+ *
+ * This is what makes texts available offline. The service worker answers `fetch`, but browsers do not pass it the
+ * synchronous requests below.
  */
+fun preloadLanguages(codes: Collection<String>): Promise<Unit> {
+    val requests = codes.map { "/languages/$it.json" }.filter { it !in preloaded }.map { path ->
+        window.fetch(path)
+            .then { response -> if (response.ok) response.text() else Promise.reject(Exception("HTTP ${response.status}")) }
+            .then { text -> preloaded[path] = text }
+            .catch { println("Could not preload $path: ${it.message}") }
+    }
+    return Promise.all(requests.toTypedArray()).then { }
+}
+
+/** Preloaded files if possible, otherwise a synchronous request, which needs a connection. */
 internal actual object ResourceLoader {
     actual fun loadResource(path: String): String? {
-        // Use synchronous XMLHttpRequest for bundled resources
-        // This works because resources are bundled with the app
+        preloaded[path]?.let { return it }
         return try {
             val xhr = XMLHttpRequest()
             xhr.open("GET", path, false) // Synchronous - OK for bundled resources

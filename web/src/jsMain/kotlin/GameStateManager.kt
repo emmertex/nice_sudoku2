@@ -19,18 +19,23 @@ object GameStateManager {
         if (previous == Long.MAX_VALUE) previous else maxOf(currentTimeMillis(), previous + 1)
 
     var storageWarning: String? = null
-        private set
+        internal set
     private val unreadableKeys = mutableSetOf<String>()
     // Games begun while saves could not be read, so an existing save may not have been noticed
     private val startedBlind = mutableSetOf<String>()
 
-    fun recoveryData(): String = json.encodeToString(mapOf(
-        SAVED_GAMES_KEY to localStorage.getItem(SAVED_GAMES_KEY),
-        CUSTOM_PUZZLES_KEY to localStorage.getItem(CUSTOM_PUZZLES_KEY)
-    ))
+    /** Everything this app has stored: games, daily challenges, results, bookmarks and preferences. */
+    fun recoveryData(): String = json.encodeToString(
+        (listOf(SAVED_GAMES_KEY, CUSTOM_PUZZLES_KEY) + storedKeys(STORAGE_PREFIX)).distinct().associateWith { localStorage.getItem(it) })
+
+    /** Whether the last attempt to read the saved games worked, so that none are overlooked. */
+    fun savesReadable(): Boolean = SAVED_GAMES_KEY !in unreadableKeys
 
     
     private const val SAVED_GAMES_KEY = "nice_sudoku_saved_games"
+    // One key for each date, so a move rewrites one board, and version 1.5 never sees them among its games
+    private const val DAILY_GAME_PREFIX = "nice_sudoku_daily_game_"
+    private const val SHOW_STREAK_KEY = "nice_sudoku_show_streak"
     private const val CURRENT_GAME_KEY = "nice_sudoku_current_game"
     private const val HIGHLIGHT_MODE_KEY = "nice_sudoku_highlight_mode"
     private const val PLAY_MODE_KEY = "nice_sudoku_play_mode"
@@ -54,10 +59,42 @@ object GameStateManager {
         coerceInputValues = true  // Handles unknown enum values by using default
     }
     
+    private fun dailyKey(puzzleId: String): String? = DailySchedule.dateOf(puzzleId)?.let { DAILY_GAME_PREFIX + it }
+
+    private fun loadDailyGame(key: String): SavedGameState? = try {
+        localStorage[key]?.let { json.decodeFromString<SavedGameState>(it) }.also { unreadableKeys.remove(key) }
+    } catch (e: Throwable) {
+        unreadableKeys.add(key)
+        storageWarning = "Saved data could not be read. It has been preserved; export a recovery copy before making changes."
+        null
+    }
+
+    private fun saveDailyGame(key: String, state: SavedGameState) {
+        val existing = loadDailyGame(key)
+        if (key in unreadableKeys) return
+        if (state.puzzleId in startedBlind) {
+            if (existing != null) return
+            startedBlind.remove(state.puzzleId)
+        }
+        try {
+            localStorage[key] = json.encodeToString(state)
+        } catch (e: Throwable) {
+            storageWarning = "Changes could not be saved. Storage may be full or unavailable. Export a recovery copy."
+        }
+    }
+
+    /** Finished games, daily ones included, whose result is still waiting to be stored. */
+    fun gamesWithUnstoredResult(): List<SavedGameState> = try {
+        val marker = "\"unstoredResult\":{"  // Looked for in the text first: reading every game takes longer
+        (if (localStorage[SAVED_GAMES_KEY]?.contains(marker) == true) loadAllGames().values.filter { it.unstoredResult != null } else emptyList()) +
+            storedKeys(DAILY_GAME_PREFIX).filter { localStorage[it]?.contains(marker) == true }.mapNotNull { loadDailyGame(it) }
+    } catch (e: Throwable) { emptyList() }
+
     /**
-     * Save a game state
+     * Save a game state. A daily challenge is kept apart from the library, as its ID says.
      */
     fun saveGame(state: SavedGameState) {
+        dailyKey(state.puzzleId)?.let { return saveDailyGame(it, state) }
         val games = loadAllGames().toMutableMap()
         if (SAVED_GAMES_KEY in unreadableKeys) return
         if (state.puzzleId in startedBlind) {
@@ -79,6 +116,7 @@ object GameStateManager {
      * Load a specific saved game
      */
     fun loadGame(puzzleId: String): SavedGameState? {
+        dailyKey(puzzleId)?.let { return loadDailyGame(it) }
         return loadAllGames()[puzzleId]
     }
     
@@ -89,7 +127,7 @@ object GameStateManager {
         loadGame(state.puzzleId)?.let { it.lastPlayedTimestamp <= state.lastPlayedTimestamp } == true
 
     /**
-     * Load all saved games
+     * Load all saved games of the library, custom puzzles included. Daily challenges are not among them.
      */
     fun loadAllGames(): Map<String, SavedGameState> {
         return try {
@@ -112,6 +150,10 @@ object GameStateManager {
      * Delete a saved game
      */
     fun deleteGame(puzzleId: String) {
+        dailyKey(puzzleId)?.let { key ->
+            try { localStorage.removeItem(key) } catch (e: Throwable) { console.log("Error deleting game: ${e.message}") }
+            return
+        }
         val games = loadAllGames().toMutableMap()
         if (SAVED_GAMES_KEY in unreadableKeys) return
         games.remove(puzzleId)
@@ -417,7 +459,7 @@ object GameStateManager {
      */
     fun isFirstRun(): Boolean = try {
         (0 until localStorage.length).mapNotNull { localStorage.key(it) }
-            .none { it.startsWith("nice_sudoku_") && it != LAST_SEEN_VERSION_KEY }
+            .none { it.startsWith(STORAGE_PREFIX) && it != LAST_SEEN_VERSION_KEY && it != PlayHistory.STATE_KEY }
     } catch (e: Throwable) {
         false
     }
@@ -429,6 +471,10 @@ object GameStateManager {
     /** Whether the clock is on the game screen (default: true). Time is recorded either way: see [getTrackPlayTime]. */
     fun getShowTimer(): Boolean = preference(SHOW_TIMER_KEY) != "false"
     fun setShowTimer(show: Boolean) = setPreference(SHOW_TIMER_KEY, "$show")
+
+    /** Whether the daily streak is shown (default: false). It is worked out from the results either way. */
+    fun getShowStreak(): Boolean = preference(SHOW_STREAK_KEY) == "true"
+    fun setShowStreak(show: Boolean) = setPreference(SHOW_STREAK_KEY, "$show")
 
     fun getMarksDisplay(): MarksDisplay =
         MarksDisplay.entries.find { it.name == preference(MARKS_DISPLAY_KEY) } ?: MarksDisplay.ALWAYS
@@ -527,7 +573,7 @@ object GameStateManager {
      */
     fun createNewGame(puzzle: PuzzleDefinition, solution: String? = null): SavedGameState {
         val initialState = initialCurrentStateString(puzzle.puzzleString)
-        if (SAVED_GAMES_KEY in unreadableKeys) startedBlind.add(puzzle.id)
+        if ((dailyKey(puzzle.id) ?: SAVED_GAMES_KEY) in unreadableKeys) startedBlind.add(puzzle.id)
         
         return SavedGameState(
             puzzleId = puzzle.id,
@@ -545,7 +591,10 @@ object GameStateManager {
             author = puzzle.author,
             authorContact = puzzle.authorContact,
             description = puzzle.description,
-            metadataImportLocks = puzzle.metadataImportLocks
+            metadataImportLocks = puzzle.metadataImportLocks,
+            attempt = PlayHistory.nextAttempt(puzzle.id),
+            mistakesChecked = true,
+            importedProgress = false
         )
     }
 

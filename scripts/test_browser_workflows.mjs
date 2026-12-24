@@ -6,6 +6,7 @@
 //
 // Uses its own server port and a throwaway browser profile, so no real saves are touched.
 // BACKEND_URL (default http://127.0.0.1:8181) is proxied for the hint checks, which are skipped if it is down.
+// PREVIOUS_BUILD, if set to a folder with the served files of an older release, adds an upgrade and rollback test with it.
 // SCREENSHOT_DIR, if set, receives one screenshot per viewport and theme.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -25,6 +26,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 
 const WING_BOARD = '2.36.5.819..214..6...78...2..645729..27.6.1...94821..7.591........57...97.2..6815'.replaceAll('.', '0');
 let offline = false;
+let serving = roots; // Another build while an upgrade is tested
 const answers = new Map(); // Successful API replies by request: the backend allows 60 requests a minute
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -49,9 +51,9 @@ const server = createServer(async (req, res) => {
       return res.end(answer);
     } catch { res.writeHead(502); return res.end(); }
   }
-  const file = roots.map(dir => join(dir, normalize(path))).find(f => existsSync(f) && statSync(f).isFile());
+  const file = serving.map(dir => join(dir, normalize(path))).find(f => existsSync(f) && statSync(f).isFile());
   if (!file && extname(path)) { res.writeHead(404); return res.end(); }
-  const served = file || join(roots[1], 'index.html');
+  const served = file || join(serving.at(-1), 'index.html');
   res.writeHead(200, { 'content-type': types[extname(served)] || 'application/octet-stream' });
   res.end(readFileSync(served));
 });
@@ -163,12 +165,41 @@ const save = (id, extra = {}) => ({ puzzleId: id, puzzleString: PUZZLE, currentS
 async function withSaves(games, current, options) {
   const page = await openPage('/', options);
   await page.goto('/manifest.json');
-  await page.eval(`localStorage.setItem('nice_sudoku_saved_games', ${JSON.stringify(JSON.stringify(Object.fromEntries(games.map(g => [g.puzzleId, g]))))});
+  await page.eval(`localStorage.setItem('nice_sudoku_saved_games', ${JSON.stringify(JSON.stringify(Object.fromEntries(games.map(g => [g.puzzleId, g]))))}); localStorage.removeItem('nice_sudoku_history_state');
     ${current ? `localStorage.setItem('nice_sudoku_current_game', '${current}')` : "localStorage.removeItem('nice_sudoku_current_game')"}`);
   await page.goto('/');
   await page.until('document.querySelector("#app .cell, #app .puzzle-list")', 'the app');
   await dismiss(page);
   return page;
+}
+/** Like [withSaves], but the browser's clock starts at the local time [moment] and runs on from there, also after a reload. */
+async function at(moment, games, current, options) {
+  const page = await openPage('/', options);
+  await page.call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const Real = Date; let shift = 0;
+    try { shift = +(localStorage.getItem('test_clock_shift') || 0); } catch {}
+    window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
+    window.__setClock = ms => { shift = ms - Real.now(); localStorage.setItem('test_clock_shift', shift); }; })()` });
+  await page.goto('/manifest.json');
+  await page.eval(`localStorage.setItem('nice_sudoku_saved_games', ${JSON.stringify(JSON.stringify(Object.fromEntries(games.map(g => [g.puzzleId, g]))))}); localStorage.removeItem('nice_sudoku_history_state'); localStorage.setItem('nice_sudoku_current_game', '${current}')`);
+  await setClock(page, moment); await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page);
+  return page;
+}
+const setClock = (page, moment) => page.eval(`__setClock(new Date('${moment}').getTime())`);
+/** The parsed values of all keys that start with nice_sudoku_[name]. */
+const stored = (page, name) => page.eval(`Object.keys(localStorage).filter(k => k.startsWith('nice_sudoku_${name}')).sort().map(k => JSON.parse(localStorage.getItem(k)))`);
+const daily = async (page, date) => (await stored(page, `daily_game_${date}`))[0];
+/** Open a screen with its shortcut. Those work on the board only, while the game is not paused. */
+async function visit(page, key) {
+  if (!await page.count('.game')) await page.key('Escape');
+  if (await page.count('.pause-overlay')) await page.key('p');
+  await page.key(key);
+}
+/** Fill in what is missing from the open puzzle, with real clicks. */
+async function solve(page) {
+  const id = await page.eval('localStorage.getItem("nice_sudoku_current_game")');
+  const game = id.startsWith('daily_') ? await daily(page, id.slice(6)) : (await page.saves())[id];
+  await page.key('Escape');
+  for (const i of empties(game.currentState.slice(0, 81))) { await page.cell(i); await page.key(game.solution[i]); }
 }
 const oneLeft = { currentState: '0' + SOLVED.slice(1) + '0'.repeat(729), puzzleString: '0' + SOLVED.slice(1) };
 const empties = values => [...values].flatMap((v, i) => v === '0' ? [i] : []);
@@ -178,7 +209,7 @@ const DEFAULTS = Object.fromEntries(PREFERENCES.map(name => [name, null]));
 /** The stored play preferences; null means never changed. */
 const prefs = page => page.eval(`Object.fromEntries(${JSON.stringify(PREFERENCES)}.map(name => [name, localStorage.getItem('nice_sudoku_' + name)]))`);
 const bounds = page => page.eval(`(() => { const all = s => [...document.querySelectorAll(s)].map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
-  return { board: all('.sudoku-grid')[0], cells: all('.cell'), controls: all('.tool, .icon-btn'), keys: all('.num-btn'), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+  return { board: all('.sudoku-grid')[0], cells: all('.cell'), controls: all('.tool, .icon-btn:not(.side.square-pad .bookmark-btn)'), keys: all('.num-btn'), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
 /** Tough #1 with its singles filled in: the first hints left are X-Wings and kites, which draw a diagram. */
 const CHAIN_BOARD = '100206009005000800090040020700503008003400500950607002010030060007000200500104003';
 
@@ -387,6 +418,9 @@ const scenarios = {
     offline = true;
     try {
       await page.reload(); await dismiss(page);
+      assert.match(await page.text('.game-header'), /Nice Sudoku/, 'texts are there offline'); assert(!/\[/.test(await page.text('#app')));
+      await page.goto('/ru/'); await page.until('document.querySelectorAll(".cell").length === 81 && document.documentElement.lang === "ru"', 'another language, offline'); await dismiss(page);
+      assert(/[а-я]/.test(await page.text('.controls, .play-panel')) && !/\[/.test(await page.text('#app')));
       await page.cell(2); await page.number(4);
       assert.equal((await page.current()).elapsedTimeMs >= 61000, true); assert.equal((await page.values())[2], '4');
     } finally { offline = false; }
@@ -436,7 +470,7 @@ const scenarios = {
     await page.cell(2); await page.number(4); // R1C3
     await page.click('.toggle-btn'); await page.cell(3); await page.number(6); await page.key('n');
     const before = await page.saves();
-    const openClassic = async () => { await page.click('.menu-btn'); await page.click('.settings-nav-btn', 2); await page.click('.preset-btn', 1); };
+    const openClassic = async () => { await page.click('.menu-btn'); await page.click('[data-key="ui.presets.title"]'); await page.click('.preset-btn', 1); };
     await openClassic(); await page.click('.preset-modal .close-btn');
     assert.deepEqual([await prefs(page), await page.count('.modal-overlay')], [DEFAULTS, 0]);
     await page.key('Escape'); await openClassic(); await page.click('.preset-modal .next-btn');
@@ -626,13 +660,264 @@ const scenarios = {
       assert(tools.every(Boolean), `${language}: a label leaves its button`);
       await page.click('.multi-notes-btn'); await page.click('.menu-btn');
       const text = await page.eval('document.querySelector("#app").innerText'); assert(!/\[ui\.|\{\{/.test(text), `${language}: ${text.match(/.*(\[ui\.|\{\{).*/)?.[0]}`);
-      await page.click('.settings-nav-btn', 2); await page.click('.preset-btn', 0);
+      for (const key of ['t', 's', 'b']) {
+        await visit(page, key); await page.until(`document.querySelector('${{ t: '.calendar', s: '.progress-screen', b: '.category-progress' }[key]}')`); if (key === 's') await page.click('[data-key="source-library"]');
+        const words = await page.eval('document.querySelector("#app").innerText + [...document.querySelectorAll("[aria-label]")].map(e => e.getAttribute("aria-label")).join("\\n")');
+        assert(!/\[ui\.|\{\{|undefined/.test(words), `${language} ${key}: ${words.match(/.*(\[ui\.|\{\{|undefined).*/)?.[0]}`);
+        assert((await bounds(page)).overflow <= 0, `${language} ${key}: overflow`);
+        const wide = await page.eval('[...document.querySelectorAll("button, dt, dd, th, .toggle-label")].filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map(e => e.className + ": " + e.textContent)'); assert.deepEqual(wide, [], `${language} ${key}: text does not fit`);
+        if (shots) { await sleep(300); mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, `screen-${key}-${language}.png`), Buffer.from((await page.call('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: 0, width: 320, height: 1300, scale: 1 } })).data, 'base64')); }
+      }
+      await visit(page, 'm'); await page.click('[data-key="ui.presets.title"]'); await page.click('.preset-btn', 0);
       const box = await bounds(page); assert(box.overflow <= 0, `${language}: overflow in play styles`); assert(!/\[ui\.|\{\{/.test(await page.text('.preset-modal')));
       if (shots) { await sleep(300); mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, `styles-${language}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); }
     }
     await page.close();
   },
 
+  async 'daily: the board of the day, apart from the library game with the same board'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1');
+    await page.click('.menu-btn'); assert(/December 24, 2026/.test(await page.text('.daily-card')) && /Tough/.test(await page.text('.daily-card')));
+    await page.click('[data-key="daily-play"]'); await page.until('document.querySelectorAll(".cell").length === 81');
+    const day = await daily(page, '2026-12-24'); assert.equal(day.boardId, 'tough_67');
+    const board = JSON.parse(readFileSync(join(roots[1], 'puzzles/tough.json'))).puzzles.find(p => p.puzzleId === 67);
+    assert.equal(day.puzzleString, board.givens.replaceAll('.', '0')); assert(/Daily · Dec 24, 2026/.test(await page.text('.game-header')));
+    const [first, second] = empties(day.puzzleString);
+    await page.cell(first); await page.key('n'); await page.number(1); await page.key('n');
+    const noted = await daily(page, '2026-12-24'); assert.notEqual(noted.currentState, day.currentState);
+    assert.deepEqual(Object.keys(await page.saves()), ['easy_1'], 'not among the library games');
+    // The same puzzle from the library
+    await visit(page, 'b'); await page.click('.tab-btn', 3); await page.until('document.querySelectorAll(".puzzle-item").length === 100');
+    await page.click('.puzzle-list .play-btn', 66); await page.until('localStorage.getItem("nice_sudoku_current_game") === "tough_67"');
+    const fresh = await page.current(); assert.equal(fresh.puzzleString, day.puzzleString); assert.equal(fresh.currentState, day.currentState, 'no notes from the daily game');
+    await page.cell(second); await page.number(+fresh.solution[second]);
+    const library = (await page.current()).currentState;
+    // Back to the daily one and to its end
+    await visit(page, 't'); assert.equal(await page.text('[data-key="daily-play"]'), 'Continue'); await page.click('[data-key="daily-play"]');
+    assert.equal((await daily(page, '2026-12-24')).currentState, noted.currentState);
+    await solve(page); await page.until('document.querySelector(".completion-modal")', 'the completion dialog');
+    assert(/puzzle of Dec 24, 2026/.test(await page.text('.completion-modal'))); assert.equal(await page.count('.completion-modal .streak'), 0, 'no streak unless asked for');
+    assert.equal((await page.saves()).tough_67.currentState, library); assert.equal((await page.saves()).tough_67.isCompleted, false);
+    assert.deepEqual((await stored(page, 'result_')).map(r => [r.id, r.boardId, r.dailyDate, r.completedOn]), [['daily_2026-12-24#0', 'tough_67', '2026-12-24', '2026-12-24']]);
+    await page.click('.completion-modal .next-btn'); await page.until('localStorage.getItem("nice_sudoku_current_game") !== "daily_2026-12-24"');
+    assert.equal((await page.current()).puzzleId, 'tough_1', 'on to the library, not to tomorrow');
+    await visit(page, 't'); assert.equal(await page.text('[data-key="daily-play"]'), 'Review'); assert.equal(await page.count('[data-key="day-2026-12-24"].completed'), 1);
+    await page.key('Escape'); await visit(page, 'b'); await page.click('.tab-btn', 3);
+    assert(/0 of 100 solved/.test(await page.text('.category-progress')), 'a daily does not complete the library puzzle');
+    await page.close();
+  },
+
+  async 'daily: midnight changes the card but never the open puzzle'() {
+    const page = await at('2026-12-31T23:59:52', [save('easy_1')], 'easy_1');
+    await visit(page, 't'); await page.click('[data-key="show-streak"]'); await page.click('[data-key="daily-play"]');
+    await page.until('document.querySelectorAll(".cell").length === 81'); await page.eval('document.querySelector(".cell").__same = true');
+    await page.until('new Date().getFullYear() === 2027', 'midnight'); await sleep(400);
+    assert(await page.eval('document.querySelector(".cell").__same'), 'the board was redrawn');
+    await solve(page); await page.until('document.querySelector(".completion-modal")');
+    assert.deepEqual((await stored(page, 'result_')).map(r => [r.dailyDate, r.completedOn]), [['2026-12-31', '2027-01-01']]);
+    assert.equal(await page.count('.completion-modal .streak'), 0, 'late, so no streak'); await page.click('.completion-modal .close-btn');
+    await visit(page, 't'); assert(/January 1, 2027/.test(await page.text('.daily-card'))); assert.match(await page.text('.streak'), /0 days/);
+    assert.equal(await page.eval('document.querySelector("#calendar-month").textContent'), 'January 2027');
+    // A menu left open over midnight, and a device that slept through it
+    await setClock(page, '2027-01-01T23:59:58'); await page.reload(); await dismiss(page); await visit(page, 'm');
+    assert(/January 1/.test(await page.text('.daily-card'))); await page.until('/January 2/.test(document.querySelector(".daily-card").textContent)', 'the card to change at midnight');
+    await page.eval('__setClock(new Date(2027, 0, 5, 9).getTime()); document.dispatchEvent(new Event("visibilitychange"))');
+    assert(/January 5/.test(await page.text('.daily-card')), await page.text('.daily-card'));
+    // Local dates in time zones that change their clocks at midnight or in the night
+    for (const [zone, moment, day] of [['America/New_York', '2027-03-14T00:30', 'March 14'], ['America/New_York', '2027-11-07T23:30', 'November 7'], ['Africa/Cairo', '2027-04-30T01:30', 'April 30'],
+      ['Pacific/Kiritimati', '2028-02-29T00:01', 'February 29'], ['Pacific/Pago_Pago', '2027-12-31T23:58', 'December 31']]) {
+      await page.call('Emulation.setTimezoneOverride', { timezoneId: zone }); await setClock(page, moment); await page.reload(); await dismiss(page); await visit(page, 'm');
+      assert((await page.text('.daily-card')).includes(day), `${zone} ${moment}: ${await page.text('.daily-card')}`);
+    }
+    await page.close();
+  },
+
+  async 'daily: calendar practice with the keyboard, closed future, optional streak'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1');
+    await visit(page, 't'); await page.until('document.querySelector(".calendar")');
+    const focus = () => page.eval('document.activeElement.dataset.key');
+    await page.eval('document.querySelector("[data-key=\'day-2026-12-24\']").focus()');
+    assert.equal(await page.count('.day[tabindex="0"]'), 1);
+    await page.key('ArrowRight'); assert.equal(await focus(), 'day-2026-12-24', 'tomorrow is closed');
+    await page.key('ArrowUp'); await page.key('ArrowLeft'); assert.equal(await focus(), 'day-2026-12-16');
+    assert(/December 16/.test(await page.text('.daily-card')) && /practice/.test(await page.text('.daily-card')));
+    assert(await page.eval('document.querySelector("[data-key=\'day-2026-12-25\']").disabled'));
+    const names = await page.eval('[..."day-2026-12-16,day-2026-12-24,day-2026-12-25".split(",")].length && ["2026-12-16", "2026-12-24", "2026-12-25"].map(d => document.querySelector(`[data-key="day-${d}"]`).getAttribute("aria-label"))');
+    assert(/Wednesday.*Medium.*Not played/.test(names[0]) && /Today/.test(names[1]) && /Not available yet/.test(names[2]), names);
+    await page.click('[data-key="daily-play"]'); await page.until('document.querySelectorAll(".cell").length === 81'); await solve(page);
+    await page.until('document.querySelector(".completion-modal .calendar-btn")'); await page.click('.calendar-btn');
+    assert.equal(await page.count('[data-key="day-2026-12-16"].completed .day-mark svg'), 1, 'an icon, not only a colour');
+    assert.equal(await page.count('.streak'), 0); await page.click('[data-key="show-streak"]'); assert.match(await page.text('.streak'), /0 days/);
+    await page.click('[data-key="ui.daily.previousMonth"]'); assert.equal(await page.text('#calendar-month'), 'November 2026');
+    assert.equal(await page.count('.day:not([disabled])'), 1, 'only the first date'); await page.click('[data-key="ui.daily.previousMonth"]'); assert.equal(await page.text('#calendar-month'), 'November 2026');
+    await page.close();
+  },
+
+  async 'daily: the fullest completion dialog fits a small phone in every language'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1', { width: 320, height: 568 });
+    await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('document.querySelectorAll(".cell").length === 81');
+    const game = await daily(page, '2026-12-24'); const last = empties(game.puzzleString)[0]; const digit = game.solution[last];
+    const slower = { id: 'daily_2026-12-17#0', source: 'DAILY', boardId: 'tough_1', category: 'TOUGH', timeMs: 5025000, comparable: true, completedAt: 1, completedOn: '2026-12-17', dailyDate: '2026-12-17' };
+    for (const language of ['de', 'zh', 'hi', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur', 'es', 'en']) {
+      await page.goto('/manifest.json');
+      await page.eval(`Object.keys(localStorage).filter(k => k.startsWith('nice_sudoku_result_')).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nice_sudoku_show_streak', 'true');
+        localStorage.setItem('nice_sudoku_result_${slower.id}', ${JSON.stringify(JSON.stringify(slower))}); localStorage.setItem('nice_sudoku_current_game', 'daily_2026-12-24');
+        localStorage.setItem('nice_sudoku_daily_game_2026-12-24', ${JSON.stringify(JSON.stringify({ ...game, elapsedTimeMs: 1000, currentState: game.solution.slice(0, last) + '0' + game.solution.slice(last + 1) + '0'.repeat(729) }))})`);
+      await page.goto(`/${language}/`); await page.until(`document.querySelectorAll('.cell').length === 81 && document.documentElement.lang === '${language}'`); await dismiss(page);
+      const title = await page.eval('(() => { const e = document.querySelectorAll(".header-brand > *"); return [...e].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent); })()'); assert.deepEqual(title, [], `${language}: title is cut off`);
+      if (shots) { mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, `daily-game-${language}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); }
+      await page.number(+digit); await page.cell(last); await page.until('document.querySelector(".completion-modal")');
+      assert.equal(await page.count('.personal-best'), 1); assert.equal(await page.count('.streak'), 1);
+      assert(!/\[ui\.|\{\{|undefined/.test(await page.text('.completion-modal')), await page.text('.completion-modal')); await sleep(400);
+      if (shots) writeFileSync(join(shots, `daily-completed-${language}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64'));
+      const box = await page.eval(`(() => { const m = document.querySelector('.completion-modal'); return { fits: m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1, out: [...m.querySelectorAll('button')].map(b => b.getBoundingClientRect()).filter(r => r.left < 0 || r.right > 320 || r.bottom > 568).length }; })()`);
+      assert.deepEqual(box, { fits: true, out: 0 }, language);
+    }
+    await page.close();
+  },
+
+  async 'daily and progress: well filled, all themes, readable, at 200% zoom, by keyboard alone'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1'), save('custom_7', { category: 'CUSTOM', title: 'A puzzle of my own with a rather long name', isCompleted: true })], 'easy_1');
+    const result = (id, more) => ({ id, comparable: true, hintRequests: 2, mistakes: 1, mistakesChecked: true, completedAt: Date.parse(more.completedOn), ...more });
+    const results = [...Array(20)].map((_, i) => { const date = `2026-12-${String(i + 4).padStart(2, '0')}`; return result(`daily_${date}#0`, { source: 'DAILY', boardId: `tough_${i + 1}`, category: ['EASY', 'MEDIUM', 'TOUGH', 'EXPERT'][i % 4], timeMs: 400000 + i * 61000, completedOn: i === 3 ? '2026-12-24' : date, dailyDate: date }); });
+    results.push(result('easy_9#0', { source: 'LIBRARY', boardId: 'easy_9', category: 'EASY', timeMs: 7325000, completedOn: '2026-12-20' }));
+    await page.eval(`for (const r of ${JSON.stringify(results)}) localStorage.setItem('nice_sudoku_result_' + r.id, JSON.stringify(r)); localStorage.setItem('nice_sudoku_show_streak', 'true')`);
+    // The lowest contrast of any text, with translucent colours laid over the page's own
+    const faint = () => page.eval(`(() => { const parse = c => { const n = c.match(/[\\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; };
+      const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1); const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+      const root = getComputedStyle(document.documentElement); const base = parse(root.getPropertyValue('--colour-bg-primary')); const found = [];
+      for (const e of document.querySelectorAll('.daily *, .progress-screen *')) { if (e.closest('[disabled], [aria-disabled=true], [aria-hidden=true]') || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.getClientRects().length) continue;
+        const chain = []; for (let p = e; p && p !== document.body; p = p.parentElement) chain.unshift(parse(getComputedStyle(p).backgroundColor)); const bg = chain.reduce((b, c) => over(c, b), base); const fg = over(parse(getComputedStyle(e).color), bg);
+        const [x, y] = [lum(fg), lum(bg)]; const ratio = (Math.max(x, y) + .05) / (Math.min(x, y) + .05); if (ratio < 4.5) found.push(e.className + ' ' + e.textContent.slice(0, 20) + ' ' + ratio.toFixed(2)); }
+      return found; })()`);
+    const full = async name => { if (!shots) return; mkdirSync(shots, { recursive: true }); await sleep(300); writeFileSync(join(shots, `${name}.png`), Buffer.from((await page.call('Page.captureScreenshot')).data, 'base64')); };
+    for (const theme of ['DARK', 'BLUE', 'LIGHT', 'EPAPER']) {
+      await page.size(390, 1500); await page.eval(`localStorage.setItem('nice_sudoku_theme', '${theme}')`); await page.reload(); await dismiss(page);
+      await visit(page, 't'); assert.equal(await page.count('.day.completed'), 20); assert.match(await page.text('.streak'), /Current streak: 16 days/);
+      await page.eval('document.querySelector("[data-key=\'day-2026-12-07\']").focus()'); await page.key('ArrowLeft'); await sleep(300);
+      assert.deepEqual(await faint(), [], `${theme} daily`); await full(`filled-daily-${theme}`);
+      await visit(page, 's'); await page.click('[data-key="source-daily"]'); await sleep(300); assert.deepEqual(await faint(), [], `${theme} progress`); await full(`filled-progress-${theme}`);
+      assert.equal(await page.count('.recent li'), 10); assert.equal(await page.count('.difficulty-group'), 4);
+    }
+    // Windows of 200% zoom: nothing sticks out, and everything can be scrolled to and clicked
+    for (const [w, h] of [[683, 384], [640, 300], [320, 256]]) {
+      await page.size(w, h); await visit(page, 't'); await page.click('[data-key="day-2026-12-04"]'); await page.click('[data-key="ui.daily.previousMonth"]'); await page.click('[data-key="show-streak"]'); assert((await bounds(page)).overflow <= 0, `${w}x${h} daily`);
+      await visit(page, 's'); await page.click('[data-key="source-custom"]'); await page.click('[data-key="clear-stats"]'); assert.equal(await page.count('.confirm-modal'), 1); await page.key('Escape'); assert((await bounds(page)).overflow <= 0, `${w}x${h} progress`);
+      assert.equal(await page.eval('document.activeElement.dataset.key'), 'clear-stats', 'focus comes back');
+    }
+    // Tab and Enter only, from the board to a past puzzle
+    await page.size(1366, 768); await page.key('Escape'); if (await page.count('.pause-overlay')) await page.key('p');
+    const tabTo = async key => { for (let i = 0; i < 60; i++) { if (await page.eval('document.activeElement.dataset.key') === key) return; await page.key('Tab'); } throw new Error(`Tab does not reach ${key}`); };
+    await tabTo('menu'); await page.key('Enter'); await tabTo('daily-calendar');
+    assert(await page.eval('(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; })()'), 'visible focus');
+    await page.key('Enter'); await tabTo('day-2026-12-24'); await page.key('ArrowUp'); await page.key('ArrowUp'); await page.key('ArrowUp'); await page.key('ArrowLeft'); await page.key('Tab');
+    for (let i = 0; i < 8 && await page.eval('document.activeElement.dataset.key') !== 'daily-play'; i++) await page.key('Tab', 8);
+    assert.equal(await page.text('.daily-card .daily-date'), 'Wednesday, December 2, 2026'); await page.key('Enter'); await page.until('localStorage.getItem("nice_sudoku_current_game") === "daily_2026-12-02"');
+    await page.close();
+  },
+
+  async 'bookmarks: board, list, filter, deleted import'() {
+    const page = await withSaves([save('easy_1'), save('custom_7', { category: 'CUSTOM', title: 'Mine' })], 'easy_1');
+    await page.click('.game-header .bookmark-btn'); assert.equal(await page.eval('document.querySelector(".game-header .bookmark-btn").getAttribute("aria-pressed")'), 'true');
+    assert.equal(await page.eval('document.activeElement.dataset.key'), 'bookmark-easy_1', 'focus stays on the switch');
+    await page.eval('localStorage.setItem("nice_sudoku_custom_puzzles", JSON.stringify([{ id: "custom_7", puzzleString: "' + PUZZLE + '", difficulty: 0, category: "CUSTOM", title: "Mine" }])); localStorage.setItem("nice_sudoku_bookmark_easy_999", "1")');
+    await visit(page, 'b'); await page.click('.tab-btn', 4); await page.until('document.querySelectorAll(".puzzle-item").length === 64'); await page.click('.puzzle-item .bookmark-btn', 8);
+    await page.click('.tab-btn', 7); await page.click('.puzzle-item .bookmark-btn');
+    await page.click('[data-key="bookmark-filter"]'); await page.until('document.querySelectorAll(".puzzle-list .bookmark-btn").length === 4', 'four bookmarks');
+    assert(/no longer available/.test(await page.text('.puzzle-list')) && /Mine/.test(await page.text('.puzzle-list')));
+    await page.key('Escape'); await page.reload(); await dismiss(page); assert.equal(await page.count('.bookmark-btn.on'), 1, 'kept');
+    await page.click('.bookmark-btn'); assert.equal((await page.saves()).easy_1.puzzleId, 'easy_1', 'the game stays');
+    assert.equal(await page.eval('localStorage.getItem("nice_sudoku_bookmark_easy_1")'), null);
+    await page.close();
+  },
+
+  async 'progress: results, personal best, undo, restart, clear'() {
+    const page = await withSaves([save('easy_1', { ...oneLeft, elapsedTimeMs: 90000 }), save('easy_2', { ...oneLeft, elapsedTimeMs: 60000 }), save('easy_3', { ...oneLeft, elapsedTimeMs: 90000 })], 'easy_1');
+    const finish = async () => { await page.number(5); await page.cell(0); await page.until('document.querySelector(".completion-modal")'); };
+    const resume = async id => { await visit(page, 'b'); await page.eval(`document.querySelector('[data-key="bookmark-easy_${id}"]').closest('.puzzle-item').querySelector('.play-btn').click()`); await page.until(`localStorage.getItem('nice_sudoku_current_game') === 'easy_${id}'`); };
+    await visit(page, 's'); assert(/Nothing here yet/.test(await page.text('.progress-screen'))); await page.key('Escape');
+    await visit(page, 'p'); if (await page.count('.pause-overlay')) await page.key('p');
+    await finish(); assert.equal(await page.count('.personal-best'), 0, 'the first time is no record'); await page.key('Escape');
+    await page.key('z', 2); await finish(); await page.key('Escape'); assert.equal((await stored(page, 'result_')).length, 1, 'undo and solve again');
+    await resume(2); await finish(); assert.match(await page.text('.personal-best'), /Personal best for Easy: (29|30|31)s faster!/); await page.key('Escape');
+    await resume(3); await finish(); assert.equal(await page.count('.personal-best'), 0); await page.key('Escape');
+    await page.reload(); await dismiss(page); assert.equal(await page.count('.personal-best'), 0); assert.equal((await stored(page, 'result_')).length, 3, 'a reload adds nothing');
+    await visit(page, 's'); await page.click('[data-key="source-library"]');
+    const text = await page.text('.progress-screen'); assert(/3 of 200 solved/.test(text) && /from 3 times/.test(text), text); assert.equal(await page.count('.recent li'), 3);
+    const games = await page.eval('localStorage.getItem("nice_sudoku_saved_games")');
+    await page.click('[data-key="clear-stats"]'); await page.key('Escape'); assert.equal((await stored(page, 'result_')).length, 3, 'cancel');
+    await page.click('[data-key="clear-stats"]'); await page.click('.confirm-modal .next-btn'); assert.equal((await stored(page, 'result_')).length, 0);
+    assert.equal(await page.eval('localStorage.getItem("nice_sudoku_saved_games")'), games, 'games stay');
+    await page.reload(); await dismiss(page); assert.equal((await stored(page, 'result_')).length, 0, 'and nothing is taken over again');
+    await page.close();
+  },
+
+  async 'update: a daily game resumes offline'() {
+    const page = await at('2026-12-24T12:00', [save('easy_1')], 'easy_1');
+    await page.until('navigator.serviceWorker?.controller', 'the service worker'); await page.until('caches.keys().then(k => k.length === 1)');
+    await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('document.querySelectorAll(".cell").length === 81');
+    const cell = empties((await daily(page, '2026-12-24')).puzzleString)[0]; const digit = (await daily(page, '2026-12-24')).solution[cell]; await page.cell(cell); await page.number(+digit);
+    offline = true;
+    try {
+      await page.reload(); await dismiss(page); assert.equal((await daily(page, '2026-12-24')).currentState[cell], digit);
+      assert(/Daily · Dec 24/.test(await page.text('.game-header')), await page.text('.game-header')); await solve(page); await page.until('document.querySelector(".completion-modal")');
+      assert.equal((await stored(page, 'result_')).length, 1);
+      await page.click('.calendar-btn'); await page.click('[data-key="day-2026-12-22"]'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game") === "daily_2026-12-22"', 'another day, offline');
+    } finally { offline = false; }
+    await page.close();
+  },
+
+  async 'update: storage written by version 1.5.0 is taken over and left as it was'() {
+    const before = JSON.parse(readFileSync(join(root, 'scripts/fixtures/storage-1.5.0.json')));
+    const page = await openPage('/'); await page.goto('/manifest.json');
+    await page.eval(`localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(before)})) localStorage.setItem(k, v)`);
+    await page.goto('/'); await page.until('document.querySelectorAll(".cell").length === 81'); await dismiss(page);
+    await checkUpgrade(page, before);
+    await page.close();
+  },
+};
+
+/** After an upgrade: games and preferences as before, finished games counted once and without a date. */
+async function checkUpgrade(page, before) {
+  const games = JSON.parse(before.nice_sudoku_saved_games); const after = await page.saves();
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(games).sort());
+  for (const [id, game] of Object.entries(games)) for (const field of ['puzzleString', 'currentState', 'solution', 'isCompleted', 'mistakeCount', 'hintCount', 'actionStack', 'title', 'timeUntracked'])
+    assert.deepEqual(after[id][field] ?? null, game[field] ?? null, `${id}.${field}`);
+  for (const [key, value] of Object.entries(before)) if (!/saved_games|last_seen_version|current_game/.test(key)) assert.equal(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`), value, key);
+  const finished = Object.values(games).filter(g => g.isCompleted).map(g => `${g.puzzleId}#0`).sort(); assert(finished.length > 0);
+  for (let i = 0; i < 2; i++) {
+    const results = await stored(page, 'result_'); assert.deepEqual(results.map(r => r.id).sort(), finished);
+    assert(results.every(r => r.completedAt === null && r.completedOn === null && !r.mistakesChecked));
+    await page.reload(); await dismiss(page);
+  }
+}
+
+if (process.env.PREVIOUS_BUILD) scenarios['update: the real previous version, forward, back and forward again'] = async () => {
+  const everything = page => page.eval('Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith("nice_sudoku_")).map(k => [k, localStorage.getItem(k)]))');
+  const version = async page => { await page.key('Escape'); return page.eval('localStorage.getItem("nice_sudoku_last_seen_version")'); };
+  const load = async (page, dir) => { serving = dir ? [dir] : roots; await page.eval('navigator.serviceWorker.getRegistrations().then(all => Promise.all(all.map(r => r.unregister()))).then(() => caches.keys()).then(k => Promise.all(k.map(c => caches.delete(c))))');
+    await page.goto('/'); await page.until('document.querySelector("#app .cell, #app .puzzle-list")'); await dismiss(page); };
+  serving = [process.env.PREVIOUS_BUILD];
+  try {
+    const page = await openPage('/'); assert.equal(await page.count('.bookmark-btn'), 0, 'this is the older version');
+    await solve(page); await page.until('document.querySelector(".completion-modal .next-btn")'); await page.click('.completion-modal .next-btn'); await sleep(200);
+    const free = empties(await page.values()); await page.cell(free[0]); await page.key('n'); await page.number(3); await page.key('n');
+    await page.cell(free[1]); await page.number(+(await page.current()).solution[free[1]]); await page.eval('localStorage.setItem("nice_sudoku_theme", "BLUE")');
+    await load(page, process.env.PREVIOUS_BUILD); const old = await everything(page); const oldVersion = await version(page);
+    if (process.env.STORAGE_OUT) writeFileSync(process.env.STORAGE_OUT, JSON.stringify(old, null, 1) + '\n');
+    await load(page); assert.notEqual(await version(page), oldVersion); await checkUpgrade(page, old);
+    await visit(page, 't'); await page.click('[data-key="daily-play"]'); await page.until('localStorage.getItem("nice_sudoku_current_game").startsWith("daily_")'); await solve(page); await page.until('document.querySelector(".completion-modal .close-btn")'); await page.click('.completion-modal .close-btn');
+    await page.click('.bookmark-btn'); const newer = await everything(page); assert.equal((await stored(page, 'result_')).length, 2);
+    // Back to the older version: it opens, plays, and leaves alone what it does not know
+    await load(page, process.env.PREVIOUS_BUILD); assert.equal(await page.count('.bookmark-btn'), 0); const known = JSON.parse(newer.nice_sudoku_saved_games); const kept = await page.saves();
+    for (const id of Object.keys(known)) assert.equal(kept[id].currentState, known[id].currentState, id);
+    assert(!Object.keys(kept).some(id => id.startsWith('daily_'))); assert.equal(await page.count('.cell'), 81);
+    const at = empties(await page.values())[0]; await page.cell(at); await page.number(+(await page.current()).solution[at]);
+    await load(page); const last = await everything(page);
+    for (const key of Object.keys(newer).filter(k => /_(result|bookmark|daily_game|history)_/.test(k))) assert.equal(last[key], newer[key], key);
+    assert.equal((await stored(page, 'result_')).length, 2, 'no result is counted twice');
+    await page.close();
+  } finally { serving = roots; }
 };
 
 for (const languages of [['en', 'de', 'zh', 'ar'], ['bn', 'es', 'fr', 'hi'], ['pt', 'ru', 'ur']]) {
@@ -670,7 +955,7 @@ for (const languages of [['en', 'de', 'zh', 'ar'], ['bn', 'es', 'fr', 'hi'], ['p
 for (const theme of ['DARK', 'BLUE', 'LIGHT', 'EPAPER']) {
   scenarios[`layout: ${theme}, six viewports, dialogs fit`] = async () => {
     if (shots) mkdirSync(shots, { recursive: true });
-    const page = await withSaves([save('easy_1', oneLeft), save('easy_2')], 'easy_1');
+    const page = await at('2026-12-24T12:00', [save('easy_1', oneLeft), save('easy_2'), ...[3, 4, 5].map(i => save(`easy_${i}`, { ...oneLeft, isCompleted: true, elapsedTimeMs: i * 100000 })), save('hard_1', { ...oneLeft, category: 'HARD', isCompleted: true })], 'easy_1');
     const fits = async where => {
       const over = await page.eval('document.documentElement.scrollWidth - innerWidth');
       assert(over <= 0, `${where}: ${over}px of horizontal overflow`);
@@ -690,8 +975,12 @@ for (const theme of ['DARK', 'BLUE', 'LIGHT', 'EPAPER']) {
       await shot(`completed-${theme}-${w}`);
       await page.key('Escape'); await page.key('z', 2);
       assert.equal((await page.current()).isCompleted, false);
-      await page.key('m'); await page.until('document.querySelector(".settings")', 'settings'); await fits(`${where} settings`); await shot(`settings-${theme}-${w}`); await page.key('Escape');
-      await page.key('p'); await page.key('b'); await page.until('document.querySelector(".puzzle-item")', 'the puzzle browser'); await fits(`${where} browser`); await shot(`browser-${theme}-${w}`); await page.key('Escape'); await page.key('p');
+      await visit(page, 'm'); await page.until('document.querySelector(".settings")', 'settings'); await fits(`${where} settings`); await shot(`settings-${theme}-${w}`); await page.key('Escape');
+      await page.key('p'); await visit(page, 'b'); await page.until('document.querySelector(".puzzle-item")', 'the puzzle browser'); await fits(`${where} browser`); await shot(`browser-${theme}-${w}`);
+      await visit(page, 't'); await page.until('document.querySelector(".calendar")'); await fits(`${where} daily`); await shot(`daily-${theme}-${w}`);
+      assert(await page.eval('[...document.querySelectorAll(".day, .daily button")].every(b => b.getBoundingClientRect().height >= 44)'), `${where}: calendar targets are at least 44px high`);
+      await visit(page, 's'); await page.click('[data-key="source-library"]'); await page.until('/of 30 solved/.test(document.querySelector(".library-progress").textContent)', 'all categories');
+      await fits(`${where} progress`); await shot(`progress-${theme}-${w}`); await page.key('Escape'); await page.key('p');
       assert.equal(await page.count('.pause-overlay'), 0);
     }
     await page.close();

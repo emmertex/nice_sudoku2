@@ -1,3 +1,5 @@
+import domain.DailySchedule
+import kotlinx.browser.window
 import adapter.ExplanationStepDto
 import adapter.TechniqueMatchInfo
 import domain.*
@@ -11,7 +13,7 @@ import view.*
 internal fun SudokuApp.renderGameScreen() {
     val grid = gameEngine.getCurrentGrid()
     val game = currentGame
-    val title = game?.title?.trim().orEmpty()
+    val title = game?.let(::gameTitle).orEmpty()
     document.title = if (title.isEmpty()) "Nice Sudoku" else "Nice Sudoku - $title"
 
     val paused = isPaused && trackPlayTime
@@ -86,7 +88,11 @@ private fun FlowContent.gameHeader(app: SudokuApp, title: String, paused: Boolea
                 if (game != null && title.isNotEmpty()) {
                     button(classes = "game-header-puzzle-title", type = ButtonType.button) {
                         attributes["data-key"] = "puzzle-title"
-                        +title
+                        // Where there is no room for "Daily", the date alone still tells which puzzle this is
+                        val cramped = window.innerWidth < 360 || (window.innerWidth < 700 && app.currentLayout().side)
+                        val date = if (cramped) DailySchedule.dateOf(game.puzzleId) else null
+                        if (date != null) attributes["aria-label"] = title
+                        +(date?.let(::dayAndMonth) ?: title)
                         onClickFunction = {
                             app.puzzleInfoTarget = game
                             app.showPuzzleInfoModal = true
@@ -99,6 +105,7 @@ private fun FlowContent.gameHeader(app: SudokuApp, title: String, paused: Boolea
                 val label = localized(if (paused) "ui.puzzleBrowser.resume" else "ui.buttonHelp.pauseBtn")
                 iconButton("pause-btn", if (paused) Icon.PLAY else Icon.PAUSE, label, "pause") { app.togglePause() }
             }
+            if (game != null) bookmarkButton(app, boardOf(game))
             iconButton("help-btn", Icon.HELP, localized("ui.settings.help"), "help") {
                 app.showButtonHelpModal = true
                 app.render()
@@ -133,6 +140,31 @@ private fun FlowContent.iconButton(classes: String, icon: Icon, label: String, k
         attributes["data-key"] = key
         icon(icon)
         onClickFunction = { action() }
+    }
+}
+
+/** The library or custom puzzle that is being played. For a daily challenge, the one it was taken from. */
+internal fun boardOf(game: SavedGameState): String = game.boardId.ifEmpty { game.puzzleId }
+
+/** A switch for the bookmark of a puzzle. Its name stays the same; whether it is on is told by its state and icon. */
+internal fun FlowContent.bookmarkButton(app: SudokuApp, id: String, of: String = "", withText: Boolean = false) {
+    val on = Bookmarks.contains(id)
+    button(classes = "bookmark-btn ${if (withText) "action-btn" else "icon-btn"}${if (on) " on" else ""}", type = ButtonType.button) {
+        attributes["aria-pressed"] = "$on"
+        attributes["data-key"] = "bookmark-$id"
+        val name = localized("ui.bookmarks.toggle")
+        if (!withText) {
+            attributes["aria-label"] = if (of.isEmpty()) name else "$name, $of"
+            attributes["title"] = name
+        }
+        icon(if (on) Icon.BOOKMARKED else Icon.BOOKMARK)
+        if (withText) +name
+        onClickFunction = {
+            Bookmarks.set(id, !Bookmarks.contains(id))
+            // The entry leaves the list of bookmarks, and this button with it
+            if (on && app.showBookmarked && app.currentScreen == AppScreen.PUZZLE_BROWSER && !app.hasOpenModal()) app.focusRequest = "bookmark-filter"
+            app.render()
+        }
     }
 }
 

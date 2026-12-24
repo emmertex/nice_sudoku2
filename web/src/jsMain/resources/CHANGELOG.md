@@ -1,3 +1,20 @@
+# v1.6.0 - 2026-12-24
+
+### Improvements
+- Daily Sudoku: a new puzzle every day, the same for everyone. Find it in the menu and the puzzle browser. It never interrupts a game, and works offline once the game has loaded
+- A calendar of past daily puzzles, to continue, review or practise. If you like, it can also show your daily streak
+- New Progress screen with your completed puzzles, best and average times, hints and mistakes, for daily, library and custom puzzles separately. Puzzles you finished in earlier versions are included
+- The completion dialog tells you when you beat your best time for a difficulty. It stays quiet if you have hidden the clock
+- See how much of each difficulty in the library you have solved, and continue or start a puzzle from there
+- Bookmark any puzzle, and list your bookmarks in the puzzle browser
+- Restarting a puzzle keeps the results you have already earned
+- Results and bookmarks stay in your browser. You can clear the statistics without losing games
+- New keyboard shortcuts: T for the daily puzzles, S for your progress
+
+### Fixes
+- Fixed buttons and menus showing internal text names instead of words when playing offline
+
+
 # v1.5.0 - 2026-12-24
 
 ### Improvements
