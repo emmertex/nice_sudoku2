@@ -51,6 +51,7 @@ object GameStateManager {
     private const val PRESET_KEY = "nice_sudoku_preset"
     private const val SHOW_TIMER_KEY = "nice_sudoku_show_timer"
     private const val MARKS_DISPLAY_KEY = "nice_sudoku_marks_display"
+    private const val PROGRESSIVE_HINTS_KEY = "nice_sudoku_progressive_hints"
     private const val GUIDED_HINTS_KEY = "nice_sudoku_guided_hints"
     
     private val json = Json { 
@@ -482,6 +483,10 @@ object GameStateManager {
 
     /** Whether hints open with their explanation instead of a list (default: false). */
     fun getGuidedHints(): Boolean = preference(GUIDED_HINTS_KEY) == "true"
+    /** Whether a hint is revealed one step at a time (default: false). Play styles leave this alone. */
+    fun getProgressiveHints(): Boolean = preference(PROGRESSIVE_HINTS_KEY) == "true"
+    fun setProgressiveHints(on: Boolean) = setPreference(PROGRESSIVE_HINTS_KEY, "$on")
+
     fun setGuidedHints(guided: Boolean) = setPreference(GUIDED_HINTS_KEY, "$guided")
 
     /**

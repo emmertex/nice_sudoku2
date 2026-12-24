@@ -1,0 +1,69 @@
+{
+    "basics": {
+        "houses": {
+            "title": "Zeilen, Spalten und Blöcke",
+            "text": "Das Gitter hat neun Zeilen, neun Spalten und neun Blöcke aus drei mal drei Zellen. Jede Zeile, jede Spalte und jeder Block heißt auch Haus, und jedes Haus enthält jede Ziffer von 1 bis 9 genau einmal. R4C7 bezeichnet die Zelle in Zeile 4 und Spalte 7. Die Blöcke sind von links oben nach rechts unten nummeriert."
+        },
+        "marks": {
+            "title": "Notizen",
+            "text": "Die kleinen Ziffern in einer leeren Zelle sind ihre Kandidaten, also die Ziffern, die dort noch möglich sind. Zwei Zellen, die in einem gemeinsamen Haus liegen, sehen einander. Sie können nie dieselbe Ziffer enthalten."
+        },
+        "eliminations": {
+            "title": "Eliminierungen",
+            "text": "Manche Techniken setzen eine Ziffer. Andere entfernen nur Kandidaten und bringen damit eine Zelle oder ein Haus der letzten Möglichkeit näher. Entfernen Sie einen Kandidaten nur, wenn Sie begründen können, warum er unmöglich ist."
+        }
+    },
+    "compare": "Pointing geht von einem Block aus und entfernt Kandidaten aus dem Rest einer Zeile oder Spalte. Claiming geht von einer Zeile oder Spalte aus und entfernt Kandidaten aus dem Rest eines Blocks.",
+    "lessons": {
+        "naked-single": {
+            "look": "Suchen Sie eine Zelle, in der alle Ziffern bis auf eine ausgeschlossen sind. Gute Ausgangspunkte sind Zellen, deren Zeile, Spalte und Block schon gut gefüllt sind.",
+            "why": "Jede Zelle braucht eine Ziffer. Für {{cells}} sind alle anderen ausgeschlossen, also bleibt nur {{digits}} übrig.",
+            "trap": "{{missCells}} hat zwei Kandidaten: {{missDigits}}. Den wahrscheinlicher wirkenden zu wählen, wäre geraten und kein nackter Einer."
+        },
+        "hidden-single": {
+            "look": "Wählen Sie eine Zeile, eine Spalte oder einen Block und eine Ziffer, die dort noch fehlt. Zählen Sie die Zellen, in die diese Ziffer passt. Lassen Sie sich von Zellen mit vielen Kandidaten nicht abschrecken.",
+            "why": "Jede Ziffer muss in jedem Haus einmal vorkommen. Keine andere offene Zelle von {{house}} kann {{digits}} aufnehmen, also gehört diese Ziffer in {{cells}}. Die anderen Kandidaten dieser Zelle sind damit unmöglich.",
+            "trap": "{{missHouse}}: {{missDigits}} passt noch in zwei Zellen ({{missCells}}). Solange beide möglich sind, ist keine davon ein versteckter Einer."
+        },
+        "pointing": {
+            "look": "Gehen Sie von einem Block und einer Ziffer aus. Wenn alle Kandidaten für sie im Block in einer einzigen Zeile oder Spalte liegen, zeigen sie entlang dieser Linie.",
+            "why": "Der Block braucht seine {{digits}}, und nur {{cells}} können sie aufnehmen. Wo auch immer sie dort steht, sie ist zugleich die {{digits}} von {{cover}}. Der Rest von {{cover}} außerhalb des Blocks kann sie nicht enthalten.",
+            "trap": "{{missHouse}}: Die Kandidaten für {{missDigits}} liegen in {{missCells}}. Sie liegen nicht alle in einer einzigen Zeile oder Spalte, also zeigen sie nirgendwohin."
+        },
+        "claiming": {
+            "look": "Gehen Sie von einer Zeile oder Spalte und einer Ziffer aus. Wenn alle Kandidaten für sie in dieser Linie in einem einzigen Block liegen, beansprucht die Linie die Ziffer für sich.",
+            "why": "Die Linie braucht ihre {{digits}}, und nur {{cells}} können sie aufnehmen. Wo auch immer sie dort steht, sie ist zugleich die {{digits}} von {{cover}}. Der Rest von {{cover}} außerhalb der Linie kann sie nicht enthalten.",
+            "trap": "{{missHouse}}: Die Kandidaten für {{missDigits}} liegen in {{missCells}}. Sie liegen in verschiedenen Blöcken, also wird nichts beansprucht."
+        },
+        "naked-pair": {
+            "look": "Suchen Sie zwei Zellen in derselben Zeile, in derselben Spalte oder im selben Block, die genau dieselben zwei Kandidaten haben und keine weiteren.",
+            "why": "Zwei Zellen, zwei Ziffern: {{cells}} teilen {{digits}} unter sich auf, in der einen oder der anderen Reihenfolge. Keine andere Zelle von {{house}} kann eine dieser beiden Ziffern enthalten.",
+            "trap": "{{missCells}} sehen wie ein Paar aus, haben aber zusammen drei Kandidaten: {{missDigits}}. Eine der Zellen könnte die dritte Ziffer enthalten, also lässt sich nichts entfernen."
+        },
+        "naked-triple": {
+            "look": "Suchen Sie drei Zellen im selben Haus, die zusammen nur drei verschiedene Ziffern haben. Keine Zelle muss alle drei Ziffern haben: Auch Zellen mit 1 und 2, mit 2 und 3 und mit 1 und 3 sind ein Tripel.",
+            "why": "Drei Zellen, drei Ziffern: {{cells}} teilen {{digits}} in irgendeiner Reihenfolge unter sich auf. Keine andere Zelle von {{house}} kann eine dieser Ziffern enthalten.",
+            "trap": "{{missCells}} sehen ähnlich aus, haben aber zusammen vier Ziffern: {{missDigits}}. Drei Zellen können vier Ziffern nicht aufbrauchen, also lässt sich nichts entfernen."
+        },
+        "hidden-pair": {
+            "look": "Suchen Sie zwei Ziffern, die nur in dieselben zwei Zellen eines Hauses passen. Meist haben diese Zellen noch andere Kandidaten, die das Paar verstecken.",
+            "why": "Die Ziffern {{digits}} müssen beide in {{house}} vorkommen, und {{cells}} sind ihre einzigen Plätze. Damit sind beide Zellen belegt, also können dort alle anderen Kandidaten weg.",
+            "trap": "{{missHouse}}: Die Ziffern {{missDigits}} haben zwei Zellen gemeinsam, aber eine der Ziffern passt auch in {{extra}}. Sie könnte dort stehen, also ist das kein Paar."
+        },
+        "x-wing": {
+            "look": "Verfolgen Sie eine einzelne Ziffer. Suchen Sie zwei Zeilen, in denen sie in genau zwei Zellen passt, und zwar in denselben zwei Spalten. Genauso funktioniert es mit zwei Spalten und zwei Zeilen.",
+            "why": "Jede der beiden Linien ({{houses}}) braucht eine {{digits}}. Die beiden können nicht in derselben kreuzenden Linie liegen, also liegt je eine in {{covers}}. Damit sind beide vergeben, und der Rest von {{covers}} kann keine {{digits}} enthalten.",
+            "trap": "Für {{missDigits}} passen zwei Linien fast zusammen, aber {{missHouse}} hat einen dritten Platz in {{extra}}. Die Ziffer könnte dort stehen, also ist das kein X-Wing."
+        },
+        "xy-wing": {
+            "look": "Suchen Sie eine Zelle mit zwei Kandidaten, das Scharnier. Es muss zwei andere Zellen mit zwei Kandidaten sehen, die Zangen. Jede Zange hat eine andere Ziffer mit dem Scharnier gemeinsam, und beide Zangen haben dieselbe dritte Ziffer.",
+            "why": "Steht in {{hinge}} die {{x}}, dann steht in {{pincer1}} die {{z}}. Steht in {{hinge}} die {{y}}, dann steht in {{pincer2}} die {{z}}. In jedem Fall enthält mindestens eine der Zangen die {{z}}, also kann eine Zelle, die beide Zangen sieht, keine {{z}} enthalten. Sie muss das Scharnier nicht sehen, und die Zangen müssen einander nicht sehen.",
+            "trap": "{{missCells}} hat ebenfalls den Kandidaten {{missDigits}}, sieht aber nur eine der Zangen. Vielleicht enthält gerade die andere Zange die {{missDigits}}, also bleibt der Kandidat."
+        },
+        "xyz-wing": {
+            "look": "Suchen Sie eine Zelle mit drei Kandidaten, das Scharnier. Es muss zwei Zellen mit zwei Kandidaten sehen, die Zangen. Die Ziffern beider Zangen kommen auch im Scharnier vor, und eine Ziffer kommt in allen drei Zellen vor.",
+            "why": "Steht in {{hinge}} die {{x}}, dann steht in {{pincer1}} die {{z}}. Steht in {{hinge}} die {{y}}, dann steht in {{pincer2}} die {{z}}. Andernfalls enthält das Scharnier selbst die {{z}}. In jedem Fall enthält mindestens eine der drei Zellen die {{z}}, also verliert eine Zelle die {{z}} nur dann, wenn sie alle drei sieht, auch das Scharnier.",
+            "trap": "{{missCells}} sieht beide Zangen, aber nicht das Scharnier {{hinge}}, das selbst die {{missDigits}} enthalten kann. Bei einem XY-Wing würde das genügen. Hier bleibt der Kandidat."
+        }
+    }
+}

@@ -4,7 +4,8 @@ enum class AppScreen {
     IMPORT_EXPORT,
     SETTINGS,
     DAILY,      // The daily challenges in a calendar
-    PROGRESS    // Statistics
+    PROGRESS,   // Statistics
+    LEARN       // Technique guide, lessons and exercises
 }
 
 enum class HighlightMode {

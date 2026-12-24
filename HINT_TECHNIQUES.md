@@ -262,5 +262,6 @@ variants" above — have no priority entry). Grouped by tier:
 - **Extreme (29–34):** Grouped X‑Cycles, Franken X‑Wing, Finned Franken X‑Wing, Finned Mutant X‑Wing, Franken Swordfish, Finned Jellyfish
 - **Diabolical (35–41):** AIC, Almost Locked Sets, ALS‑XY, ALS‑XZ, Sue‑de‑Coq, Forcing Chains, Nishio, Ring, L‑Wing
 
-> **Note on "tutorial":** this app has no tutorial feature and no tracking of
-> completed/learned techniques, so every hint above is in the same "available" state.
+> **Note on lessons:** since 1.7.0 the Learn screen has a guide entry for every technique the solver can
+> name (`TechniqueCatalog.kt`), and lessons with exercises for ten of them. What a player has learned never
+> changes which hints are offered.

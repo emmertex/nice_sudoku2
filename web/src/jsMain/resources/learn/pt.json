@@ -1,0 +1,69 @@
+{
+    "basics": {
+        "houses": {
+            "title": "Linhas, colunas e blocos",
+            "text": "O tabuleiro tem nove linhas, nove colunas e nove blocos de três por três células. Cada um deles é chamado de casa, e cada casa contém todos os dígitos de 1 a 9 exatamente uma vez. R4C7 é a célula da linha 4 e da coluna 7 (R de “row”, linha, e C de coluna). Os blocos são numerados do canto superior esquerdo ao canto inferior direito."
+        },
+        "marks": {
+            "title": "Notas",
+            "text": "Os dígitos pequenos em uma célula vazia são os seus candidatos, ou seja, os dígitos que ela ainda pode receber. Duas células que compartilham uma casa se veem. Elas nunca podem conter o mesmo dígito."
+        },
+        "eliminations": {
+            "title": "Eliminações",
+            "text": "Algumas técnicas colocam um dígito. Outras apenas removem candidatos, o que deixa uma célula ou uma casa mais perto da sua última possibilidade. Remova um candidato somente se você souber dizer por que ele é impossível."
+        }
+    },
+    "compare": "Os candidatos apontadores partem de um bloco e removem candidatos do resto de uma linha ou coluna. Os candidatos reivindicadores partem de uma linha ou coluna e removem candidatos do resto de um bloco.",
+    "lessons": {
+        "naked-single": {
+            "look": "Procure uma célula em que todos os dígitos, menos um, já foram descartados. Bons pontos de partida são as células cuja linha, coluna e bloco já estão bem preenchidos.",
+            "why": "Toda célula precisa de um dígito. Todos os outros foram descartados em {{cells}}, então {{digits}} é o único que resta.",
+            "trap": "{{missCells}} tem dois candidatos: {{missDigits}}. Escolher o que parece mais provável seria um palpite, não um único nu."
+        },
+        "hidden-single": {
+            "look": "Escolha uma linha, coluna ou bloco e um dígito que ainda falta ali. Conte as células que podem receber esse dígito. Não desanime com células que têm muitos candidatos.",
+            "why": "Todo dígito deve aparecer uma vez em cada casa. Nesta casa ({{house}}), nenhuma outra célula vazia pode receber {{digits}}, então o lugar dele é {{cells}}. Os outros candidatos dessa célula passam a ser impossíveis.",
+            "trap": "{{missHouse}}: {{missDigits}} ainda cabe em duas células, {{missCells}}. Enquanto ambas forem possíveis, nenhuma delas é um único oculto."
+        },
+        "pointing": {
+            "look": "Comece por um bloco e um dígito. Se todos os candidatos dele no bloco estão em uma única linha ou coluna, eles apontam ao longo dela.",
+            "why": "O bloco precisa do seu {{digits}}, e só {{cells}} podem contê-lo. Onde quer que ele fique, será também o {{digits}} desta outra casa: {{cover}}. O resto dela, fora do bloco, não pode tê-lo.",
+            "trap": "{{missHouse}}: os candidatos de {{missDigits}} estão em {{missCells}}. Eles não estão todos na mesma linha ou coluna, então não apontam para lugar nenhum."
+        },
+        "claiming": {
+            "look": "Comece por uma linha ou coluna e um dígito. Se todos os candidatos dele ali estão em um único bloco, a linha ou coluna reivindica o dígito para si.",
+            "why": "A linha ou coluna precisa do seu {{digits}}, e só {{cells}} podem contê-lo. Onde quer que ele fique, será também o {{digits}} do bloco ({{cover}}). O resto desse bloco, fora da linha ou coluna, não pode tê-lo.",
+            "trap": "{{missHouse}}: os candidatos de {{missDigits}} estão em {{missCells}}. Eles estão em blocos diferentes, então nada é reivindicado."
+        },
+        "naked-pair": {
+            "look": "Procure duas células na mesma linha, coluna ou bloco que tenham exatamente os mesmos dois candidatos e nenhum outro.",
+            "why": "Duas células, dois dígitos: {{cells}} dividem {{digits}} entre si, em uma ordem ou na outra. Nenhuma outra célula da casa ({{house}}) pode ter qualquer um dos dois dígitos.",
+            "trap": "{{missCells}} parecem um par, mas juntas têm três candidatos: {{missDigits}}. Uma das células poderia receber o terceiro dígito, então nada pode ser removido."
+        },
+        "naked-triple": {
+            "look": "Procure três células na mesma casa que tenham, no conjunto, apenas três dígitos diferentes. Nenhuma célula precisa ter os três: uma célula com 1 e 2, outra com 2 e 3 e outra com 1 e 3 também formam um trio.",
+            "why": "Três células, três dígitos: {{cells}} dividem {{digits}} entre si, em alguma ordem. Nenhuma outra célula da casa ({{house}}) pode ter um desses dígitos.",
+            "trap": "{{missCells}} são parecidas, mas juntas têm quatro dígitos: {{missDigits}}. Três células não podem esgotar quatro dígitos, então nada pode ser removido."
+        },
+        "hidden-pair": {
+            "look": "Procure dois dígitos que caibam apenas nas mesmas duas células de uma casa. Essas células costumam ter também outros candidatos, que escondem o par.",
+            "why": "Os dígitos {{digits}} devem ambos aparecer na casa ({{house}}), e os únicos lugares para eles são {{cells}}. Isso preenche as duas células, então todos os outros candidatos delas podem sair.",
+            "trap": "{{missHouse}}: os dígitos {{missDigits}} compartilham duas células, mas um deles também cabe em {{extra}}. Ele poderia ir ali, então isto não é um par."
+        },
+        "x-wing": {
+            "look": "Siga um único dígito. Procure duas linhas em que ele caiba em exatamente duas células, nas mesmas duas colunas. Funciona do mesmo modo com duas colunas e duas linhas.",
+            "why": "Cada uma destas duas casas ({{houses}}) precisa de um {{digits}}. Os dois não podem ficar na mesma casa transversal, então há um em cada uma destas: {{covers}}. Ambas ficam assim ocupadas, e o resto das suas células não pode ter {{digits}}.",
+            "trap": "Para {{missDigits}}, duas linhas ou colunas quase coincidem, mas uma delas ({{missHouse}}) tem um terceiro lugar em {{extra}}. O dígito poderia ir ali, então isto não é um X-Wing."
+        },
+        "xy-wing": {
+            "look": "Procure uma célula com dois candidatos, a dobradiça. Ela deve ver outras duas células com dois candidatos, as pinças. Cada pinça tem em comum com a dobradiça um dígito diferente, e ambas as pinças têm o mesmo terceiro dígito.",
+            "why": "Se {{hinge}} é {{x}}, então {{pincer1}} é {{z}}. Se é {{y}}, então {{pincer2}} é {{z}}. Em qualquer caso, uma das pinças é {{z}}, então uma célula que vê ambas as pinças não pode ser {{z}}. Ela não precisa ver a dobradiça, e as pinças não precisam se ver.",
+            "trap": "{{missCells}} também tem o candidato {{missDigits}}, mas vê apenas uma das pinças. A pinça com {{missDigits}} pode ser a outra, então o candidato fica."
+        },
+        "xyz-wing": {
+            "look": "Procure uma célula com três candidatos, a dobradiça. Ela deve ver duas células com dois candidatos, as pinças. Ambas as pinças tiram seus dígitos da dobradiça, e há um dígito que está nas três células.",
+            "why": "Se {{hinge}} é {{x}}, então {{pincer1}} é {{z}}. Se é {{y}}, então {{pincer2}} é {{z}}. Caso contrário, a própria dobradiça é {{z}}. Em qualquer caso, uma das três células é {{z}}, então uma célula só perde {{z}} se vê todas as três, incluindo a dobradiça.",
+            "trap": "{{missCells}} vê ambas as pinças, mas não a dobradiça {{hinge}}, que pode ser ela própria {{missDigits}}. Para uma XY-Wing isso bastaria. Aqui o candidato fica."
+        }
+    }
+}

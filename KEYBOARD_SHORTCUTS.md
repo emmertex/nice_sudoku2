@@ -48,6 +48,7 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
     - **Arrow Up/Down**: Navigate through available hints
     - **Page Up**: Jump to first hint
     - **Page Down**: Jump to last hint
+  - With step-by-step hints (Settings), Tab reaches **Tell me more**, **Step back** and, after the last step, **Apply**
 
 ### Pause
 - **P**: Pause or resume
@@ -59,13 +60,25 @@ This document describes all keyboard shortcuts available in Nice Sudoku. The sho
 - **I**: Open Import/Export screen
 - **T**: Open the daily puzzles
 - **S**: Open your progress and statistics
+- **L**: Open Learn, the technique guide with lessons and practice
 - **Escape**:
   - Close modals (About, Help, etc.)
   - Close hint panel
-  - Return to Game screen from any other screen
+  - Return to Game screen from any other screen. In a lesson or exercise, go back to the technique guide first
   - Clear selections in Game screen
 
 These work on the game screen while the puzzle is not paused.
+
+### Practice in Learn
+Practice has its own board, so none of these keys touch your game:
+- **Arrow Keys**, **Home**, **End**: Move between cells. **Tab** moves between the board, the digits and the buttons
+- **1-9**: Choose the digit for the current cell, or mark it for removal. Press it again to take it back
+- **Delete** or **Backspace**: Clear your answer in the current cell
+- **Enter** on the board: Submit the answer
+- **Ctrl + Z** / **Cmd + Z**: Undo the last change to the answer
+- **Escape**: Back to the technique guide, then to the game
+
+Letters typed into the technique search are text, not shortcuts.
 
 ### Calendar of daily puzzles
 With focus on a date:
@@ -97,6 +110,6 @@ With focus on a date:
 
 - Use **Ctrl + Arrow Keys** to quickly jump between unsolved cells
 - Use **F1-F9** for quick number filtering and highlighting
-- Use **H** to access hints and learn new solving techniques
+- Use **H** to get a hint, and **L** to learn and practise the techniques behind it
 - Use **Delete** / **Backspace** to erase a misplaced digit
 - **Escape** is your universal "go back" key - use it to return to the game from any screen or modal

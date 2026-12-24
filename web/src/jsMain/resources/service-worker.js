@@ -1,10 +1,11 @@
 // Network-first resources keep releases fresh; cached resources support offline play.
-const CACHE_NAME = 'nice-sudoku-v1.6.0';
+const CACHE_NAME = 'nice-sudoku-v1.7.0';
 const STATIC_CACHE_URLS = [
-  '/', '/index.html', '/web.js?v=1.6.0', '/manifest.json', '/CHANGELOG.md?v=v1.6.0',
+  '/', '/index.html', '/web.js?v=1.7.0', '/manifest.json', '/CHANGELOG.md?v=v1.7.0',
   '/favicon.svg', '/favicon.ico', '/icon-192.png', '/icon-512.png',
   '/icon-maskable-512.png', '/apple-touch-icon.png',
-  ...['en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur'].map(code => `/languages/${code}.json`),
+  ...['en', 'es', 'de', 'zh', 'hi', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur'].flatMap(code => [`/languages/${code}.json`, `/learn/${code}.json`]),
+  '/learn/exercises.json',
   ...['beginner', 'easy', 'medium', 'tough', 'hard', 'expert', 'diabolical'].map(level => `/puzzles/${level}.json`)
 ];
 self.addEventListener('install', event => {

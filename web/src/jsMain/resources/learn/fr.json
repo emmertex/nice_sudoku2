@@ -1,0 +1,69 @@
+{
+    "basics": {
+        "houses": {
+            "title": "Lignes, colonnes et boîtes",
+            "text": "La grille compte neuf lignes, neuf colonnes et neuf boîtes de trois cellules sur trois. Chacune d’elles s’appelle une maison, et chaque maison contient chaque chiffre de 1 à 9 exactement une fois. R4C7 désigne la cellule de la ligne 4 et de la colonne 7. Les boîtes sont numérotées d’en haut à gauche à en bas à droite."
+        },
+        "marks": {
+            "title": "Notes",
+            "text": "Les petits chiffres d’une cellule vide sont ses candidats, c’est-à-dire les chiffres qu’elle peut encore recevoir. Deux cellules qui ont une maison en commun se voient. Elles ne peuvent jamais contenir le même chiffre."
+        },
+        "eliminations": {
+            "title": "Éliminations",
+            "text": "Certaines techniques placent un chiffre. D’autres ne font que retirer des candidats, ce qui rapproche une cellule ou une maison de sa dernière possibilité. Ne retirez un candidat que si vous pouvez dire pourquoi il est impossible."
+        }
+    },
+    "compare": "Les candidats pointeurs partent d’une boîte et retirent des candidats du reste d’une ligne ou d’une colonne. Les candidats revendicateurs partent d’une ligne ou d’une colonne et retirent des candidats du reste d’une boîte.",
+    "lessons": {
+        "naked-single": {
+            "look": "Cherchez une cellule où tous les chiffres sauf un sont exclus. Commencez de préférence par les cellules dont la ligne, la colonne et la boîte sont déjà bien remplies.",
+            "why": "Chaque cellule a besoin d’un chiffre. Tous les autres sont exclus pour {{cells}}, il ne reste donc que le {{digits}}.",
+            "trap": "{{missCells}} a deux candidats : {{missDigits}}. Choisir celui qui semble le plus probable serait deviner, ce ne serait pas un Single nu."
+        },
+        "hidden-single": {
+            "look": "Choisissez une ligne, une colonne ou une boîte, et un chiffre qui y manque encore. Comptez les cellules qui peuvent recevoir ce chiffre. Ne vous laissez pas décourager par les cellules qui ont beaucoup de candidats.",
+            "why": "Chaque chiffre doit apparaître une fois dans chaque maison. Aucune autre cellule vide de la {{house}} ne peut recevoir le {{digits}}, il va donc dans {{cells}}. Les autres candidats de cette cellule deviennent alors impossibles.",
+            "trap": "{{missHouse}} : le {{missDigits}} peut encore aller dans deux cellules ({{missCells}}). Tant que les deux sont possibles, aucune n’est un Single caché."
+        },
+        "pointing": {
+            "look": "Partez d’une boîte et d’un chiffre. Si tous les candidats de ce chiffre dans la boîte se trouvent sur une seule ligne ou colonne, ils pointent le long de celle-ci.",
+            "why": "La boîte a besoin de son {{digits}}, et seules les cellules {{cells}} peuvent le recevoir. Où qu’il aille, il est aussi le {{digits}} de la {{cover}}. Le reste de la {{cover}}, hors de la boîte, ne peut pas le contenir.",
+            "trap": "{{missHouse}} : les candidats {{missDigits}} sont dans {{missCells}}. Ils ne sont pas tous sur une même ligne ou colonne, ils ne pointent donc nulle part."
+        },
+        "claiming": {
+            "look": "Partez d’une ligne ou d’une colonne, et d’un chiffre. Si tous les candidats de ce chiffre y sont dans une seule boîte, la ligne ou la colonne revendique le chiffre pour elle.",
+            "why": "La ligne ou colonne de départ a besoin de son {{digits}}, et seules les cellules {{cells}} peuvent le recevoir. Où qu’il aille, il est aussi le {{digits}} de la {{cover}}. Le reste de la {{cover}}, hors de cette ligne ou colonne, ne peut pas le contenir.",
+            "trap": "{{missHouse}} : les candidats {{missDigits}} sont dans {{missCells}}. Ils se trouvent dans des boîtes différentes, donc rien n’est revendiqué."
+        },
+        "naked-pair": {
+            "look": "Cherchez deux cellules d’une même ligne, colonne ou boîte qui ont exactement les deux mêmes candidats et aucun autre.",
+            "why": "Deux cellules, deux chiffres : {{cells}} se partagent {{digits}}, dans un ordre ou dans l’autre. Aucune autre cellule de la {{house}} ne peut contenir l’un ou l’autre de ces chiffres.",
+            "trap": "{{missCells}} ressemblent à une paire, mais ont ensemble trois candidats : {{missDigits}}. L’une des cellules pourrait prendre le troisième chiffre, on ne peut donc rien retirer."
+        },
+        "naked-triple": {
+            "look": "Cherchez trois cellules d’une même maison qui n’ont que trois chiffres différents à elles trois. Aucune cellule n’a besoin d’avoir les trois chiffres : des cellules avec 1 et 2, avec 2 et 3, et avec 1 et 3 forment aussi un triplet.",
+            "why": "Trois cellules, trois chiffres : {{cells}} se partagent {{digits}}, dans un ordre quelconque. Aucune autre cellule de la {{house}} ne peut contenir l’un de ces chiffres.",
+            "trap": "{{missCells}} se ressemblent, mais ont ensemble quatre chiffres : {{missDigits}}. Trois cellules ne peuvent pas épuiser quatre chiffres, on ne peut donc rien retirer."
+        },
+        "hidden-pair": {
+            "look": "Cherchez deux chiffres qui n’ont leur place que dans les deux mêmes cellules d’une maison. Ces cellules ont en général aussi d’autres candidats, qui cachent la paire.",
+            "why": "Les chiffres {{digits}} doivent tous deux apparaître dans la {{house}}, et {{cells}} sont leurs seules places. Les deux cellules sont donc prises, et tous les autres candidats y sont à retirer.",
+            "trap": "{{missHouse}} : les chiffres {{missDigits}} ont deux cellules en commun, mais l’un d’eux peut aussi aller dans {{extra}}. Il pourrait s’y trouver, ce n’est donc pas une paire."
+        },
+        "x-wing": {
+            "look": "Suivez un seul chiffre. Cherchez deux lignes où il peut aller dans exactement deux cellules, situées dans les deux mêmes colonnes. Cela marche de la même façon avec deux colonnes et deux lignes.",
+            "why": "Chacune de ces deux maisons ({{houses}}) a besoin d’un {{digits}}. Les deux ne peuvent pas partager une même maison transversale, il y en a donc un dans chacune des maisons {{covers}}. Celles-ci ont ainsi déjà leur {{digits}}, et le reste de leurs cellules ne peut pas en contenir.",
+            "trap": "Pour le {{missDigits}}, le motif est presque complet, mais la {{missHouse}} a une troisième place dans {{extra}}. Le chiffre pourrait s’y trouver, ce n’est donc pas un X-Wing."
+        },
+        "xy-wing": {
+            "look": "Cherchez une cellule à deux candidats, la charnière. Elle doit voir deux autres cellules à deux candidats, les pinces. Chaque pince a un chiffre différent en commun avec la charnière, et les deux pinces ont le même troisième chiffre.",
+            "why": "Si {{hinge}} contient {{x}}, alors {{pincer1}} contient {{z}}. Si {{hinge}} contient {{y}}, alors {{pincer2}} contient {{z}}. Dans tous les cas, au moins une des pinces contient {{z}}, donc une cellule qui voit les deux pinces ne peut pas contenir {{z}}. Elle n’a pas besoin de voir la charnière, et les pinces n’ont pas besoin de se voir.",
+            "trap": "{{missCells}} a aussi le candidat {{missDigits}}, mais ne voit qu’une seule des pinces. C’est peut-être l’autre pince qui contient {{missDigits}}, donc le candidat reste."
+        },
+        "xyz-wing": {
+            "look": "Cherchez une cellule à trois candidats, la charnière. Elle doit voir deux cellules à deux candidats, les pinces. Les chiffres des deux pinces viennent tous de la charnière, et un chiffre est présent dans les trois cellules.",
+            "why": "Si {{hinge}} contient {{x}}, alors {{pincer1}} contient {{z}}. Si {{hinge}} contient {{y}}, alors {{pincer2}} contient {{z}}. Sinon, la charnière elle-même contient {{z}}. Dans tous les cas, au moins une des trois cellules contient {{z}}, donc une cellule ne perd {{z}} que si elle les voit toutes les trois, charnière comprise.",
+            "trap": "{{missCells}} voit les deux pinces, mais pas la charnière {{hinge}}, qui peut elle-même contenir {{missDigits}}. Pour un XY-Wing, cela suffirait. Ici, le candidat reste."
+        }
+    }
+}

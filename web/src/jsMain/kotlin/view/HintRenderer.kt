@@ -1,14 +1,23 @@
 package view
 
+import HintStage
+import SteppedHint
 import SudokuApp
 import adapter.ExplanationStepDto
+import adapter.HintStatus
 import adapter.TechniqueMatchInfo
+import applyHint
 import dismissHints
+import domain.learn.TechniqueCatalog
+import hintProblem
 import i18n.HintStringInterpolation
 import kotlinx.html.*
 import kotlinx.html.js.onClickFunction
 import org.w3c.dom.HTMLElement
+import openLearn
+import searchHintsAgain
 import showHint
+import showHintStage
 import showHintStep
 import localized
 
@@ -29,6 +38,7 @@ internal fun TagConsumer<HTMLElement>.renderHintSidebar(app: SudokuApp, hints: L
                 closeHintsButton(app)
             }
             if (hints.isEmpty()) noHints(app) else div("hint-list") {
+                searchProblem(app)
                 hints.forEachIndexed { index, hint ->
                     val expanded = app.expandedHintIndex == index
                     div("hint-item${if (index == app.selectedHintIndex) " selected" else ""}${if (expanded) " expanded" else ""}") {
@@ -52,6 +62,7 @@ internal fun TagConsumer<HTMLElement>.renderHintSidebar(app: SudokuApp, hints: L
                                         app.showHintStep(0)
                                     }
                                 }
+                                lessonLink(app, hint)
                             }
                         }
                     }
@@ -81,10 +92,86 @@ internal fun TagConsumer<HTMLElement>.renderHintCard(app: SudokuApp, hints: List
             div("hint-card-body") {
                 attributes["tabindex"] = "0"  // Scrollable by keyboard
                 attributes["data-key"] = "hint-body"
+                searchProblem(app)
                 explanationStep(app, selectedHint, steps)
                 notation(selectedHint, "inline-eureka")
+                lessonLink(app, selectedHint)
             }
         }
+    }
+}
+
+/**
+ * One hint, revealed step by step. Until the last step nothing here gives the move away, and until the second nothing
+ * names the technique: not the text, nor any label or tooltip.
+ */
+internal fun TagConsumer<HTMLElement>.renderSteppedHint(app: SudokuApp, stepped: SteppedHint, total: Int, sidebar: Boolean) {
+    val stage = app.hintStage
+    val index = stepped.stages.indexOf(stage)
+    aside("${if (sidebar) "hint-sidebar" else "hint-card"} stepped") {
+        attributes["aria-label"] = localized("ui.hintPanel.title")
+        div("hint-card-header") {
+            if (total > 1) hintArrow(app, total, -1)
+            h2("hint-title") {
+                hintFocusTarget()
+                span("hint-technique") { +localized("ui.hintPanel.title") }
+                if (total > 1) span("hint-position") { position("ui.hintPanel.position", app.selectedHintIndex, total) }
+            }
+            if (total > 1) hintArrow(app, total, 1)
+            closeHintsButton(app)
+        }
+        div("explanation-nav stepped-nav") {
+            steppedButton("learn-btn", "ui.progressive.less", "hint-less", index > 0) { app.showHintStage(stepped.stages[index - 1]) }
+            span("step-indicator") { position("ui.hintPanel.step", index, stepped.stages.size) }
+            steppedButton("learn-btn main", "ui.progressive.more", "hint-more", index < stepped.stages.lastIndex) { app.showHintStage(stepped.stages[index + 1]) }
+        }
+        div("hint-card-body") {
+            attributes["tabindex"] = "0"
+            attributes["data-key"] = "hint-body"
+            searchProblem(app)
+            // What has been said stays on show, the newest first
+            for (shown in stepped.stages.take(index + 1).reversed()) div("hint-stage") {
+                h3("step-title") { +stepped.title(shown) }
+                p("step-description") { +stepped.text(shown) }
+                if (shown == HintStage.MOVE) {
+                    button(classes = "learn-btn main", type = ButtonType.button) {
+                        attributes["data-key"] = "hint-apply"
+                        attributes["aria-describedby"] = "hint-apply-note"
+                        +localized("ui.progressive.apply")
+                        onClickFunction = { app.applyHint(stepped) }
+                    }
+                    p("hint-note") {
+                        id = "hint-apply-note"
+                        +localized("ui.progressive.applyDesc")
+                    }
+                    if (stepped.pattern == null) notation(stepped.hint, "inline-eureka")
+                }
+            }
+            div("learn-actions") {
+                steppedButton("learn-btn", "ui.progressive.tryIt", "hint-try", true) { app.dismissHints() }
+                if (stage >= HintStage.TECHNIQUE) lessonLink(app, stepped.hint)
+            }
+        }
+    }
+}
+
+private fun FlowContent.steppedButton(classes: String, labelKey: String, key: String, enabled: Boolean, action: () -> Unit) {
+    button(classes = "$classes${if (enabled) "" else " disabled"}", type = ButtonType.button) {
+        attributes["data-key"] = key
+        if (!enabled) attributes["aria-disabled"] = "true"
+        +localized(labelKey)
+        onClickFunction = { if (enabled) action() }
+    }
+}
+
+/** Opens the lesson or guide entry for the technique of [hint], if the guide has one. */
+private fun FlowOrInteractiveOrPhrasingContent.lessonLink(app: SudokuApp, hint: TechniqueMatchInfo) {
+    val entry = TechniqueCatalog.ofSolver(hint.techniqueName) ?: return
+    button(classes = "learn-btn lesson-link", type = ButtonType.button) {
+        attributes["data-key"] = "hint-lesson"
+        icon(Icon.LEARN)
+        +localized("ui.progressive.lesson")
+        onClickFunction = { app.openLearn(entry.id, fromHint = true) }
     }
 }
 
@@ -114,6 +201,7 @@ private fun TagConsumer<HTMLElement>.explanationView(app: SudokuApp, hint: Techn
             p("explanation-technique-desc") { +HintStringInterpolation.interpolate(hint.description) }
             notation(hint, "explanation-eureka")
             explanationStep(app, hint, steps)
+            lessonLink(app, hint)
         }
         if (steps.size > 1) stepNavigation(app, steps.size)
     }
@@ -186,12 +274,27 @@ private fun TagConsumer<HTMLElement>.notation(hint: TechniqueMatchInfo, classes:
 private fun FlowContent.noHints(app: SudokuApp) {
     div("hint-empty") {
         when {
-            app.isLoadingHints -> p { +localized("ui.hintPanel.searching") }
-            !app.isBackendAvailable -> p { +localized("ui.hintPanel.offline") }
+            app.gameEngine.hintStatus == HintStatus.LOADING || app.isLoadingHints -> p { +localized("ui.hintPanel.searching") }
+            hintProblem(app.gameEngine.hintStatus) != null -> searchProblem(app)
             else -> {
                 p { +localized("ui.hintPanel.none") }
                 p("hint-loading-subtitle") { +localized("ui.hintPanel.noneDetail") }
             }
+        }
+    }
+}
+
+/** Why there are no hints, or only simple ones, with a button to search again. Nothing is repeated by itself. */
+private fun FlowContent.searchProblem(app: SudokuApp) {
+    val status = app.gameEngine.hintStatus
+    val problem = hintProblem(status) ?: return
+    div("hint-problem") {
+        p { +problem }
+        if (app.gameEngine.getHints().isNotEmpty()) p { +localized("ui.hintStatus.simpleOnly") }
+        button(classes = "learn-btn", type = ButtonType.button) {
+            attributes["data-key"] = "hint-retry"
+            +localized(if (status == HintStatus.STALE) "ui.hintStatus.again" else "ui.hintStatus.retry")
+            onClickFunction = { app.searchHintsAgain() }
         }
     }
 }

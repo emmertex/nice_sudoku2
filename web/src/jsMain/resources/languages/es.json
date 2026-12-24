@@ -528,7 +528,6 @@
             "searching": "Buscando pistas…",
             "none": "No hay pistas disponibles",
             "noneDetail": "Resuelve antes más celdas",
-            "offline": "Las pistas necesitan conexión con el servidor de pistas. Todo lo demás funciona sin conexión.",
             "found": "Pistas encontradas: {{count}}",
             "explain": "Explicar",
             "close": "Cerrar pistas",
@@ -655,6 +654,319 @@
             "filter": "Con marcador",
             "empty": "Aún no hay marcadores. Usa el botón de marcador junto a un puzle para volver a encontrarlo aquí.",
             "missing": "Este puzle ya no está disponible"
+        },
+        "learn": {
+            "title": "Aprender",
+            "intro": "Aprende una técnica, reconócela en un tablero real y luego practícala. Nada de lo que hagas aquí afecta a tus partidas ni a tus estadísticas.",
+            "guide": "Todas las técnicas",
+            "returnToGame": "Volver a la partida",
+            "search": "Buscar técnicas",
+            "found": {
+                "one": "{{count}} técnica",
+                "many": "{{count}} técnicas",
+                "other": "{{count}} técnicas"
+            },
+            "noneFound": "Ninguna técnica coincide con esta búsqueda.",
+            "basics": "Conceptos básicos",
+            "hasLesson": "Lección y ejercicios",
+            "referenceOnly": "Solo consulta, sin ejercicios",
+            "openLesson": "Lección",
+            "practise": "Practicar",
+            "review": "Repaso mixto",
+            "reviewDesc": "Ejercicios de las técnicas que ya has visto o practicado, en orden mezclado.",
+            "reviewEmpty": "Mira un ejemplo hasta el final o resuelve un ejercicio, y su técnica entrará en el repaso mixto.",
+            "solvedAlone": "Por tu cuenta: {{done}} de {{total}}",
+            "solvedHelped": "Con ayuda o en un segundo intento: {{count}}",
+            "viewed": "Ejemplo visto",
+            "progressTitle": "Progreso de aprendizaje",
+            "progressNote": "«Por tu cuenta» significa que tu primera respuesta fue correcta y sin ayuda. Este progreso se guarda solo en este navegador y aparte de tus estadísticas. Borrar las estadísticas no lo cambia.",
+            "reset": "Restablecer el progreso de aprendizaje",
+            "resetTitle": "¿Restablecer el progreso de aprendizaje?",
+            "resetMessage": "Se olvidará qué ejemplos has visto y qué ejercicios has resuelto. Tus partidas, estadísticas, rachas, marcadores y ajustes se quedan como están.",
+            "resetDone": "Se ha restablecido el progreso de aprendizaje",
+            "incomplete": "No se pudieron leer algunos registros de aprendizaje. Se han conservado, pero no se cuentan aquí.",
+            "loading": "Cargando las lecciones…",
+            "unavailable": "No se pudieron cargar las lecciones. Comprueba tu conexión.",
+            "retry": "Reintentar",
+            "stepLook": "Qué buscar",
+            "stepPattern": "El patrón",
+            "stepWhy": "Por qué funciona",
+            "stepTrap": "Un error frecuente",
+            "stepMove": "La jugada",
+            "back": "Atrás",
+            "next": "Siguiente",
+            "resetExample": "Reiniciar ejemplo",
+            "exercise": "Ejercicio {{number}} de {{total}}",
+            "source": "Del puzle {{puzzle}} de {{author}}",
+            "howPlace": "Selecciona una celda, elige su dígito y pulsa «Comprobar».",
+            "howRemove": "Selecciona una celda y elige los dígitos que hay que eliminar de ella. Pulsa «Comprobar» cuando los hayas encontrado todos.",
+            "answer": "Tu respuesta: {{value}}",
+            "answerEmpty": "Tu respuesta: aún no has elegido nada",
+            "submit": "Comprobar",
+            "clear": "Borrar",
+            "showWhy": "Ver por qué",
+            "reveal": "Revelar",
+            "tryAgain": "Reintentar",
+            "another": "Otro ejemplo",
+            "board": "Tablero de práctica",
+            "legend": {
+                "title": "En el tablero",
+                "area": "Zona: {{value}}",
+                "cover": "Afecta a: {{value}}",
+                "pattern": "Patrón: {{value}}",
+                "hinge": "Bisagra: {{value}}",
+                "pincers": "Pinzas: {{value}}",
+                "lookalike": "Se parece: {{value}}",
+                "place": "Colocar: {{value}}",
+                "remove": "Eliminar: {{value}}",
+                "digitsIn": "{{digits}} en {{cells}}"
+            },
+            "cell": {
+                "pattern": "parte del patrón",
+                "lookalike": "solo se parece",
+                "place": "aquí va {{digit}}",
+                "remove": "se puede eliminar: {{digits}}",
+                "chosenPlace": "tu respuesta: {{digit}}",
+                "chosenRemove": "marcado para eliminar: {{digits}}"
+            }
+        },
+        "house": {
+            "row": "fila {{number}}",
+            "column": "columna {{number}}",
+            "box": "bloque {{number}}"
+        },
+        "move": {
+            "place": "Coloca {{digit}} en {{cells}}.",
+            "remove": "Elimina {{digit}} de {{cells}}."
+        },
+        "ask": {
+            "naked-single": "{{house}}: a una de sus celdas le queda un solo candidato. ¿Qué dígito es y dónde va?",
+            "hidden-single": "{{house}}: hay un dígito que cabe en una sola celda. ¿Qué dígito es y dónde va?",
+            "pointing": "{{house}}: todos los candidatos de un dígito están en una sola fila o columna. ¿Qué se puede eliminar del resto de esa línea?",
+            "claiming": "{{house}}: todos los candidatos de un dígito están en un solo bloque. ¿Qué se puede eliminar del resto de ese bloque?",
+            "naked-pair": "{{house}}: dos celdas forman un par desnudo. ¿Qué se puede eliminar de las demás celdas de esta casa?",
+            "naked-triple": "{{house}}: tres celdas forman un trío desnudo. ¿Qué se puede eliminar de las demás celdas de esta casa?",
+            "hidden-pair": "{{house}}: dos dígitos forman un par oculto. ¿Qué otros candidatos se pueden eliminar de sus dos celdas?",
+            "x-wing": "Hay un X-Wing de {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
+            "xy-wing": "Un XY-Wing demuestra que algunas celdas no pueden ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?",
+            "xyz-wing": "Un XYZ-Wing demuestra que algunas celdas no pueden ser {{digit}}. ¿De qué celdas se puede eliminar {{digit}}?"
+        },
+        "feedback": {
+            "empty": "Primero selecciona una celda y elige un dígito.",
+            "filled": "Esta celda ya está rellena.",
+            "noCandidate": "{{digit}} no es candidato en {{cell}}.",
+            "alone": "Correcto, y por tu cuenta.",
+            "correct": "Correcto.",
+            "partial": "Bien hasta ahora: {{found}} de {{total}}. Busca lo que falta.",
+            "otherMove": "{{digit}} en {{cell}} es una jugada válida, pero procede de otra técnica: {{other}}. La técnica de esta pregunta es: {{technique}}.",
+            "patternCell": "{{cell}} forma parte del patrón y conserva su {{digit}}.",
+            "notSeen": "{{cell}} no ve todas las celdas que tendría que ver, así que su {{digit}} se queda por ahora.",
+            "unprovenRemove": "El patrón por el que se pregunta no descarta {{digit}} en {{cell}}.",
+            "unprovenPlace": "La técnica por la que se pregunta no lleva a {{digit}} en {{cell}}.",
+            "revealed": "Esta es la respuesta. Si ahora la introduces y la compruebas tú, el ejercicio cuenta como resuelto con ayuda."
+        },
+        "patterns": {
+            "nakedSingle": "A {{cells}} le queda un solo candidato: {{digits}}.",
+            "nakedSingleStart": "A {{cells}} le queda un solo candidato.",
+            "hiddenSingle": "{{house}}: {{digits}} solo cabe en {{cells}}. No importa que la celda tenga otros candidatos.",
+            "hiddenSingleStart": "{{house}}: aún faltan los dígitos {{missing}}. Uno de ellos cabe en una sola celda.",
+            "pointing": "{{house}}: todos los candidatos de {{digits}} están en {{cells}}. Todas estas celdas están también en otra casa: {{cover}}.",
+            "claiming": "{{house}}: todos los candidatos de {{digits}} están en {{cells}}. Todas estas celdas están también en otra casa: {{cover}}.",
+            "nakedSubset": "{{house}}: las celdas {{cells}} no tienen más candidatos que {{digits}}. Hay tantas celdas como dígitos.",
+            "hiddenSubset": "{{house}}: los dígitos {{digits}} solo caben en {{cells}}. Hay tantas celdas como dígitos.",
+            "fish": "{{houses}}: todos los candidatos de {{digits}} están en {{cells}}. Todas estas celdas están también en estas casas: {{covers}}.",
+            "xyWing": "La bisagra {{hinge}} puede ser {{x}} o {{y}}. Ve las dos pinzas: {{pincer1}}, con {{x}} y {{z}}, y {{pincer2}}, con {{y}} y {{z}}.",
+            "xyzWing": "La bisagra {{hinge}} puede ser {{x}}, {{y}} o {{z}}. Ve las dos pinzas: {{pincer1}}, con {{x}} y {{z}}, y {{pincer2}}, con {{y}} y {{z}}."
+        },
+        "progressive": {
+            "setting": "Pistas paso a paso",
+            "settingDesc": "Descubre cada pista poco a poco en lugar de verla entera de golpe",
+            "off": "Desactivadas",
+            "offDesc": "Las pistas se abren según lo elegido en «Detalle de las pistas».",
+            "on": "Activadas",
+            "onDesc": "Pulsa «Pista» para ver dónde mirar. Después, «Más detalles» nombra la técnica, explica el patrón y por último muestra la jugada. Puedes parar o retroceder en cualquier momento. Nada cambia en el tablero hasta que pulses «Aplicar». Todos los pasos juntos cuentan como una sola pista.",
+            "area": "Dónde mirar",
+            "technique": "La técnica",
+            "pattern": "El patrón",
+            "move": "La jugada",
+            "areaText": "Fíjate bien en esta casa: {{house}}. El siguiente paso pasa por ahí.",
+            "wholeBoard": "El siguiente paso abarca varias partes del tablero.",
+            "skipped": "Aquí no se pueden explicar una por una las celdas de este patrón. El siguiente paso muestra la jugada.",
+            "notInGuide": "La guía no incluye esta técnica.",
+            "more": "Más detalles",
+            "less": "Paso atrás",
+            "tryIt": "Intentarlo yo",
+            "lesson": "Aprender técnica",
+            "apply": "Aplicar",
+            "applyDesc": "Hace exactamente esta jugada. «Deshacer» la revierte en un solo paso.",
+            "applied": "Pista aplicada. «Deshacer» la revierte en un solo paso.",
+            "outdated": "El tablero ha cambiado, así que esta pista no se ha aplicado."
+        },
+        "hintStatus": {
+            "offline": "No se puede contactar con el servidor de pistas. Todo lo demás funciona sin conexión.",
+            "timeout": "El servidor de pistas ha tardado demasiado en responder.",
+            "rateLimited": "Demasiadas peticiones de pistas en poco tiempo. Espera un minuto antes de volver a intentarlo.",
+            "busy": "El servidor de pistas está ocupado. Vuelve a intentarlo dentro de un momento.",
+            "failed": "El servidor de pistas no ha podido encontrar una pista para este tablero.",
+            "interrupted": "La búsqueda se detuvo antes de que llegara una pista.",
+            "stale": "El tablero ha cambiado desde que se pidió esta pista.",
+            "simpleOnly": "Solo se muestran pistas sencillas encontradas en este dispositivo.",
+            "retry": "Reintentar",
+            "again": "Pedir otra pista"
+        },
+        "guide": {
+            "naked-single": {
+                "name": "Single desnudo",
+                "summary": "A una celda le queda un solo candidato, así que ese dígito va ahí."
+            },
+            "hidden-single": {
+                "name": "Single oculto",
+                "summary": "Un dígito cabe en una sola celda de una fila, columna o bloque, así que va ahí, tenga la celda los otros candidatos que tenga."
+            },
+            "pointing": {
+                "name": "Candidatos apuntadores",
+                "summary": "Dentro de un bloque, un dígito está limitado a una sola fila o columna. Se puede eliminar del resto de esa línea."
+            },
+            "claiming": {
+                "name": "Candidatos reclamadores",
+                "summary": "Dentro de una fila o columna, un dígito está limitado a un solo bloque. Se puede eliminar del resto de ese bloque."
+            },
+            "naked-pair": {
+                "name": "Par desnudo",
+                "summary": "Dos celdas de una casa tienen los mismos dos candidatos y ninguno más. Las demás celdas de la casa pierden ambos dígitos."
+            },
+            "naked-triple": {
+                "name": "Trío desnudo",
+                "summary": "Tres celdas de una casa reúnen entre todas solo tres dígitos. Las demás celdas de la casa pierden esos dígitos."
+            },
+            "hidden-pair": {
+                "name": "Par oculto",
+                "summary": "Dos dígitos caben solo en las mismas dos celdas de una casa. Esas celdas pierden todos sus demás candidatos."
+            },
+            "hidden-triple": {
+                "name": "Trío oculto",
+                "summary": "Tres dígitos caben solo en las mismas tres celdas de una casa. Esas celdas pierden todos sus demás candidatos."
+            },
+            "naked-quadruple": {
+                "name": "Cuarteto desnudo",
+                "summary": "Cuatro celdas de una casa reúnen entre todas solo cuatro dígitos. Las demás celdas de la casa pierden esos dígitos."
+            },
+            "hidden-quadruple": {
+                "name": "Cuarteto oculto",
+                "summary": "Cuatro dígitos caben solo en las mismas cuatro celdas de una casa. Esas celdas pierden todos sus demás candidatos."
+            },
+            "x-wing": {
+                "name": "X-Wing",
+                "summary": "En dos filas, un dígito está limitado a las mismas dos columnas. Se puede eliminar del resto de esas columnas. Filas y columnas pueden intercambiar sus papeles."
+            },
+            "skyscraper": {
+                "name": "Rascacielos",
+                "summary": "Dos filas tienen cada una dos lugares para un dígito, y un lugar de cada una está en la misma columna. Uno de los otros dos extremos contiene el dígito, así que las celdas que ven ambos extremos lo pierden. Filas y columnas pueden intercambiar sus papeles."
+            },
+            "two-string-kite": {
+                "name": "Cometa de dos cuerdas",
+                "summary": "Una fila y una columna tienen cada una dos lugares para un dígito, y un lugar de cada una está en el mismo bloque. Uno de los dos extremos alejados contiene el dígito, así que la celda que ve ambos lo pierde."
+            },
+            "finned-x-wing": {
+                "name": "X-Wing con aleta",
+                "summary": "Un X-Wing con candidatos adicionales, la aleta, en un solo bloque. Solo pierden el dígito las celdas que lo perderían por el X-Wing y que además ven toda la aleta."
+            },
+            "sashimi-x-wing": {
+                "name": "X-Wing sashimi",
+                "summary": "Un X-Wing con aleta en el que una esquina junto a la aleta no tiene el candidato. Las eliminaciones siguen siendo seguras en las celdas que ven toda la aleta."
+            },
+            "simple-colouring": {
+                "name": "Coloreado simple",
+                "summary": "Los enlaces con solo dos lugares para un dígito forman una cadena, que se pinta alternando dos colores. Uno de los colores es verdadero. Una celda que ve ambos colores pierde el dígito."
+            },
+            "unique-rectangle": {
+                "name": "Rectángulo único",
+                "summary": "Cuatro celdas en dos filas, dos columnas y dos bloques no deben quedarse solo con los mismos dos dígitos, porque el puzle tendría dos soluciones. Esto solo funciona en puzles con una única solución."
+            },
+            "bug": {
+                "name": "BUG",
+                "summary": "Si casi todas las celdas vacías tienen dos candidatos, un único candidato adicional impide que el tablero tenga dos soluciones, así que debe ser verdadero. Esto solo funciona en puzles con una única solución."
+            },
+            "xy-wing": {
+                "name": "XY-Wing",
+                "summary": "Una bisagra con dos candidatos ve dos pinzas, que comparten un tercer dígito. Las celdas que ven ambas pinzas pierden ese dígito."
+            },
+            "w-wing": {
+                "name": "W-Wing",
+                "summary": "Dos celdas tienen los mismos dos candidatos y están conectadas mediante los dos únicos lugares de uno de esos dígitos. Las celdas que ven ambas pierden el otro dígito."
+            },
+            "empty-rectangle": {
+                "name": "Rectángulo vacío",
+                "summary": "En un bloque, todos los candidatos de un dígito están en una fila y una columna. Junto con una línea que tiene dos lugares para el dígito, esto lo elimina de una celda más."
+            },
+            "swordfish": {
+                "name": "Swordfish",
+                "summary": "En tres filas, un dígito está limitado a las mismas tres columnas. Se puede eliminar del resto de esas columnas. Filas y columnas pueden intercambiar sus papeles."
+            },
+            "finned-swordfish": {
+                "name": "Swordfish con aleta",
+                "summary": "Un Swordfish con candidatos adicionales, la aleta, en un solo bloque. Solo pierden el dígito las celdas que lo perderían por el Swordfish y que además ven toda la aleta."
+            },
+            "xyz-wing": {
+                "name": "XYZ-Wing",
+                "summary": "Una bisagra con tres candidatos ve dos pinzas, y hay un dígito que está en las tres celdas. Solo pierden ese dígito las celdas que ven la bisagra y ambas pinzas."
+            },
+            "x-cycles": {
+                "name": "X-Cycles",
+                "summary": "Los enlaces de un dígito alternan entre fuertes y débiles a lo largo de un bucle. Según cómo se cierre el bucle, se coloca o se elimina un candidato."
+            },
+            "xy-chain": {
+                "name": "XY-Chain",
+                "summary": "Una cadena de celdas con dos candidatos cada una. Si empieza y termina con el mismo dígito, uno de los extremos lo contiene, así que las celdas que ven ambos extremos lo pierden."
+            },
+            "wxyz-wing": {
+                "name": "WXYZ-Wing y alas mayores",
+                "summary": "Cuatro o más celdas comparten otros tantos dígitos, y solo uno de esos dígitos no está limitado a celdas que se ven entre sí. Las celdas que ven todos los lugares de ese dígito lo pierden."
+            },
+            "jellyfish": {
+                "name": "Jellyfish",
+                "summary": "En cuatro filas, un dígito está limitado a las mismas cuatro columnas. Se puede eliminar del resto de esas columnas. Filas y columnas pueden intercambiar sus papeles, y puede haber una aleta."
+            },
+            "medusa": {
+                "name": "Medusa 3D",
+                "summary": "Coloreado con varios dígitos: las celdas con dos candidatos enlazan los dígitos. Uno de los dos colores es verdadero, y las contradicciones o las celdas que ven ambos colores permiten eliminar candidatos."
+            },
+            "franken-fish": {
+                "name": "Peces Franken y mutantes",
+                "summary": "Peces que usan bloques además de filas y columnas. El dígito se elimina de las casas de cobertura fuera del patrón."
+            },
+            "aic": {
+                "name": "Cadena de inferencia alterna",
+                "summary": "Una cadena de enlaces fuertes y débiles entre candidatos, a través de celdas y dígitos. Al menos uno de sus extremos es verdadero, así que se elimina lo que contradice ambos extremos."
+            },
+            "almost-locked-sets": {
+                "name": "Conjuntos casi bloqueados",
+                "summary": "Grupos de celdas con un dígito más que celdas. Enlazados por un dígito que solo uno de los grupos puede contener, descartan otro dígito que ambos tienen."
+            },
+            "sue-de-coq": {
+                "name": "Sue de Coq",
+                "summary": "Donde se cruzan un bloque y una línea, unas pocas celdas comparten sus dígitos con un grupo de la línea y otro del bloque. Los dígitos de cada grupo se eliminan del resto de su casa."
+            },
+            "forcing-chains": {
+                "name": "Cadenas de forzamiento",
+                "summary": "Se sigue paso a paso cada dígito posible de una celda, o cada lugar posible de un dígito. Lo que ocurre en todos los casos debe ser verdadero."
+            },
+            "nishio": {
+                "name": "Nishio",
+                "summary": "Se supone que un candidato es verdadero. Si eso lleva a una contradicción, el candidato se elimina."
+            }
+        },
+        "families": {
+            "singles": "Singles",
+            "locked": "Líneas y bloques",
+            "subsets": "Pares, tríos y cuartetos",
+            "fish": "Peces",
+            "single_digit": "Patrones de un solo dígito",
+            "wings": "Alas",
+            "colouring": "Coloreado",
+            "uniqueness": "Unicidad",
+            "chains": "Cadenas",
+            "sets": "Conjuntos"
         }
     },
     "hints": {

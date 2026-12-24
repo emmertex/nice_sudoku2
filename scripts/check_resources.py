@@ -59,7 +59,27 @@ for language, found in languages.items():
             assert all(names(t) == ['count'] or form in ('zero', 'one', 'two') for form, t in text.items()), (language, key)
         else:
             assert text.strip() or not english.strip(), (language, key, 'empty')
-            assert names(text) == names(english), (language, key, names(text), names(english))
+            # A sentence may need a name once where English repeats it
+            assert set(names(text)) == set(names(english)), (language, key, names(text), names(english))
+
+# The lessons in every language, and exercises that fit the puzzles they were taken from. The reasoning in them is
+# checked by BundledExercisesTest and ExerciseSolverTest.
+LEARN = RES / 'learn'
+lessons = {path.stem: dict(texts(json.loads(path.read_text()))) for path in LEARN.glob('*.json') if path.stem != 'exercises'}
+assert lessons.keys() == languages.keys()
+for language, found in lessons.items():
+    assert found.keys() == lessons['en'].keys(), (language, lessons['en'].keys() ^ found.keys())
+    for key, english in lessons['en'].items():
+        assert found[key].strip() and set(names(found[key])) == set(names(english)), (language, key)
+exercises = json.loads((LEARN / 'exercises.json').read_text())['exercises']
+assert len({e['id'] for e in exercises}) == len(exercises)
+library = {f"{path.stem}_{p['puzzleId']}": p for path in (RES / 'puzzles').glob('*.json') for p in json.loads(path.read_text())['puzzles']}
+for exercise in exercises:
+    puzzle = library[exercise['source']['puzzleId']]
+    assert exercise['givens'] == puzzle['givens'].replace('.', '0') and exercise['solution'] == puzzle['solution'], exercise['id']
+for technique in {e['technique'] for e in exercises}:
+    assert f'.lessons.{technique}.look' in lessons['en'] and f'.ask.{technique}' in languages['en'], technique
+    assert sum(e['technique'] == technique and not e['id'].endswith('/example') for e in exercises) >= 3, technique
 for icon in json.loads((RES / 'manifest.json').read_text())['icons']:
     data = (RES / icon['src'].lstrip('/')).read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
@@ -70,4 +90,4 @@ version = re.search(r'APP_VERSION = "v([\d.]+)"', (ROOT / 'web/src/jsMain/kotlin
 assert (RES / 'CHANGELOG.md').read_text().startswith(f'# v{version} - ')
 assert f'/web.js?v={version}' in (RES / 'index.html').read_text()
 assert f'/web.js?v={version}' in (RES / 'service-worker.js').read_text()
-print(f'{count} puzzles, daily schedule, translations, manifest icons, ICO sizes and release references passed.')
+print(f'{count} puzzles, {len(exercises)} exercises, daily schedule, translations, lessons, manifest icons, ICO sizes and release references passed.')

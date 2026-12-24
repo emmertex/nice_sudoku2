@@ -66,6 +66,8 @@ internal fun SudokuApp.renderProgress() {
                 countingRules()
                 h2 { +localized("ui.progress.storedTitle") }
                 p("progress-note") { +localized("ui.progress.stored") }
+                h2 { +localized("ui.learn.progressTitle") }
+                p("progress-note") { +localized("ui.learn.progressNote") }
                 button(classes = "clear-stats-btn", type = ButtonType.button) {
                     attributes["data-key"] = "clear-stats"
                     +localized("ui.progress.clear")

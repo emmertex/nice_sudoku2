@@ -3,6 +3,24 @@ import kotlinx.html.dom.append
 import kotlinx.html.js.onClickFunction
 import org.w3c.dom.Element
 import i18n.LanguageConfig
+import view.Icon
+import view.icon
+
+/** Where to learn techniques, and how step-by-step hints work. In both help dialogs. */
+internal fun FlowContent.learnHelp(app: SudokuApp) {
+    div("help-section learn-help") {
+        h2 { +localized("ui.learn.title") }
+        p { +localized("ui.learn.intro") }
+        button(classes = "learn-btn main", type = ButtonType.button) {
+            attributes["data-key"] = "help-learn"
+            icon(Icon.LEARN)
+            +localized("ui.learn.guide")
+            onClickFunction = { app.openLearn() }
+        }
+        h3 { +localized("ui.progressive.setting") }
+        p { +localized("ui.progressive.onDesc") }
+    }
+}
 
 /**
  * Extension function for rendering the Help modal in SudokuApp.
@@ -38,6 +56,8 @@ internal fun SudokuApp.renderHelpModal() {
                     
                 }
                 
+                learnHelp(this@renderHelpModal)
+
                 div("help-section") {
                     h2 { +LanguageConfig.getString("ui.help.keyboardShortcuts") }
                 }
@@ -201,6 +221,10 @@ internal fun SudokuApp.renderHelpModal() {
                         li {
                             strong { +"S" }
                             +": ${localized("ui.progress.title")}"
+                        }
+                        li {
+                            strong { +"L" }
+                            +": ${localized("ui.learn.title")}"
                         }
                         li {
                             strong { +LanguageConfig.getString("ui.help.escapeScreen") }

@@ -1,4 +1,5 @@
 import adapter.GameEngine
+import adapter.STEP_SEPARATOR
 import domain.*
 import domain.getLocalizedDisplayName
 import i18n.LanguageConfig
@@ -22,6 +23,8 @@ internal fun SudokuApp.closeHints() {
     highlightedNodeCell = null
     highlightedNodeCandidate = null
     currentHintList = emptyList()
+    hintStage = HintStage.AREA
+    preparedHint = null
 }
 
 /** Close the hint panel at the player's request and return focus to the button that opened it. */
@@ -33,7 +36,9 @@ internal fun SudokuApp.dismissHints() {
 
 internal fun SudokuApp.showHint(index: Int) {
     selectedHintIndex = index
+    hintStage = HintStage.AREA
     showHintStep(0)
+    steppedHint()?.let { announce(it.title(HintStage.AREA) + ". " + it.text(HintStage.AREA)) }
 }
 
 internal fun SudokuApp.showHintStep(index: Int) {
@@ -54,12 +59,17 @@ internal fun SudokuApp.toggleHints() {
         return
     }
     closeHints()
+    openHints(counted = true)
+}
+
+/** Open the hint panel and search. The caller has checked that a search makes sense now. */
+internal fun SudokuApp.openHints(counted: Boolean) {
     showHints = true
     selectedCell = null
     selectedNumbers1.clear()
     focusRequest = "hints"
     gameEngine.findAllTechniques()
-    saveCurrentState(newHint = true)
+    if (counted) saveCurrentState(newHint = true)
     render()
 }
 
@@ -68,7 +78,14 @@ internal fun SudokuApp.hintsReady() {
     if (showHints) {
         val count = gameEngine.getHints().size
         if (guidedHints && count > 0) showExplanation = true
-        if (!isPaused) announce(if (count > 0) localized("ui.hintPanel.found", "count" to count) else localized("ui.hintPanel.none"))
+        val problem = hintProblem(gameEngine.hintStatus)
+        if (!isPaused) announce(listOfNotNull(problem,
+            when {
+                count == 0 -> localized("ui.hintPanel.none").takeIf { problem == null }
+                problem != null -> localized("ui.hintStatus.simpleOnly")
+                else -> localized("ui.hintPanel.found", "count" to count)
+            },
+            steppedHint()?.text(HintStage.AREA)).joinToString(" "))
     }
     render()
 }
@@ -112,6 +129,8 @@ internal fun SudokuApp.resetTransientState() {
     confirmRequest = null
     nextGameOffer = null
     showPresets = false
+    learn.resumesGame = false
+    learn.returnFocus = null
     marksRevealed = false
     announcedMode = null
 }
@@ -364,8 +383,9 @@ internal fun SudokuApp.resetPencilMarks() {
     val eliminated = if (candidateMode == CandidateMode.MANUAL) (1..9).joinToString(",") else ""
     val history = gameEngine.getActionStack().mapNotNull { action ->
         when {
-            '>' in action -> null
-            '=' in action -> action.substringBefore(';') + ";e:$eliminated"
+            '>' in action -> null  // Also a hint that only removed marks
+            // An applied hint can hold several placements
+            '=' in action -> action.split(STEP_SEPARATOR).joinToString(STEP_SEPARATOR) { it.substringBefore(';') + ";e:$eliminated" }
             else -> action
         }
     }
@@ -689,6 +709,7 @@ private fun SudokuApp.completeAttempt(game: SavedGameState): SavedGameState {
  */
 internal fun SudokuApp.prepareLeaveGameScreen() {
     if (currentGame == null) return
+    stopHintSearch()
     if (trackPlayTime && !isPaused && !isGameCompleted()) pauseGame() else saveCurrentState(passive = true)
 }
 

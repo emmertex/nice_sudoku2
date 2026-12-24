@@ -490,7 +490,6 @@
             "searching": "Searching for hints…",
             "none": "No hints available",
             "noneDetail": "Try solving more cells first",
-            "offline": "Hints need a connection to the hint server. Everything else works offline.",
             "found": "Hints found: {{count}}",
             "explain": "Explain",
             "close": "Close hints",
@@ -614,6 +613,318 @@
             "filter": "Bookmarked",
             "empty": "No bookmarks yet. Use the bookmark button beside a puzzle to find it here again.",
             "missing": "This puzzle is no longer available"
+        },
+        "learn": {
+            "title": "Learn",
+            "intro": "Learn a technique, recognise it on a real board, then practise it. Nothing here touches your games or statistics.",
+            "guide": "All techniques",
+            "returnToGame": "Return to game",
+            "search": "Search techniques",
+            "found": {
+                "one": "{{count}} technique",
+                "other": "{{count}} techniques"
+            },
+            "noneFound": "No technique matches this search.",
+            "basics": "The basics",
+            "hasLesson": "Lesson and exercises",
+            "referenceOnly": "Reference only, without exercises",
+            "openLesson": "Lesson",
+            "practise": "Practise",
+            "review": "Mixed review",
+            "reviewDesc": "Exercises from the techniques you have already looked at or practised, in mixed order.",
+            "reviewEmpty": "View an example to the end or solve an exercise, and its technique will be part of the mixed review.",
+            "solvedAlone": "On your own: {{done}} of {{total}}",
+            "solvedHelped": "With help or a second try: {{count}}",
+            "viewed": "Example viewed",
+            "progressTitle": "Learning progress",
+            "progressNote": "“On your own” means that your first answer was right, without help. This progress is kept only in this browser and apart from your statistics. Clearing the statistics does not change it.",
+            "reset": "Reset learning progress",
+            "resetTitle": "Reset learning progress?",
+            "resetMessage": "This forgets which examples you viewed and which exercises you solved. Your games, statistics, streaks, bookmarks and settings stay as they are.",
+            "resetDone": "Learning progress has been reset",
+            "incomplete": "Some learning records could not be read. They have been kept, but are not counted here.",
+            "loading": "Loading the lessons…",
+            "unavailable": "The lessons could not be loaded. Check your connection.",
+            "retry": "Try again",
+            "stepLook": "What to look for",
+            "stepPattern": "The pattern",
+            "stepWhy": "Why it works",
+            "stepTrap": "A common mistake",
+            "stepMove": "The move",
+            "back": "Back",
+            "next": "Next",
+            "resetExample": "Reset example",
+            "exercise": "Exercise {{number}} of {{total}}",
+            "source": "From puzzle {{puzzle}} by {{author}}",
+            "howPlace": "Select a cell, choose its digit, then submit.",
+            "howRemove": "Select a cell and choose the digits to remove from it. Submit when you have found them all.",
+            "answer": "Your answer: {{value}}",
+            "answerEmpty": "Your answer: nothing chosen yet",
+            "submit": "Submit",
+            "clear": "Clear",
+            "showWhy": "Show why",
+            "reveal": "Reveal",
+            "tryAgain": "Try again",
+            "another": "Another example",
+            "board": "Practice board",
+            "legend": {
+                "title": "On the board",
+                "area": "Area: {{value}}",
+                "cover": "Affected: {{value}}",
+                "pattern": "Pattern: {{value}}",
+                "hinge": "Hinge: {{value}}",
+                "pincers": "Pincers: {{value}}",
+                "lookalike": "Looks similar: {{value}}",
+                "place": "Place: {{value}}",
+                "remove": "Remove: {{value}}",
+                "digitsIn": "{{digits}} in {{cells}}"
+            },
+            "cell": {
+                "pattern": "part of the pattern",
+                "lookalike": "only looks similar",
+                "place": "{{digit}} goes here",
+                "remove": "{{digits}} can be removed",
+                "chosenPlace": "your answer: {{digit}}",
+                "chosenRemove": "marked for removal: {{digits}}"
+            }
+        },
+        "house": {
+            "row": "row {{number}}",
+            "column": "column {{number}}",
+            "box": "box {{number}}"
+        },
+        "move": {
+            "place": "Place {{digit}} in {{cells}}.",
+            "remove": "Remove {{digit}} from {{cells}}."
+        },
+        "ask": {
+            "naked-single": "One cell in {{house}} has only one candidate left. Which digit goes where?",
+            "hidden-single": "One digit fits in only one cell of {{house}}. Which digit goes where?",
+            "pointing": "In {{house}}, all candidates for one digit lie in a single row or column. What can be removed from the rest of that line?",
+            "claiming": "In {{house}}, all candidates for one digit lie in a single box. What can be removed from the rest of that box?",
+            "naked-pair": "Two cells in {{house}} form a Naked Pair. What can be removed from the other cells of {{house}}?",
+            "naked-triple": "Three cells in {{house}} form a Naked Triple. What can be removed from the other cells of {{house}}?",
+            "hidden-pair": "Two digits in {{house}} form a Hidden Pair. Which other candidates can be removed from its two cells?",
+            "x-wing": "There is an X-Wing for {{digit}}. From which cells can {{digit}} be removed?",
+            "xy-wing": "An XY-Wing proves that some cells cannot be {{digit}}. From which cells can {{digit}} be removed?",
+            "xyz-wing": "An XYZ-Wing proves that some cells cannot be {{digit}}. From which cells can {{digit}} be removed?"
+        },
+        "feedback": {
+            "empty": "Select a cell and choose a digit first.",
+            "filled": "This cell is already filled.",
+            "noCandidate": "{{digit}} is not a candidate in {{cell}}.",
+            "alone": "Correct, and on your own.",
+            "correct": "Correct.",
+            "partial": "Right so far: {{found}} of {{total}}. Look for the rest.",
+            "otherMove": "{{digit}} in {{cell}} is a valid move, but it comes from another technique: {{other}}. This question is about {{technique}}.",
+            "patternCell": "{{cell}} is part of the pattern and keeps its {{digit}}.",
+            "notSeen": "{{cell}} does not see every cell that it would have to see, so its {{digit}} stays for now.",
+            "unprovenRemove": "The pattern asked for does not rule out {{digit}} in {{cell}}.",
+            "unprovenPlace": "The technique asked for does not lead to {{digit}} in {{cell}}.",
+            "revealed": "This is the answer. If you submit it yourself now, the exercise counts as solved with help."
+        },
+        "patterns": {
+            "nakedSingle": "{{cells}} has only one candidate left: {{digits}}.",
+            "nakedSingleStart": "{{cells}} has only one candidate left.",
+            "hiddenSingle": "{{house}}: {{digits}} fits only in {{cells}}. It does not matter that the cell has other candidates.",
+            "hiddenSingleStart": "{{house}}: the digits {{missing}} are still missing. One of them fits in only one cell.",
+            "pointing": "{{house}}: all candidates for {{digits}} are in {{cells}}. These cells all lie in {{cover}} too.",
+            "claiming": "{{house}}: all candidates for {{digits}} are in {{cells}}. These cells all lie in {{cover}} too.",
+            "nakedSubset": "{{house}}: the cells {{cells}} have no candidates other than {{digits}}. There are as many cells as digits.",
+            "hiddenSubset": "{{house}}: the digits {{digits}} fit only in {{cells}}. There are as many cells as digits.",
+            "fish": "{{houses}}: all candidates for {{digits}} are in {{cells}}. These cells all lie in {{covers}} too.",
+            "xyWing": "The hinge {{hinge}} can be {{x}} or {{y}}. It sees both pincers: {{pincer1}} with {{x}} and {{z}}, and {{pincer2}} with {{y}} and {{z}}.",
+            "xyzWing": "The hinge {{hinge}} can be {{x}}, {{y}} or {{z}}. It sees both pincers: {{pincer1}} with {{x}} and {{z}}, and {{pincer2}} with {{y}} and {{z}}."
+        },
+        "progressive": {
+            "setting": "Step-by-step hints",
+            "settingDesc": "Reveal a hint little by little instead of all at once",
+            "off": "Off",
+            "offDesc": "Hints open as chosen under Hint detail.",
+            "on": "On",
+            "onDesc": "Press Hint to see where to look. “Tell me more” then names the technique, explains the pattern and finally shows the move. You can stop or go back at any point. Nothing is changed on the board until you press Apply. All steps together count as one hint.",
+            "area": "Where to look",
+            "technique": "The technique",
+            "pattern": "The pattern",
+            "move": "The move",
+            "areaText": "Look closely at {{house}}. The next step passes through there.",
+            "wholeBoard": "The next step involves several parts of the board.",
+            "skipped": "The cells of this pattern cannot be explained one by one here. The next step shows the move.",
+            "notInGuide": "This technique is not covered by the guide.",
+            "more": "Tell me more",
+            "less": "Step back",
+            "tryIt": "Try it myself",
+            "lesson": "Learn this technique",
+            "apply": "Apply",
+            "applyDesc": "Makes exactly this move. Undo takes it back in one step.",
+            "applied": "Hint applied. Undo takes it back in one step.",
+            "outdated": "The board has changed, so this hint was not applied."
+        },
+        "hintStatus": {
+            "offline": "The hint server cannot be reached. Everything else works offline.",
+            "timeout": "The hint server took too long to answer.",
+            "rateLimited": "Too many hint requests in a short time. Wait a minute before you try again.",
+            "busy": "The hint server is busy. Try again in a moment.",
+            "failed": "The hint server could not work out a hint for this board.",
+            "interrupted": "The search was stopped before a hint arrived.",
+            "stale": "The board has changed since this hint was requested.",
+            "simpleOnly": "Only simple hints found on this device are shown.",
+            "retry": "Try again",
+            "again": "Ask for a new hint"
+        },
+        "guide": {
+            "naked-single": {
+                "name": "Naked Single",
+                "summary": "A cell has only one candidate left, so that digit goes there."
+            },
+            "hidden-single": {
+                "name": "Hidden Single",
+                "summary": "A digit fits in only one cell of a row, column or box, so it goes there, whatever other candidates the cell has."
+            },
+            "pointing": {
+                "name": "Pointing",
+                "summary": "Within a box, a digit is confined to one row or column. It can be removed from the rest of that line."
+            },
+            "claiming": {
+                "name": "Claiming",
+                "summary": "Within a row or column, a digit is confined to one box. It can be removed from the rest of that box."
+            },
+            "naked-pair": {
+                "name": "Naked Pair",
+                "summary": "Two cells of a house have the same two candidates and nothing else. The other cells of the house lose both digits."
+            },
+            "naked-triple": {
+                "name": "Naked Triple",
+                "summary": "Three cells of a house have only three digits between them. The other cells of the house lose these digits."
+            },
+            "hidden-pair": {
+                "name": "Hidden Pair",
+                "summary": "Two digits fit in only the same two cells of a house. These cells lose all their other candidates."
+            },
+            "hidden-triple": {
+                "name": "Hidden Triple",
+                "summary": "Three digits fit in only the same three cells of a house. These cells lose all their other candidates."
+            },
+            "naked-quadruple": {
+                "name": "Naked Quadruple",
+                "summary": "Four cells of a house have only four digits between them. The other cells of the house lose these digits."
+            },
+            "hidden-quadruple": {
+                "name": "Hidden Quadruple",
+                "summary": "Four digits fit in only the same four cells of a house. These cells lose all their other candidates."
+            },
+            "x-wing": {
+                "name": "X-Wing",
+                "summary": "In two rows, a digit is confined to the same two columns. It can be removed from the rest of these columns. Rows and columns can swap roles."
+            },
+            "skyscraper": {
+                "name": "Skyscraper",
+                "summary": "Two rows each have two places for a digit, and one place of each is in the same column. At least one of the two other ends holds the digit, so cells that see both ends lose it. Rows and columns can swap roles."
+            },
+            "two-string-kite": {
+                "name": "Two-String Kite",
+                "summary": "A row and a column each have two places for a digit, and one place of each is in the same box. At least one of the two far ends holds the digit, so the cell that sees both loses it."
+            },
+            "finned-x-wing": {
+                "name": "Finned X-Wing",
+                "summary": "An X-Wing with extra candidates, the fin, in one box. Only cells that lose the digit through the X-Wing and also see the whole fin lose it."
+            },
+            "sashimi-x-wing": {
+                "name": "Sashimi X-Wing",
+                "summary": "A finned X-Wing in which one corner beside the fin has no candidate. The removals are still safe for cells that see the whole fin."
+            },
+            "simple-colouring": {
+                "name": "Simple Colouring",
+                "summary": "Links with only two places for a digit form a chain, coloured in two alternating colours. One colour is true. A cell that sees both colours loses the digit."
+            },
+            "unique-rectangle": {
+                "name": "Unique Rectangle",
+                "summary": "Four cells in two rows, two columns and two boxes must not end up with only the same two digits, because the puzzle would have two solutions. This works only for puzzles with one solution."
+            },
+            "bug": {
+                "name": "BUG",
+                "summary": "If almost every open cell has two candidates, one extra candidate prevents a board with two solutions, so it must be true. This works only for puzzles with one solution."
+            },
+            "xy-wing": {
+                "name": "XY-Wing",
+                "summary": "A hinge with two candidates sees two pincers, which share a third digit. Cells that see both pincers lose that digit."
+            },
+            "w-wing": {
+                "name": "W-Wing",
+                "summary": "Two cells have the same two candidates and one of these digits has only two places in some house, one seen by each cell. Cells that see both lose the other digit."
+            },
+            "empty-rectangle": {
+                "name": "Empty Rectangle",
+                "summary": "In a box, a digit is confined to one row and one column. Together with a line that has two places for the digit, this removes it from one more cell."
+            },
+            "swordfish": {
+                "name": "Swordfish",
+                "summary": "In three rows, a digit is confined to the same three columns. It can be removed from the rest of these columns. Rows and columns can swap roles."
+            },
+            "finned-swordfish": {
+                "name": "Finned Swordfish",
+                "summary": "A Swordfish with extra candidates, the fin, in one box. Only cells that lose the digit through the Swordfish and also see the whole fin lose it."
+            },
+            "xyz-wing": {
+                "name": "XYZ-Wing",
+                "summary": "A hinge with three candidates sees two pincers, and one digit is in all three cells. Only cells that see the hinge and both pincers lose that digit."
+            },
+            "x-cycles": {
+                "name": "X-Cycles",
+                "summary": "Links for one digit alternate between strong and weak around a loop. Depending on how the loop closes, a candidate is placed or removed."
+            },
+            "xy-chain": {
+                "name": "XY-Chain",
+                "summary": "A chain of cells with two candidates each. If it starts and ends with the same digit, at least one end holds it, so cells that see both ends lose it."
+            },
+            "wxyz-wing": {
+                "name": "WXYZ-Wing and larger wings",
+                "summary": "Four or more cells share as many digits, and only one digit is not confined to cells that see each other. Cells that see all places of that digit lose it."
+            },
+            "jellyfish": {
+                "name": "Jellyfish",
+                "summary": "In four rows, a digit is confined to the same four columns. It can be removed from the rest of these columns. Rows and columns can swap roles, and a fin is possible."
+            },
+            "medusa": {
+                "name": "3D Medusa",
+                "summary": "Colouring across several digits: cells with two candidates link the digits. One of the two colours is true, and contradictions or cells that see both colours allow removals."
+            },
+            "franken-fish": {
+                "name": "Franken and Mutant Fish",
+                "summary": "Fish that use boxes as well as rows and columns. The digit is removed from the covering houses outside the pattern."
+            },
+            "aic": {
+                "name": "Alternating Inference Chain",
+                "summary": "A chain of strong and weak links between candidates, across cells and digits. At least one of its ends is true, so what contradicts both ends is removed."
+            },
+            "almost-locked-sets": {
+                "name": "Almost Locked Sets",
+                "summary": "Groups of cells with one digit more than cells. Linked by a digit that only one group can hold, they rule out another digit that both have."
+            },
+            "sue-de-coq": {
+                "name": "Sue de Coq",
+                "summary": "Where a box and a line cross, a few cells share their digits with one group in the line and one in the box. Each group's digits are removed from the rest of its house."
+            },
+            "forcing-chains": {
+                "name": "Forcing Chains",
+                "summary": "Every possible digit of a cell, or every place for a digit, is followed step by step. What happens in all cases must be true."
+            },
+            "nishio": {
+                "name": "Nishio",
+                "summary": "A candidate is assumed to be true. If that leads to a contradiction, the candidate is removed."
+            }
+        },
+        "families": {
+            "singles": "Singles",
+            "locked": "Lines and boxes",
+            "subsets": "Pairs, triples and quadruples",
+            "fish": "Fish",
+            "single_digit": "Single-digit patterns",
+            "wings": "Wings",
+            "colouring": "Colouring",
+            "uniqueness": "Uniqueness",
+            "chains": "Chains",
+            "sets": "Sets"
         }
     },
     "hints": {

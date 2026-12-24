@@ -528,7 +528,6 @@
             "searching": "Tipps werden gesucht …",
             "none": "Keine Tipps verfügbar",
             "noneDetail": "Löse zuerst weitere Zellen",
-            "offline": "Für Tipps ist eine Verbindung zum Tipp-Server nötig. Alles andere funktioniert offline.",
             "found": "Gefundene Tipps: {{count}}",
             "explain": "Erklären",
             "close": "Tipps schließen",
@@ -652,6 +651,318 @@
             "filter": "Mit Lesezeichen",
             "empty": "Noch keine Lesezeichen. Mit dem Lesezeichen-Knopf neben einem Rätsel finden Sie es hier wieder.",
             "missing": "Dieses Rätsel ist nicht mehr verfügbar"
+        },
+        "learn": {
+            "title": "Lernen",
+            "intro": "Lernen Sie eine Technik kennen, erkennen Sie sie an einem echten Rätsel und üben Sie sie dann. Ihre Spiele und Ihre Statistik bleiben davon unberührt.",
+            "guide": "Alle Techniken",
+            "returnToGame": "Zurück zum Spiel",
+            "search": "Techniken suchen",
+            "found": {
+                "one": "{{count}} Technik",
+                "other": "{{count}} Techniken"
+            },
+            "noneFound": "Keine Technik passt zu dieser Suche.",
+            "basics": "Die Grundlagen",
+            "hasLesson": "Lektion und Übungen",
+            "referenceOnly": "Nur zum Nachschlagen, ohne Übungen",
+            "openLesson": "Lektion",
+            "practise": "Üben",
+            "review": "Gemischte Wiederholung",
+            "reviewDesc": "Übungen zu den Techniken, die Sie sich bereits angesehen oder geübt haben, in gemischter Reihenfolge.",
+            "reviewEmpty": "Sehen Sie sich ein Beispiel bis zum Ende an oder lösen Sie eine Übung, dann gehört die Technik zur gemischten Wiederholung.",
+            "solvedAlone": "Allein gelöst: {{done}} von {{total}}",
+            "solvedHelped": "Mit Hilfe oder im zweiten Anlauf: {{count}}",
+            "viewed": "Beispiel angesehen",
+            "progressTitle": "Lernfortschritt",
+            "progressNote": "„Allein gelöst“ heißt, dass schon Ihre erste Antwort richtig war, und zwar ohne Hilfe. Dieser Fortschritt wird nur in diesem Browser und getrennt von Ihrer Statistik gespeichert. Das Löschen der Statistik ändert nichts daran.",
+            "reset": "Lernfortschritt zurücksetzen",
+            "resetTitle": "Lernfortschritt zurücksetzen?",
+            "resetMessage": "Damit wird vergessen, welche Beispiele Sie angesehen und welche Übungen Sie gelöst haben. Ihre Spiele, Statistik, Serien, Lesezeichen und Einstellungen bleiben, wie sie sind.",
+            "resetDone": "Der Lernfortschritt wurde zurückgesetzt",
+            "incomplete": "Einige Einträge zum Lernfortschritt konnten nicht gelesen werden. Sie wurden aufbewahrt, zählen hier aber nicht mit.",
+            "loading": "Lektionen werden geladen …",
+            "unavailable": "Die Lektionen konnten nicht geladen werden. Prüfen Sie Ihre Verbindung.",
+            "retry": "Erneut versuchen",
+            "stepLook": "Worauf Sie achten",
+            "stepPattern": "Das Muster",
+            "stepWhy": "Warum es funktioniert",
+            "stepTrap": "Ein häufiger Fehler",
+            "stepMove": "Der Zug",
+            "back": "Zurück",
+            "next": "Weiter",
+            "resetExample": "Beispiel zurücksetzen",
+            "exercise": "Übung {{number}} von {{total}}",
+            "source": "Aus dem Rätsel {{puzzle}} von {{author}}",
+            "howPlace": "Wählen Sie eine Zelle und ihre Ziffer und tippen Sie dann auf „Prüfen“.",
+            "howRemove": "Wählen Sie eine Zelle und die Ziffern, die daraus zu entfernen sind. Tippen Sie auf „Prüfen“, wenn Sie alle gefunden haben.",
+            "answer": "Ihre Antwort: {{value}}",
+            "answerEmpty": "Ihre Antwort: noch nichts gewählt",
+            "submit": "Prüfen",
+            "clear": "Leeren",
+            "showWhy": "Warum?",
+            "reveal": "Auflösen",
+            "tryAgain": "Noch einmal",
+            "another": "Neues Beispiel",
+            "board": "Übungsgitter",
+            "legend": {
+                "title": "Im Gitter",
+                "area": "Bereich: {{value}}",
+                "cover": "Betroffen: {{value}}",
+                "pattern": "Muster: {{value}}",
+                "hinge": "Scharnier: {{value}}",
+                "pincers": "Zangen: {{value}}",
+                "lookalike": "Sieht ähnlich aus: {{value}}",
+                "place": "Setzen: {{value}}",
+                "remove": "Entfernen: {{value}}",
+                "digitsIn": "{{digits}} in {{cells}}"
+            },
+            "cell": {
+                "pattern": "Teil des Musters",
+                "lookalike": "sieht nur ähnlich aus",
+                "place": "hierher gehört {{digit}}",
+                "remove": "zu entfernen: {{digits}}",
+                "chosenPlace": "Ihre Antwort: {{digit}}",
+                "chosenRemove": "zum Entfernen markiert: {{digits}}"
+            }
+        },
+        "house": {
+            "row": "Zeile {{number}}",
+            "column": "Spalte {{number}}",
+            "box": "Block {{number}}"
+        },
+        "move": {
+            "place": "Setzen Sie {{digit}} in {{cells}}.",
+            "remove": "Entfernen Sie {{digit}} aus {{cells}}."
+        },
+        "ask": {
+            "naked-single": "Eine Zelle in {{house}} hat nur noch einen Kandidaten. Welche Ziffer gehört wohin?",
+            "hidden-single": "Eine Ziffer passt nur in eine einzige Zelle von {{house}}. Welche Ziffer gehört wohin?",
+            "pointing": "In {{house}} liegen alle Kandidaten einer Ziffer in einer einzigen Zeile oder Spalte. Was kann aus dem Rest dieser Zeile oder Spalte entfernt werden?",
+            "claiming": "In {{house}} liegen alle Kandidaten einer Ziffer in einem einzigen Block. Was kann aus dem Rest dieses Blocks entfernt werden?",
+            "naked-pair": "Zwei Zellen in {{house}} bilden ein nacktes Paar. Was kann aus den anderen Zellen von {{house}} entfernt werden?",
+            "naked-triple": "Drei Zellen in {{house}} bilden ein nacktes Tripel. Was kann aus den anderen Zellen von {{house}} entfernt werden?",
+            "hidden-pair": "Zwei Ziffern in {{house}} bilden ein verstecktes Paar. Welche anderen Kandidaten können aus seinen beiden Zellen entfernt werden?",
+            "x-wing": "Für {{digit}} gibt es einen X-Wing. Aus welchen Zellen kann {{digit}} entfernt werden?",
+            "xy-wing": "Ein XY-Wing beweist, dass {{digit}} in einigen Zellen nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?",
+            "xyz-wing": "Ein XYZ-Wing beweist, dass {{digit}} in einigen Zellen nicht stehen kann. Aus welchen Zellen kann {{digit}} entfernt werden?"
+        },
+        "feedback": {
+            "empty": "Wählen Sie zuerst eine Zelle und eine Ziffer.",
+            "filled": "Diese Zelle ist bereits ausgefüllt.",
+            "noCandidate": "{{digit}} ist kein Kandidat in {{cell}}.",
+            "alone": "Richtig, und ganz allein gelöst.",
+            "correct": "Richtig.",
+            "partial": "So weit richtig: {{found}} von {{total}}. Suchen Sie nach den übrigen.",
+            "otherMove": "{{digit}} in {{cell}} ist ein gültiger Zug, er ergibt sich aber aus einer anderen Technik: {{other}}. Hier ist diese Technik gefragt: {{technique}}.",
+            "patternCell": "{{cell}} ist Teil des Musters und behält {{digit}}.",
+            "notSeen": "{{cell}} sieht nicht alle Zellen, die sie sehen müsste. Deshalb bleibt {{digit}} dort vorerst stehen.",
+            "unprovenRemove": "Das gefragte Muster schließt {{digit}} in {{cell}} nicht aus.",
+            "unprovenPlace": "Die gefragte Technik führt nicht zu {{digit}} in {{cell}}.",
+            "revealed": "Das ist die Antwort. Wenn Sie sie jetzt selbst eingeben und prüfen, zählt die Übung als mit Hilfe gelöst."
+        },
+        "patterns": {
+            "nakedSingle": "{{cells}} hat nur noch einen Kandidaten: {{digits}}.",
+            "nakedSingleStart": "{{cells}} hat nur noch einen Kandidaten.",
+            "hiddenSingle": "{{house}}: {{digits}} passt nur in {{cells}}. Dass die Zelle noch andere Kandidaten hat, spielt keine Rolle.",
+            "hiddenSingleStart": "{{house}}: Es fehlen noch die Ziffern {{missing}}. Eine davon passt nur in eine einzige Zelle.",
+            "pointing": "{{house}}: Alle Kandidaten für {{digits}} liegen in {{cells}}. Diese Zellen liegen alle auch in {{cover}}.",
+            "claiming": "{{house}}: Alle Kandidaten für {{digits}} liegen in {{cells}}. Diese Zellen liegen alle auch in {{cover}}.",
+            "nakedSubset": "{{house}}: Die Zellen {{cells}} haben keine anderen Kandidaten als {{digits}}. Es sind genauso viele Zellen wie Ziffern.",
+            "hiddenSubset": "{{house}}: Die Ziffern {{digits}} passen nur in {{cells}}. Es sind genauso viele Zellen wie Ziffern.",
+            "fish": "{{houses}}: Alle Kandidaten für {{digits}} liegen in {{cells}}. Diese Zellen liegen alle auch in {{covers}}.",
+            "xyWing": "Im Scharnier {{hinge}} kann {{x}} oder {{y}} stehen. Es sieht beide Zangen: {{pincer1}} mit {{x}} und {{z}} sowie {{pincer2}} mit {{y}} und {{z}}.",
+            "xyzWing": "Im Scharnier {{hinge}} kann {{x}}, {{y}} oder {{z}} stehen. Es sieht beide Zangen: {{pincer1}} mit {{x}} und {{z}} sowie {{pincer2}} mit {{y}} und {{z}}."
+        },
+        "progressive": {
+            "setting": "Schrittweise Tipps",
+            "settingDesc": "Einen Tipp nach und nach statt auf einmal aufdecken",
+            "off": "Aus",
+            "offDesc": "Tipps öffnen sich so, wie unter „Tipp-Details“ gewählt.",
+            "on": "Ein",
+            "onDesc": "Tippen Sie auf „Tipp“, um zu sehen, wo Sie suchen sollten. „Mehr verraten“ nennt dann die Technik, erklärt das Muster und zeigt schließlich den Zug. Sie können jederzeit aufhören oder zurückgehen. Im Gitter ändert sich nichts, bis Sie auf „Anwenden“ tippen. Alle Schritte zusammen zählen als ein Tipp.",
+            "area": "Wo Sie suchen sollten",
+            "technique": "Die Technik",
+            "pattern": "Das Muster",
+            "move": "Der Zug",
+            "areaText": "Sehen Sie sich {{house}} genau an. Der nächste Schritt führt dort hindurch.",
+            "wholeBoard": "Der nächste Schritt betrifft mehrere Teile des Gitters.",
+            "skipped": "Die Zellen dieses Musters lassen sich hier nicht einzeln erklären. Der nächste Schritt zeigt den Zug.",
+            "notInGuide": "Diese Technik wird in der Übersicht der Techniken nicht behandelt.",
+            "more": "Mehr verraten",
+            "less": "Schritt zurück",
+            "tryIt": "Selbst versuchen",
+            "lesson": "Technik lernen",
+            "apply": "Anwenden",
+            "applyDesc": "Führt genau diesen Zug aus. „Zurück“ macht ihn in einem Schritt rückgängig.",
+            "applied": "Tipp angewendet. „Zurück“ macht ihn in einem Schritt rückgängig.",
+            "outdated": "Das Gitter hat sich geändert, deshalb wurde dieser Tipp nicht angewendet."
+        },
+        "hintStatus": {
+            "offline": "Der Tipp-Server ist nicht erreichbar. Alles andere funktioniert offline.",
+            "timeout": "Der Tipp-Server hat zu lange für eine Antwort gebraucht.",
+            "rateLimited": "Zu viele Tipp-Anfragen in kurzer Zeit. Warten Sie eine Minute, bevor Sie es erneut versuchen.",
+            "busy": "Der Tipp-Server ist ausgelastet. Versuchen Sie es gleich noch einmal.",
+            "failed": "Der Tipp-Server konnte für dieses Gitter keinen Tipp ermitteln.",
+            "interrupted": "Die Suche wurde beendet, bevor ein Tipp eintraf.",
+            "stale": "Das Gitter hat sich geändert, seit dieser Tipp angefordert wurde.",
+            "simpleOnly": "Es werden nur einfache Tipps angezeigt, die auf diesem Gerät gefunden wurden.",
+            "retry": "Erneut versuchen",
+            "again": "Neuer Tipp"
+        },
+        "guide": {
+            "naked-single": {
+                "name": "Nackter Einer",
+                "summary": "Eine Zelle hat nur noch einen Kandidaten, also gehört diese Ziffer dorthin."
+            },
+            "hidden-single": {
+                "name": "Versteckter Einer",
+                "summary": "Eine Ziffer passt nur in eine einzige Zelle einer Zeile, einer Spalte oder eines Blocks. Also gehört sie dorthin, egal welche anderen Kandidaten die Zelle hat."
+            },
+            "pointing": {
+                "name": "Pointing",
+                "summary": "Innerhalb eines Blocks ist eine Ziffer auf eine Zeile oder Spalte beschränkt. Sie kann aus dem Rest dieser Zeile oder Spalte entfernt werden."
+            },
+            "claiming": {
+                "name": "Claiming",
+                "summary": "Innerhalb einer Zeile oder Spalte ist eine Ziffer auf einen Block beschränkt. Sie kann aus dem Rest dieses Blocks entfernt werden."
+            },
+            "naked-pair": {
+                "name": "Nacktes Paar",
+                "summary": "Zwei Zellen eines Hauses haben dieselben zwei Kandidaten und sonst keine. Die anderen Zellen des Hauses verlieren beide Ziffern."
+            },
+            "naked-triple": {
+                "name": "Nacktes Tripel",
+                "summary": "Drei Zellen eines Hauses haben zusammen nur drei Ziffern. Die anderen Zellen des Hauses verlieren diese Ziffern."
+            },
+            "hidden-pair": {
+                "name": "Verstecktes Paar",
+                "summary": "Zwei Ziffern passen nur in dieselben zwei Zellen eines Hauses. Diese Zellen verlieren alle anderen Kandidaten."
+            },
+            "hidden-triple": {
+                "name": "Verstecktes Tripel",
+                "summary": "Drei Ziffern passen nur in dieselben drei Zellen eines Hauses. Diese Zellen verlieren alle anderen Kandidaten."
+            },
+            "naked-quadruple": {
+                "name": "Nackter Vierer",
+                "summary": "Vier Zellen eines Hauses haben zusammen nur vier Ziffern. Die anderen Zellen des Hauses verlieren diese Ziffern."
+            },
+            "hidden-quadruple": {
+                "name": "Versteckter Vierer",
+                "summary": "Vier Ziffern passen nur in dieselben vier Zellen eines Hauses. Diese Zellen verlieren alle anderen Kandidaten."
+            },
+            "x-wing": {
+                "name": "X-Wing",
+                "summary": "In zwei Zeilen ist eine Ziffer auf dieselben zwei Spalten beschränkt. Sie kann aus dem Rest dieser Spalten entfernt werden. Zeilen und Spalten können die Rollen tauschen."
+            },
+            "skyscraper": {
+                "name": "Skyscraper",
+                "summary": "Zwei Zeilen haben jeweils zwei Plätze für eine Ziffer, und je einer dieser Plätze liegt in derselben Spalte. Mindestens eines der beiden anderen Enden enthält die Ziffer, also verlieren Zellen, die beide Enden sehen, diese Ziffer. Zeilen und Spalten können die Rollen tauschen."
+            },
+            "two-string-kite": {
+                "name": "Two-String Kite",
+                "summary": "Eine Zeile und eine Spalte haben jeweils zwei Plätze für eine Ziffer, und je einer dieser Plätze liegt im selben Block. Mindestens eines der beiden entfernten Enden enthält die Ziffer, also verliert die Zelle, die beide sieht, diese Ziffer."
+            },
+            "finned-x-wing": {
+                "name": "Finned X-Wing",
+                "summary": "Ein X-Wing mit zusätzlichen Kandidaten, der Finne, in einem Block. Nur Zellen, die die Ziffer durch den X-Wing verlieren würden und außerdem die ganze Finne sehen, verlieren sie."
+            },
+            "sashimi-x-wing": {
+                "name": "Sashimi X-Wing",
+                "summary": "Ein Finned X-Wing, bei dem eine Ecke neben der Finne keinen Kandidaten hat. Für Zellen, die die ganze Finne sehen, gilt die Eliminierung trotzdem."
+            },
+            "simple-colouring": {
+                "name": "Simple Coloring",
+                "summary": "Wo eine Ziffer in einem Haus nur zwei Plätze hat, sind diese verbunden. Solche Verbindungen bilden eine Kette, die abwechselnd in zwei Farben gefärbt wird. Eine der Farben ist wahr. Eine Zelle, die beide Farben sieht, verliert die Ziffer."
+            },
+            "unique-rectangle": {
+                "name": "Unique Rectangle",
+                "summary": "Vier Zellen in zwei Zeilen, zwei Spalten und zwei Blöcken dürfen am Ende nicht nur dieselben zwei Ziffern enthalten, denn sonst hätte das Rätsel zwei Lösungen. Das gilt nur für Rätsel mit genau einer Lösung."
+            },
+            "bug": {
+                "name": "BUG",
+                "summary": "Wenn fast jede offene Zelle zwei Kandidaten hat, verhindert ein einziger zusätzlicher Kandidat ein Gitter mit zwei Lösungen. Also muss er wahr sein. Das gilt nur für Rätsel mit genau einer Lösung."
+            },
+            "xy-wing": {
+                "name": "XY-Wing",
+                "summary": "Ein Scharnier mit zwei Kandidaten sieht zwei Zangen, die eine dritte Ziffer gemeinsam haben. Zellen, die beide Zangen sehen, verlieren diese Ziffer."
+            },
+            "w-wing": {
+                "name": "W-Wing",
+                "summary": "Zwei Zellen haben dieselben zwei Kandidaten und sind über zwei Plätze für eine dieser Ziffern verbunden. Zellen, die beide sehen, verlieren die andere Ziffer."
+            },
+            "empty-rectangle": {
+                "name": "Empty Rectangle",
+                "summary": "In einem Block ist eine Ziffer auf eine Zeile und eine Spalte beschränkt. Zusammen mit einer Zeile oder Spalte, die zwei Plätze für die Ziffer hat, lässt sie sich dadurch aus einer weiteren Zelle entfernen."
+            },
+            "swordfish": {
+                "name": "Swordfish",
+                "summary": "In drei Zeilen ist eine Ziffer auf dieselben drei Spalten beschränkt. Sie kann aus dem Rest dieser Spalten entfernt werden. Zeilen und Spalten können die Rollen tauschen."
+            },
+            "finned-swordfish": {
+                "name": "Finned Swordfish",
+                "summary": "Ein Swordfish mit zusätzlichen Kandidaten, der Finne, in einem Block. Nur Zellen, die die Ziffer durch den Swordfish verlieren würden und außerdem die ganze Finne sehen, verlieren sie."
+            },
+            "xyz-wing": {
+                "name": "XYZ-Wing",
+                "summary": "Ein Scharnier mit drei Kandidaten sieht zwei Zangen, und eine Ziffer kommt in allen drei Zellen vor. Nur Zellen, die das Scharnier und beide Zangen sehen, verlieren diese Ziffer."
+            },
+            "x-cycles": {
+                "name": "X-Zyklen",
+                "summary": "Die Verbindungen für eine Ziffer wechseln entlang einer Schleife zwischen stark und schwach. Je nachdem, wie sich die Schleife schließt, wird ein Kandidat gesetzt oder entfernt."
+            },
+            "xy-chain": {
+                "name": "XY-Chain",
+                "summary": "Eine Kette von Zellen mit jeweils zwei Kandidaten. Wenn sie mit derselben Ziffer beginnt und endet, enthält mindestens ein Ende diese Ziffer, also verlieren Zellen, die beide Enden sehen, sie."
+            },
+            "wxyz-wing": {
+                "name": "WXYZ-Wing und größere Wings",
+                "summary": "Vier oder mehr Zellen haben zusammen genauso viele Ziffern, und nur eine Ziffer ist nicht auf Zellen beschränkt, die einander sehen. Zellen, die alle Plätze dieser Ziffer sehen, verlieren sie."
+            },
+            "jellyfish": {
+                "name": "Jellyfish",
+                "summary": "In vier Zeilen ist eine Ziffer auf dieselben vier Spalten beschränkt. Sie kann aus dem Rest dieser Spalten entfernt werden. Zeilen und Spalten können die Rollen tauschen, und auch eine Finne ist möglich."
+            },
+            "medusa": {
+                "name": "3D Medusa",
+                "summary": "Färben über mehrere Ziffern hinweg: Zellen mit zwei Kandidaten verbinden die Ziffern. Eine der beiden Farben ist wahr. Widersprüche oder Zellen, die beide Farben sehen, erlauben Eliminierungen."
+            },
+            "franken-fish": {
+                "name": "Franken- und Mutant-Fische",
+                "summary": "Fische, die neben Zeilen und Spalten auch Blöcke nutzen. Die Ziffer wird außerhalb des Musters aus den abdeckenden Häusern entfernt."
+            },
+            "aic": {
+                "name": "Alternating Inference Chain",
+                "summary": "Eine Kette aus starken und schwachen Verbindungen zwischen Kandidaten, über Zellen und Ziffern hinweg. Mindestens eines ihrer Enden ist wahr, also wird entfernt, was beiden Enden widerspricht."
+            },
+            "almost-locked-sets": {
+                "name": "Almost Locked Sets",
+                "summary": "Gruppen von Zellen mit einer Ziffer mehr als Zellen. Sind sie durch eine Ziffer verbunden, die nur eine der Gruppen enthalten kann, schließen sie eine andere Ziffer aus, die beide haben."
+            },
+            "sue-de-coq": {
+                "name": "Sue de Coq",
+                "summary": "Wo sich ein Block und eine Zeile oder Spalte kreuzen, teilen sich einige Zellen ihre Ziffern mit einer Gruppe in der Zeile oder Spalte und einer im Block. Die Ziffern jeder Gruppe werden aus dem Rest ihres Hauses entfernt."
+            },
+            "forcing-chains": {
+                "name": "Forcing Chains",
+                "summary": "Jede mögliche Ziffer einer Zelle oder jeder Platz für eine Ziffer wird Schritt für Schritt verfolgt. Was in allen Fällen eintritt, muss wahr sein."
+            },
+            "nishio": {
+                "name": "Nishio",
+                "summary": "Ein Kandidat wird als wahr angenommen. Führt das zu einem Widerspruch, wird der Kandidat entfernt."
+            }
+        },
+        "families": {
+            "singles": "Einer",
+            "locked": "Linien und Blöcke",
+            "subsets": "Paare, Tripel und Vierer",
+            "fish": "Fische",
+            "single_digit": "Muster mit einer Ziffer",
+            "wings": "Wings",
+            "colouring": "Färben",
+            "uniqueness": "Eindeutigkeit",
+            "chains": "Ketten",
+            "sets": "Mengen"
         }
     },
     "hints": {

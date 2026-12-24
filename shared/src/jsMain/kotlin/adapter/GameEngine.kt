@@ -24,10 +24,15 @@ actual class GameEngine actual constructor() {
             field = value
             boardRevision++
             currentMatches = emptyMap()
+            // Hints were for the board as it was. A failed search has nothing to outdate
+            if (hintStatus == HintStatus.READY || hintStatus == HintStatus.NONE) hintStatus = HintStatus.STALE
         }
     private var currentMatches: Map<String, List<TechniqueMatchInfo>> = emptyMap()
     // Incremented on every hint request so out-of-order async responses can be discarded
     private var hintRequestGeneration: Int = 0
+    /** What came of the last hint search. */
+    var hintStatus: HintStatus = HintStatus.IDLE
+        private set
     // Aborts the in-flight hint fetch when a newer hint request supersedes it
     private var hintAbort: dynamic = null
     private var selectedTechniqueKey: String? = null
@@ -46,6 +51,9 @@ actual class GameEngine actual constructor() {
     var isBackendAvailable: Boolean = false
         private set
     
+    /** How long to wait for the backend. */
+    internal var requestTimeoutMs = 30_000
+
     // Callback for when hints are ready (async)
     var onHintsReady: (() -> Unit)? = null
     
@@ -222,55 +230,57 @@ actual class GameEngine actual constructor() {
      * Try basic techniques first, fall back to all techniques if none found.
      * This ensures simpler techniques are shown before advanced ones.
      */
-    private fun findTechniquesWithFallback() {
+    private fun findTechniquesWithFallback() = searchHints { abort ->
+        // The advanced search is slower, and only worth it when nothing simpler is left
+        fetchTechniques(basicOnly = true, abort = abort).ifEmpty { fetchTechniques(basicOnly = false, abort = abort) }
+    }
+
+    /**
+     * Run a hint search and keep its result only if it is still wanted: not cancelled, not replaced by a newer search,
+     * and with the board unchanged. Always ends in a [hintStatus] that says what happened.
+     */
+    private fun searchHints(search: suspend (abort: dynamic) -> Map<String, List<TechniqueMatchInfo>>) {
         val generation = ++hintRequestGeneration
         val revision = boardRevision
         val abort = newHintAbort()
+        currentMatches = emptyMap()
+        hintStatus = HintStatus.LOADING
         MainScope().launch {
             if (generation != hintRequestGeneration) return@launch // Cancelled before it began
             onLoadingStateChanged?.invoke(true)
-            val puzzleStr = getCurrentStateString(grid)
-
-            try {
-                // First try basic techniques
-                val basicMatches = fetchTechniques(puzzleStr, basicOnly = true, abort = abort)
-                if (generation != hintRequestGeneration) return@launch
-                if (revision != boardRevision) {
-                    onLoadingStateChanged?.invoke(false)
-                    return@launch
-                }
-
-                if (basicMatches.isNotEmpty()) {
-                    currentMatches = filterAndLimitHints(basicMatches)
-                    println("JS: Found ${currentMatches.values.flatten().size} basic technique matches (filtered)")
-                    onLoadingStateChanged?.invoke(false)
-                    onHintsReady?.invoke()
-                } else {
-                    // No basic techniques found, try all techniques
-                    println("JS: No basic techniques found, searching all techniques...")
-                    val allMatches = fetchTechniques(puzzleStr, basicOnly = false, abort = abort)
-                    if (generation != hintRequestGeneration) return@launch
-                if (revision != boardRevision) {
-                    onLoadingStateChanged?.invoke(false)
-                    return@launch
-                }
-                    currentMatches = filterAndLimitHints(allMatches)
-                    println("JS: Found ${currentMatches.values.flatten().size} advanced technique matches (filtered)")
-                    onLoadingStateChanged?.invoke(false)
-                    onHintsReady?.invoke()
-                }
-            } catch (e: Exception) {
-                println("JS: Backend unavailable for findTechniques: ${e.message}")
-                if (generation != hintRequestGeneration) return@launch
-                if (revision != boardRevision) {
-                    onLoadingStateChanged?.invoke(false)
-                    return@launch
-                }
-                findLocalBasicTechniques()
-                onLoadingStateChanged?.invoke(false)
-                onHintsReady?.invoke()
+            val outcome = try {
+                val found = filterAndLimitHints(search(abort))
+                found to if (found.isEmpty()) HintStatus.NONE else HintStatus.READY
+            } catch (e: Throwable) {  // A rejected fetch is a JavaScript error, not an Exception
+                println("JS: Hint search failed: ${e.message}")
+                null to failureOf(e)
             }
+            if (generation != hintRequestGeneration) return@launch
+            if (revision != boardRevision) {
+                hintStatus = HintStatus.INTERRUPTED
+                onLoadingStateChanged?.invoke(false)
+                return@launch
+            }
+            // Without the solver, at least the cells with one candidate can be pointed out
+            currentMatches = outcome.first ?: findLocalBasicTechniques()
+            hintStatus = outcome.second
+            onLoadingStateChanged?.invoke(false)
+            onHintsReady?.invoke()
         }
+    }
+
+    private fun failureOf(e: Throwable): HintStatus = when (e) {
+        is TimedOut -> HintStatus.TIMEOUT
+        is HttpFailure -> when (e.status) {
+            429 -> HintStatus.RATE_LIMITED
+            503 -> HintStatus.BUSY
+            408, 504 -> HintStatus.TIMEOUT
+            502 -> HintStatus.OFFLINE  // The proxy is there, the solver is not
+            else -> HintStatus.FAILED
+        }
+        is SearchFailure -> HintStatus.FAILED
+        // fetch reports every connection problem as an error without a status
+        else -> HintStatus.OFFLINE
     }
 
     /**
@@ -346,15 +356,21 @@ actual class GameEngine actual constructor() {
      * so the caller owns resetting its own loading indicator.
      */
     fun cancelHintRequest() {
+        hintStatus = HintStatus.IDLE
         hintRequestGeneration++
         hintAbort?.abort()
         hintAbort = null
         currentMatches = emptyMap()
     }
 
-    /**
-     * Fetch techniques from backend API
-     */
+    /** Stop a search in flight because the player turned to something else. Hints that already arrived are kept. */
+    fun interruptHintRequest(): Boolean {
+        if (hintStatus != HintStatus.LOADING) return false
+        cancelHintRequest()
+        hintStatus = HintStatus.INTERRUPTED
+        return true
+    }
+
     private fun newHintAbort(): dynamic {
         hintAbort?.abort()
         val controller = js("new AbortController()")
@@ -362,7 +378,8 @@ actual class GameEngine actual constructor() {
         return controller
     }
 
-    private suspend fun fetchTechniques(puzzleStr: String, basicOnly: Boolean, abort: dynamic = null): Map<String, List<TechniqueMatchInfo>> {
+    /** Fetch techniques from the backend API. */
+    private suspend fun fetchTechniques(basicOnly: Boolean, abort: dynamic = null): Map<String, List<TechniqueMatchInfo>> {
         // Use the /find endpoint which accepts full grid with candidates
         // This ensures backend sees the same candidate state as the frontend
         val request = FindTechniquesRequest(
@@ -392,45 +409,11 @@ actual class GameEngine actual constructor() {
             // Filter out hints that are no longer valid due to user eliminations or already-solved cells
             filterInvalidHints(allMatches)
         } else {
-            println("JS: Backend technique search failed: ${result.error}")
-            emptyMap()
+            throw SearchFailure(result.error)
         }
     }
     
-    private fun findTechniquesAsync(basicOnly: Boolean) {
-        val generation = ++hintRequestGeneration
-        val revision = boardRevision
-        val abort = newHintAbort()
-        MainScope().launch {
-            if (generation != hintRequestGeneration) return@launch // Cancelled before it began
-            onLoadingStateChanged?.invoke(true)
-            // Use current grid state (including user-solved cells) for accurate hints
-            val puzzleStr = getCurrentStateString(grid)
-
-            try {
-                val rawMatches = fetchTechniques(puzzleStr, basicOnly, abort)
-                if (generation != hintRequestGeneration) return@launch
-                if (revision != boardRevision) {
-                    onLoadingStateChanged?.invoke(false)
-                    return@launch
-                }
-                currentMatches = filterAndLimitHints(rawMatches)
-                println("JS: Found ${currentMatches.values.flatten().size} technique matches from backend (filtered)")
-                onLoadingStateChanged?.invoke(false)
-                onHintsReady?.invoke()
-            } catch (e: Exception) {
-                println("JS: Backend unavailable for findTechniques: ${e.message}")
-                if (generation != hintRequestGeneration) return@launch
-                if (revision != boardRevision) {
-                    onLoadingStateChanged?.invoke(false)
-                    return@launch
-                }
-                findLocalBasicTechniques()
-                onLoadingStateChanged?.invoke(false)
-                onHintsReady?.invoke()
-            }
-        }
-    }
+    private fun findTechniquesAsync(basicOnly: Boolean) = searchHints { fetchTechniques(basicOnly, it) }
 
     private fun gridToPuzzleString(grid: SudokuGrid): String {
         return grid.cells.map { cell ->
@@ -447,7 +430,7 @@ actual class GameEngine actual constructor() {
         }.joinToString("")
     }
     
-    private fun findLocalBasicTechniques() {
+    private fun findLocalBasicTechniques(): Map<String, List<TechniqueMatchInfo>> {
         val matches = mutableMapOf<String, MutableList<TechniqueMatchInfo>>()
         
         // Find naked singles locally using displayCandidates (what user sees)
@@ -468,8 +451,8 @@ actual class GameEngine actual constructor() {
             }
         }
         
-        currentMatches = matches
         println("JS: Found ${matches.values.flatten().size} local basic technique matches")
+        return matches
     }
     
     actual fun applyBasicTechniques() {
@@ -776,6 +759,30 @@ actual class GameEngine actual constructor() {
     }
     
     /**
+     * Make all changes of a hint as one step: digits are placed, candidates removed. Undo takes the whole step back.
+     * Changes that are already there are left out, so that undo restores exactly what was changed.
+     * @return false if there was nothing to change
+     */
+    fun applyAsOneStep(placements: List<Pair<Int, Int>>, removals: List<Pair<Int, Int>>): Boolean {
+        val parts = mutableListOf<String>()
+        for ((cellIndex, digits) in removals.groupBy({ it.first }, { it.second })) {
+            val cell = grid.getCell(cellIndex)
+            val present = digits.filter { !cell.isSolved && it in cell.displayCandidates }.distinct().sorted()
+            if (present.isEmpty()) continue
+            parts += createClearCandidatesAction(cellIndex, present.toSet())
+            present.forEach { toggleCandidate(cellIndex, it) }
+        }
+        for ((cellIndex, value) in placements) {
+            if (grid.getCell(cellIndex).isSolved) continue
+            parts += createPlacementAction(cellIndex, value)
+            setCellValue(cellIndex, value)
+        }
+        if (parts.isEmpty()) return false
+        recordAction(parts.joinToString(STEP_SEPARATOR))
+        return true
+    }
+
+    /**
      * Pop the last action from the stack.
      * @return The last action string, or null if stack is empty
      */
@@ -798,7 +805,12 @@ actual class GameEngine actual constructor() {
      */
     fun undoLastAction(): Boolean {
         val action = popAction() ?: return false
-        
+        // Several changes made as one step are taken back together, the last one first
+        val parts = action.split(STEP_SEPARATOR)
+        return parts.asReversed().map(::undoAction).any { it }
+    }
+
+    private fun undoAction(action: String): Boolean {
         // Parse the action
         // Placement format: R{row}C{col}={value} or R{row}C{col}={value};{candidates}
         // Clear format: R{row}C{col}#{previousValue}
@@ -920,7 +932,11 @@ actual class GameEngine actual constructor() {
     private suspend fun apiRequest(endpoint: String, method: String, body: String? = null, abort: dynamic = null): String {
         val controller = abort ?: js("new AbortController()")
         // Slightly longer than the backend's 20s solver timeout
-        val timeout = window.setTimeout({ controller.abort() }, 30_000)
+        var timedOut = false
+        val timeout = window.setTimeout({
+            timedOut = true
+            controller.abort()
+        }, requestTimeoutMs)
         val init = js("({})")
         init.method = method
         init.signal = controller.signal
@@ -930,8 +946,10 @@ actual class GameEngine actual constructor() {
         }
         try {
             val response = window.fetch("$apiBaseUrl$endpoint", init.unsafeCast<RequestInit>()).await()
-            if (!response.ok) throw IllegalStateException("HTTP ${response.status} for $endpoint")
+            if (!response.ok) throw HttpFailure(response.status.toInt(), endpoint)
             return response.text().await()
+        } catch (e: Throwable) {
+            throw if (timedOut) TimedOut(endpoint) else e
         } finally {
             window.clearTimeout(timeout)
             // A caller-supplied controller may be reused for follow-up requests
@@ -1341,6 +1359,28 @@ data class GradePuzzleResponse(
     val searchTimeMs: Long = 0,
     val error: String? = null
 )
+
+/** The state of the hint search. Only [READY] and [NONE] are answers of the solver. */
+enum class HintStatus {
+    IDLE, LOADING, READY,
+    /** The solver answered, and knows no applicable technique. */
+    NONE,
+    OFFLINE, TIMEOUT, RATE_LIMITED, BUSY, FAILED,
+    /** The board changed or the player left before the answer came. */
+    INTERRUPTED,
+    /** The board changed since the answer came. */
+    STALE;
+
+    /** No answer was ever delivered, so trying again belongs to the same request. */
+    val undelivered: Boolean get() = this in setOf(OFFLINE, TIMEOUT, RATE_LIMITED, BUSY, FAILED, INTERRUPTED)
+}
+
+/** Joins changes that were made, and are undone, as one step. */
+const val STEP_SEPARATOR = "&"
+
+private class HttpFailure(val status: Int, endpoint: String) : Exception("HTTP $status for $endpoint")
+private class TimedOut(endpoint: String) : Exception("No answer in time from $endpoint")
+private class SearchFailure(reason: String?) : Exception(reason ?: "The search failed")
 
 // Local technique match info
 data class TechniqueMatchInfo(

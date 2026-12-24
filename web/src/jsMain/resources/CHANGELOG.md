@@ -1,3 +1,15 @@
+# v1.7.0 - 2026-12-24
+
+### Improvements
+- New Learn screen: a searchable guide to 35 solving techniques, with a short introduction to rows, columns, boxes and pencil marks. Find it in the menu, in Help, in a hint, or press L
+- Interactive lessons for ten techniques, from Naked Single to XYZ-Wing. Each shows on a real board what to look for, why it works, a common mistake and the exact move
+- Four practice positions for each of them. Choose your answer, submit it, and get specific feedback. Show why and Reveal help when you are stuck, and Mixed review combines the techniques you know
+- Your game waits while you learn: the board, notes, undo steps and clock are just as you left them. Practice never changes your statistics or streaks
+- New setting for step-by-step hints: first where to look, then the technique, the pattern and the move. Apply makes the move for you, and one Undo takes it back
+- Hints say why none arrived, such as no connection or too many requests, with a button to try again
+- Lessons and practice work offline once the game has loaded, in all 11 languages
+
+
 # v1.6.0 - 2026-12-24
 
 ### Improvements

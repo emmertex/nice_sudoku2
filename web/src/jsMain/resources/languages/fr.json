@@ -528,7 +528,6 @@
             "searching": "Recherche d’indices…",
             "none": "Aucun indice disponible",
             "noneDetail": "Résolvez d’abord d’autres cases",
-            "offline": "Les indices nécessitent une connexion au serveur d’indices. Tout le reste fonctionne hors ligne.",
             "found": "Indices trouvés : {{count}}",
             "explain": "Expliquer",
             "close": "Fermer les indices",
@@ -655,6 +654,319 @@
             "filter": "Avec signet",
             "empty": "Pas encore de signets. Utilisez le bouton de signet à côté d’un puzzle pour le retrouver ici.",
             "missing": "Ce puzzle n’est plus disponible"
+        },
+        "learn": {
+            "title": "Apprendre",
+            "intro": "Découvrez une technique, reconnaissez-la sur une vraie grille, puis entraînez-vous. Rien ici ne modifie vos parties ni vos statistiques.",
+            "guide": "Toutes les techniques",
+            "returnToGame": "Revenir à la partie",
+            "search": "Rechercher une technique",
+            "found": {
+                "one": "{{count}} technique",
+                "many": "{{count}} techniques",
+                "other": "{{count}} techniques"
+            },
+            "noneFound": "Aucune technique ne correspond à cette recherche.",
+            "basics": "Les bases",
+            "hasLesson": "Leçon et exercices",
+            "referenceOnly": "Pour consultation seulement, sans exercices",
+            "openLesson": "Leçon",
+            "practise": "S’entraîner",
+            "review": "Révision mixte",
+            "reviewDesc": "Des exercices sur les techniques que vous avez déjà vues ou travaillées, dans un ordre mélangé.",
+            "reviewEmpty": "Regardez un exemple jusqu’au bout ou résolvez un exercice, et sa technique fera partie de la révision mixte.",
+            "solvedAlone": "Par vous-même : {{done}} sur {{total}}",
+            "solvedHelped": "Avec de l’aide ou au deuxième essai : {{count}}",
+            "viewed": "Exemple vu",
+            "progressTitle": "Progression de l’apprentissage",
+            "progressNote": "« Par vous-même » signifie que votre première réponse était juste, sans aide. Cette progression est conservée uniquement dans ce navigateur, à part de vos statistiques. Effacer les statistiques ne la modifie pas.",
+            "reset": "Réinitialiser l’apprentissage",
+            "resetTitle": "Réinitialiser la progression de l’apprentissage ?",
+            "resetMessage": "Les exemples que vous avez vus et les exercices que vous avez résolus seront oubliés. Vos parties, statistiques, séries, signets et réglages restent tels quels.",
+            "resetDone": "La progression de l’apprentissage a été réinitialisée",
+            "incomplete": "Certaines données d’apprentissage n’ont pas pu être lues. Elles ont été conservées, mais ne sont pas comptées ici.",
+            "loading": "Chargement des leçons…",
+            "unavailable": "Les leçons n’ont pas pu être chargées. Vérifiez votre connexion.",
+            "retry": "Réessayer",
+            "stepLook": "Ce qu’il faut chercher",
+            "stepPattern": "Le motif",
+            "stepWhy": "Pourquoi ça marche",
+            "stepTrap": "Une erreur fréquente",
+            "stepMove": "Le coup",
+            "back": "Retour",
+            "next": "Suivant",
+            "resetExample": "Réinitialiser l’exemple",
+            "exercise": "Exercice {{number}} sur {{total}}",
+            "source": "Tiré du puzzle {{puzzle}} de {{author}}",
+            "howPlace": "Sélectionnez une cellule, choisissez son chiffre, puis touchez « Valider ».",
+            "howRemove": "Sélectionnez une cellule et choisissez les chiffres à en retirer. Touchez « Valider » quand vous les avez tous trouvés.",
+            "answer": "Votre réponse : {{value}}",
+            "answerEmpty": "Votre réponse : rien de choisi pour l’instant",
+            "submit": "Valider",
+            "clear": "Effacer",
+            "showWhy": "Pourquoi ?",
+            "reveal": "Révéler",
+            "tryAgain": "Réessayer",
+            "another": "Autre exemple",
+            "board": "Grille d’entraînement",
+            "legend": {
+                "title": "Sur la grille",
+                "area": "Zone : {{value}}",
+                "cover": "Concerné : {{value}}",
+                "pattern": "Motif : {{value}}",
+                "hinge": "Charnière : {{value}}",
+                "pincers": "Pinces : {{value}}",
+                "lookalike": "Ressemblant : {{value}}",
+                "place": "À placer : {{value}}",
+                "remove": "À retirer : {{value}}",
+                "digitsIn": "{{digits}} dans {{cells}}"
+            },
+            "cell": {
+                "pattern": "fait partie du motif",
+                "lookalike": "ne fait que ressembler au motif",
+                "place": "{{digit}} va ici",
+                "remove": "à retirer : {{digits}}",
+                "chosenPlace": "votre réponse : {{digit}}",
+                "chosenRemove": "marqué pour être retiré : {{digits}}"
+            }
+        },
+        "house": {
+            "row": "ligne {{number}}",
+            "column": "colonne {{number}}",
+            "box": "boîte {{number}}"
+        },
+        "move": {
+            "place": "Placez {{digit}} dans {{cells}}.",
+            "remove": "Retirez {{digit}} de {{cells}}."
+        },
+        "ask": {
+            "naked-single": "Dans la {{house}}, une cellule n’a plus qu’un seul candidat. Quel chiffre va dans quelle cellule ?",
+            "hidden-single": "Un chiffre n’a sa place que dans une seule cellule de la {{house}}. Quel chiffre va dans quelle cellule ?",
+            "pointing": "Dans la {{house}}, tous les candidats d’un même chiffre se trouvent sur une seule ligne ou colonne. Que peut-on retirer du reste de cette ligne ou colonne ?",
+            "claiming": "Dans la {{house}}, tous les candidats d’un même chiffre se trouvent dans une seule boîte. Que peut-on retirer du reste de cette boîte ?",
+            "naked-pair": "Deux cellules de la {{house}} forment une paire nue. Que peut-on retirer des autres cellules de la {{house}} ?",
+            "naked-triple": "Trois cellules de la {{house}} forment un triplet nu. Que peut-on retirer des autres cellules de la {{house}} ?",
+            "hidden-pair": "Deux chiffres de la {{house}} forment une paire cachée. Quels autres candidats peut-on retirer de ses deux cellules ?",
+            "x-wing": "Il y a un X-Wing pour le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
+            "xy-wing": "Un XY-Wing prouve que certaines cellules ne peuvent pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?",
+            "xyz-wing": "Un XYZ-Wing prouve que certaines cellules ne peuvent pas contenir le {{digit}}. De quelles cellules peut-on retirer le {{digit}} ?"
+        },
+        "feedback": {
+            "empty": "Sélectionnez d’abord une cellule et choisissez un chiffre.",
+            "filled": "Cette cellule est déjà remplie.",
+            "noCandidate": "{{digit}} n’est pas candidat dans {{cell}}.",
+            "alone": "Exact, et par vous-même.",
+            "correct": "Exact.",
+            "partial": "Juste jusqu’ici : {{found}} sur {{total}}. Cherchez le reste.",
+            "otherMove": "{{digit}} dans {{cell}} est un coup valable, mais il vient d’une autre technique : {{other}}. La question porte sur celle-ci : {{technique}}.",
+            "patternCell": "{{cell}} fait partie du motif et garde son {{digit}}.",
+            "notSeen": "{{cell}} ne voit pas toutes les cellules qu’elle devrait voir, donc son {{digit}} reste pour l’instant.",
+            "unprovenRemove": "Le motif demandé n’exclut pas le {{digit}} dans {{cell}}.",
+            "unprovenPlace": "La technique demandée ne mène pas au {{digit}} dans {{cell}}.",
+            "revealed": "Voici la réponse. Si vous la validez maintenant vous-même, l’exercice comptera comme résolu avec de l’aide."
+        },
+        "patterns": {
+            "nakedSingle": "{{cells}} n’a plus qu’un seul candidat : {{digits}}.",
+            "nakedSingleStart": "{{cells}} n’a plus qu’un seul candidat.",
+            "hiddenSingle": "{{house}} : le {{digits}} n’a sa place que dans {{cells}}. Peu importe que cette cellule ait d’autres candidats.",
+            "hiddenSingleStart": "{{house}} : il manque encore les chiffres {{missing}}. L’un d’eux n’a sa place que dans une seule cellule.",
+            "pointing": "{{house}} : tous les candidats {{digits}} sont dans {{cells}}. Ces cellules se trouvent toutes aussi dans la {{cover}}.",
+            "claiming": "{{house}} : tous les candidats {{digits}} sont dans {{cells}}. Ces cellules se trouvent toutes aussi dans la {{cover}}.",
+            "nakedSubset": "{{house}} : les cellules {{cells}} n’ont pas d’autres candidats que {{digits}}. Il y a autant de cellules que de chiffres.",
+            "hiddenSubset": "{{house}} : les chiffres {{digits}} n’ont leur place que dans {{cells}}. Il y a autant de cellules que de chiffres.",
+            "fish": "{{houses}} : tous les candidats {{digits}} sont dans {{cells}}. Ces cellules se trouvent toutes aussi dans ces maisons : {{covers}}.",
+            "xyWing": "La charnière {{hinge}} peut contenir {{x}} ou {{y}}. Elle voit les deux pinces : {{pincer1}} avec {{x}} et {{z}}, et {{pincer2}} avec {{y}} et {{z}}.",
+            "xyzWing": "La charnière {{hinge}} peut contenir {{x}}, {{y}} ou {{z}}. Elle voit les deux pinces : {{pincer1}} avec {{x}} et {{z}}, et {{pincer2}} avec {{y}} et {{z}}."
+        },
+        "progressive": {
+            "setting": "Indices pas à pas",
+            "settingDesc": "Dévoiler un indice peu à peu plutôt que d’un seul coup",
+            "off": "Désactivé",
+            "offDesc": "Les indices s’ouvrent selon le choix fait dans « Détail des indices ».",
+            "on": "Activé",
+            "onDesc": "Touchez « Indice » pour voir où regarder. « M’en dire plus » nomme ensuite la technique, explique le motif et montre enfin le coup. Vous pouvez vous arrêter ou revenir en arrière à tout moment. Rien ne change sur la grille tant que vous ne touchez pas « Appliquer ». Toutes les étapes réunies comptent pour un seul indice.",
+            "area": "Où regarder",
+            "technique": "La technique",
+            "pattern": "Le motif",
+            "move": "Le coup",
+            "areaText": "Regardez bien la {{house}}. La prochaine étape passe par là.",
+            "wholeBoard": "La prochaine étape concerne plusieurs parties de la grille.",
+            "skipped": "Les cellules de ce motif ne peuvent pas être expliquées une à une ici. L’étape suivante montre le coup.",
+            "notInGuide": "Cette technique n’est pas traitée dans le guide.",
+            "more": "M’en dire plus",
+            "less": "Étape précédente",
+            "tryIt": "À moi d’essayer",
+            "lesson": "Voir la leçon",
+            "apply": "Appliquer",
+            "applyDesc": "Joue exactement ce coup. « Annuler » le retire en une seule fois.",
+            "applied": "Indice appliqué. « Annuler » le retire en une seule fois.",
+            "outdated": "La grille a changé, cet indice n’a donc pas été appliqué."
+        },
+        "hintStatus": {
+            "offline": "Le serveur d’indices est injoignable. Tout le reste fonctionne hors ligne.",
+            "timeout": "Le serveur d’indices a mis trop de temps à répondre.",
+            "rateLimited": "Trop de demandes d’indices en peu de temps. Attendez une minute avant de réessayer.",
+            "busy": "Le serveur d’indices est surchargé. Réessayez dans un instant.",
+            "failed": "Le serveur d’indices n’a pas pu trouver d’indice pour cette grille.",
+            "interrupted": "La recherche a été arrêtée avant l’arrivée d’un indice.",
+            "stale": "La grille a changé depuis la demande de cet indice.",
+            "simpleOnly": "Seuls les indices simples trouvés sur cet appareil sont affichés.",
+            "retry": "Réessayer",
+            "again": "Nouvel indice"
+        },
+        "guide": {
+            "naked-single": {
+                "name": "Single nu",
+                "summary": "Une cellule n’a plus qu’un seul candidat, donc ce chiffre va là."
+            },
+            "hidden-single": {
+                "name": "Single caché",
+                "summary": "Un chiffre n’a sa place que dans une seule cellule d’une ligne, d’une colonne ou d’une boîte. Il va donc là, quels que soient les autres candidats de la cellule."
+            },
+            "pointing": {
+                "name": "Candidats pointeurs",
+                "summary": "Dans une boîte, un chiffre est limité à une seule ligne ou colonne. On peut le retirer du reste de cette ligne ou colonne."
+            },
+            "claiming": {
+                "name": "Candidats revendicateurs",
+                "summary": "Dans une ligne ou une colonne, un chiffre est limité à une seule boîte. On peut le retirer du reste de cette boîte."
+            },
+            "naked-pair": {
+                "name": "Paire nue",
+                "summary": "Deux cellules d’une maison ont les deux mêmes candidats et rien d’autre. Les autres cellules de la maison perdent ces deux chiffres."
+            },
+            "naked-triple": {
+                "name": "Triplet nu",
+                "summary": "Trois cellules d’une maison n’ont que trois chiffres à elles trois. Les autres cellules de la maison perdent ces chiffres."
+            },
+            "hidden-pair": {
+                "name": "Paire cachée",
+                "summary": "Deux chiffres n’ont leur place que dans les deux mêmes cellules d’une maison. Ces cellules perdent tous leurs autres candidats."
+            },
+            "hidden-triple": {
+                "name": "Triplet caché",
+                "summary": "Trois chiffres n’ont leur place que dans les trois mêmes cellules d’une maison. Ces cellules perdent tous leurs autres candidats."
+            },
+            "naked-quadruple": {
+                "name": "Quadruplet nu",
+                "summary": "Quatre cellules d’une maison n’ont que quatre chiffres à elles quatre. Les autres cellules de la maison perdent ces chiffres."
+            },
+            "hidden-quadruple": {
+                "name": "Quadruplet caché",
+                "summary": "Quatre chiffres n’ont leur place que dans les quatre mêmes cellules d’une maison. Ces cellules perdent tous leurs autres candidats."
+            },
+            "x-wing": {
+                "name": "X-Wing",
+                "summary": "Dans deux lignes, un chiffre est limité aux deux mêmes colonnes. On peut le retirer du reste de ces colonnes. Les lignes et les colonnes peuvent échanger leurs rôles."
+            },
+            "skyscraper": {
+                "name": "Gratte-ciel (Skyscraper)",
+                "summary": "Deux lignes ont chacune deux places pour un chiffre, et une place de chacune se trouve dans la même colonne. Au moins une des deux autres extrémités contient le chiffre, donc les cellules qui voient les deux extrémités le perdent. Les lignes et les colonnes peuvent échanger leurs rôles."
+            },
+            "two-string-kite": {
+                "name": "Cerf-volant (Two-String Kite)",
+                "summary": "Une ligne et une colonne ont chacune deux places pour un chiffre, et une place de chacune se trouve dans la même boîte. Au moins une des deux extrémités éloignées contient le chiffre, donc la cellule qui voit les deux le perd."
+            },
+            "finned-x-wing": {
+                "name": "X-Wing à nageoire",
+                "summary": "Un X-Wing avec des candidats en plus, la nageoire, dans une seule boîte. Seules les cellules qui perdraient le chiffre par le X-Wing et qui voient aussi toute la nageoire le perdent."
+            },
+            "sashimi-x-wing": {
+                "name": "X-Wing Sashimi",
+                "summary": "Un X-Wing à nageoire dont un coin, à côté de la nageoire, n’a pas le candidat. Les éliminations restent sûres pour les cellules qui voient toute la nageoire."
+            },
+            "simple-colouring": {
+                "name": "Simple Coloring",
+                "summary": "Quand un chiffre n’a que deux places dans une maison, celles-ci sont liées. Ces liens forment une chaîne, coloriée en alternant deux couleurs. L’une des couleurs est vraie. Une cellule qui voit les deux couleurs perd le chiffre."
+            },
+            "unique-rectangle": {
+                "name": "Rectangle unique",
+                "summary": "Quatre cellules réparties sur deux lignes, deux colonnes et deux boîtes ne doivent pas finir avec seulement les deux mêmes chiffres, car le puzzle aurait deux solutions. Cela ne vaut que pour les puzzles à solution unique."
+            },
+            "bug": {
+                "name": "BUG",
+                "summary": "Si presque toutes les cellules vides ont deux candidats, un seul candidat en plus empêche une grille à deux solutions : il est donc forcément vrai. Cela ne vaut que pour les puzzles à solution unique."
+            },
+            "xy-wing": {
+                "name": "XY-Wing",
+                "summary": "Une charnière à deux candidats voit deux pinces, qui ont en commun un troisième chiffre. Les cellules qui voient les deux pinces perdent ce chiffre."
+            },
+            "w-wing": {
+                "name": "W-Wing",
+                "summary": "Deux cellules ont les deux mêmes candidats et sont reliées par deux places pour l’un de ces chiffres. Les cellules qui voient les deux perdent l’autre chiffre."
+            },
+            "empty-rectangle": {
+                "name": "Rectangle vide",
+                "summary": "Dans une boîte, un chiffre est limité à une ligne et une colonne. Avec une autre ligne ou colonne qui a deux places pour ce chiffre, cela permet de le retirer d’une cellule de plus."
+            },
+            "swordfish": {
+                "name": "Swordfish",
+                "summary": "Dans trois lignes, un chiffre est limité aux trois mêmes colonnes. On peut le retirer du reste de ces colonnes. Les lignes et les colonnes peuvent échanger leurs rôles."
+            },
+            "finned-swordfish": {
+                "name": "Swordfish à nageoire",
+                "summary": "Un Swordfish avec des candidats en plus, la nageoire, dans une seule boîte. Seules les cellules qui perdraient le chiffre par le Swordfish et qui voient aussi toute la nageoire le perdent."
+            },
+            "xyz-wing": {
+                "name": "XYZ-Wing",
+                "summary": "Une charnière à trois candidats voit deux pinces, et un chiffre est présent dans les trois cellules. Seules les cellules qui voient la charnière et les deux pinces perdent ce chiffre."
+            },
+            "x-cycles": {
+                "name": "X-Cycles",
+                "summary": "Les liens d’un même chiffre alternent entre forts et faibles le long d’une boucle. Selon la façon dont la boucle se referme, un candidat est placé ou retiré."
+            },
+            "xy-chain": {
+                "name": "XY-Chain",
+                "summary": "Une chaîne de cellules à deux candidats chacune. Si elle commence et finit par le même chiffre, au moins une des extrémités le contient, donc les cellules qui voient les deux extrémités le perdent."
+            },
+            "wxyz-wing": {
+                "name": "WXYZ-Wing et ailes plus grandes",
+                "summary": "Quatre cellules ou plus se partagent autant de chiffres, et un seul de ces chiffres n’est pas limité à des cellules qui se voient entre elles. Les cellules qui voient toutes les places de ce chiffre le perdent."
+            },
+            "jellyfish": {
+                "name": "Jellyfish",
+                "summary": "Dans quatre lignes, un chiffre est limité aux quatre mêmes colonnes. On peut le retirer du reste de ces colonnes. Les lignes et les colonnes peuvent échanger leurs rôles, et une nageoire est possible."
+            },
+            "medusa": {
+                "name": "3D Medusa",
+                "summary": "Un coloriage sur plusieurs chiffres : les cellules à deux candidats relient les chiffres entre eux. L’une des deux couleurs est vraie, et les contradictions ou les cellules qui voient les deux couleurs permettent des éliminations."
+            },
+            "franken-fish": {
+                "name": "Poissons Franken et Mutant",
+                "summary": "Des poissons qui utilisent des boîtes en plus des lignes et des colonnes. Le chiffre est retiré des maisons de couverture, en dehors du motif."
+            },
+            "aic": {
+                "name": "Alternating Inference Chain",
+                "summary": "Une chaîne de liens forts et faibles entre candidats, à travers cellules et chiffres. Au moins une de ses extrémités est vraie, donc on retire ce qui contredit les deux extrémités."
+            },
+            "almost-locked-sets": {
+                "name": "Ensembles presque verrouillés (ALS)",
+                "summary": "Des groupes de cellules qui ont un chiffre de plus que de cellules. Reliés par un chiffre qu’un seul des groupes peut contenir, ils excluent un autre chiffre présent dans les deux."
+            },
+            "sue-de-coq": {
+                "name": "Sue de Coq",
+                "summary": "Au croisement d’une boîte et d’une ligne ou colonne, quelques cellules partagent leurs chiffres avec un groupe de la ligne ou colonne et un groupe de la boîte. Les chiffres de chaque groupe sont retirés du reste de sa maison."
+            },
+            "forcing-chains": {
+                "name": "Chaînes de forçage",
+                "summary": "On suit pas à pas chaque chiffre possible d’une cellule, ou chaque place possible d’un chiffre. Ce qui se produit dans tous les cas est forcément vrai."
+            },
+            "nishio": {
+                "name": "Nishio",
+                "summary": "On suppose qu’un candidat est vrai. Si cela mène à une contradiction, on retire ce candidat."
+            }
+        },
+        "families": {
+            "singles": "Singles",
+            "locked": "Lignes, colonnes et boîtes",
+            "subsets": "Paires, triplets et quadruplets",
+            "fish": "Poissons",
+            "single_digit": "Motifs à un seul chiffre",
+            "wings": "Ailes (Wings)",
+            "colouring": "Coloriage",
+            "uniqueness": "Unicité",
+            "chains": "Chaînes",
+            "sets": "Ensembles"
         }
     },
     "hints": {

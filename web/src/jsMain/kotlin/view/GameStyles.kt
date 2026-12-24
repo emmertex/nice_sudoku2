@@ -189,7 +189,7 @@ internal val GAME_STYLES = """
     .hint-sidebar-header, .explanation-view-header { display: flex; align-items: center; gap: 8px; }
     .hint-card-header { display: flex; align-items: center; gap: 4px; }
     .hint-title { flex: 1; min-width: 0; font-size: 0.95rem; line-height: 1.25; font-weight: 700; color: rgb(var(--colour-text-primary)); }
-    .hint-card .hint-title { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .hint-card .hint-title, .stepped .hint-title { display: flex; flex-direction: column; align-items: center; text-align: center; }
     .hint-count, .hint-position, .step-indicator { font-size: 0.8rem; font-weight: 500; color: rgba(var(--colour-text-primary), 0.8); }
     .hint-sidebar .hint-position { flex: 1; text-align: center; }
     .hint-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 3px; }
@@ -330,6 +330,100 @@ internal val GAME_STYLES = """
     .category-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 10px; font-size: 0.88rem; }
     .category-progress .bar { flex: 1 1 5rem; margin: 0; }
 
+    /* ---- Learn: guide, lessons and practice ---- */
+    .learn { width: min(100%, 1240px); }
+    .learn .section { background: rgba(var(--colour-bg-tertiary), 0.1); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .learn[data-screen="learn"] > * { max-width: 760px; margin-inline: auto; }
+    .learn .header h1 { overflow-wrap: anywhere; }
+    .learn p { font-size: 0.92rem; line-height: 1.5; }
+    .learn [hidden] { display: none; }
+    .learn-intro { margin-bottom: 14px; }
+    .learn-btn { min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-align: center; cursor: pointer; background: rgba(var(--colour-accent-desat), var(--colour-btn-opacity)); color: rgb(var(--colour-text-primary)); }
+    .learn-btn:hover { background: rgba(var(--colour-accent-desat), var(--colour-btn-hover-opacity)); }
+    .learn-btn.main { background: rgb(var(--colour-accent-primary)); color: rgb(var(--colour-accent-primary-text)); }
+    .learn-btn.disabled { cursor: default; background: transparent; color: rgba(var(--colour-text-primary), 0.5); box-shadow: inset 0 0 0 1px rgba(var(--colour-text-primary), 0.25); }
+    .learn-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .learn-basics summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
+    .learn-basics summary::before { content: "+"; width: 1.4em; font-size: 1.2rem; font-weight: 700; }
+    .learn-basics[open] summary::before { content: "−"; }
+    .learn .section.learn-basics h2 { margin: 0; }
+    .learn-basics h3 { margin: 10px 0 2px; font-size: 0.95rem; }
+    .learn-review { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+    .learn-review > div { flex: 1 1 14rem; min-width: 0; }
+    .learn-search { margin-bottom: 14px; }
+    .learn-search label { display: block; margin-bottom: 4px; font-size: 0.92rem; font-weight: 600; }
+    .learn-search input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1.5px solid rgba(var(--colour-text-primary), 0.5); border-radius: 8px; font: inherit; font-size: 1rem; background: rgba(var(--colour-bg-primary), 0.4); color: rgb(var(--colour-text-primary)); }
+    .learn-found { margin-top: 4px; font-size: 0.85rem; }
+    .learn-tier h2 .category { padding: 2px 10px; border-radius: 4px; font-size: 0.85rem; }
+    .learn-family h3 { margin: 12px 0 0; font-size: 0.85rem; font-weight: 600; color: rgba(var(--colour-text-primary), 0.82); }
+    .learn-family ul { list-style: none; }
+    .learn-family > ul > li { padding: 10px 0; border-top: 1px solid rgba(var(--colour-text-primary), 0.18); display: flex; flex-direction: column; gap: 5px; }
+    .learn-family h3 + ul { margin-top: 4px; }
+    .learn-family h4 { font-size: 1.02rem; }
+    .learn-family h4:focus { outline: 3px solid rgb(var(--colour-focus)); outline-offset: 2px; }
+    .learn-english { margin-inline-start: 8px; font-size: 0.82rem; font-weight: 400; color: rgba(var(--colour-text-primary), 0.82); }
+    .learn .learn-kind { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: rgba(var(--colour-text-primary), 0.85); }
+    .learn-counts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.82rem; }
+    .learn-counts li { display: flex; align-items: center; gap: 4px; }
+    .learn-progress p { margin-bottom: 10px; }
+
+    .learn-stage {
+        --board-size: min(100vw - 24px, 560px); --u: calc(var(--board-size) / ${BoardGeometry.SIZE});
+        display: grid; justify-content: center; gap: 10px 20px; grid-template-columns: minmax(0, var(--board-size));
+    }
+    .learn-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .learn-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .learn-nav .learn-btn { min-width: 0; }
+    .learn-text h2 { margin-bottom: 2px; font-size: 1.02rem; }
+    .learn-compare { margin-top: 8px; padding-inline-start: 10px; border-inline-start: 3px solid rgb(var(--colour-accent-primary)); }
+    .learn-legend { padding: 8px 12px; border-radius: 8px; background: rgba(var(--colour-cell), 0.17); font-size: 0.86rem; line-height: 1.5; }
+    .learn-legend h3 { font-size: 0.86rem; }
+    .learn-legend ul { padding-inline-start: 1.1em; }
+    .learn .learn-source, .learn .learn-how, .learn .learn-count { font-size: 0.82rem; color: rgba(var(--colour-text-primary), 0.85); }
+    .learn .learn-question { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+    .learn .learn-answer { font-weight: 600; }
+    .learn-feedback { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(var(--colour-cell), 0.2); box-shadow: inset 0 0 0 2px rgba(var(--colour-text-primary), 0.55); }
+    .learn-feedback.right { box-shadow: inset 0 0 0 2px rgb(var(--colour-accent-success)); }
+    .learn-stage .num-btn.disabled { color: rgba(var(--colour-text-primary), 0.45); background: rgba(var(--colour-accent-desat), 0.07); }
+    /* Beside the board where there is room for both */
+    @media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
+        .learn-stage { --board-size: clamp(240px, min(100dvh - 86px, 100vw - 390px), 640px); grid-template-columns: var(--board-size) minmax(0, 500px); }
+        .learn-board { grid-row: 1 / span 2; }
+        .practice { grid-template-rows: auto 1fr; }
+        .practice .learn-board { grid-column: 1; }
+        .practice .learn-ask, .practice .learn-panel { grid-column: 2; }
+    }
+    @media (min-width: 600px) and (max-height: 520px) {
+        .learn .header { margin-bottom: 6px; }
+        .learn { padding-top: calc(4px + env(safe-area-inset-top)); }
+        .learn-stage { --board-size: clamp(240px, min(100dvh - 64px, 100vw - 330px), 640px); }
+    }
+
+    /* Each kind of mark has an outline or shape of its own, so that none depends on colour */
+    .learn-board .cell { cursor: default; }
+    .learn-stage.practice .learn-board .cell { cursor: pointer; }
+    .cell.mark-area { background: rgba(var(--colour-accent-info), 0.22); }
+    .cell.mark-cover { background-image: repeating-linear-gradient(45deg, rgba(var(--colour-text-primary), 0.13), rgba(var(--colour-text-primary), 0.13) 2px, transparent 2px, transparent 7px); }
+    .cell.mark-pattern::before, .cell.mark-place::before, .cell.mark-lookalike::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: max(2px, calc(var(--u) * 5)) solid rgb(var(--colour-accent-info)); }
+    .cell.mark-place::before { border: max(3px, calc(var(--u) * 8)) double rgb(var(--colour-accent-success)); }
+    .cell.mark-lookalike::before { border-style: dashed; border-color: rgb(var(--colour-accent-warning)); }
+    .candidate.mark-pattern { font-weight: 700; border-radius: 50%; color: rgb(var(--colour-accent-info-text)); background: rgb(var(--colour-accent-info)); }
+    .candidate.mark-lookalike { font-weight: 700; border-radius: 50%; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgb(var(--colour-accent-warning)); }
+    .candidate.mark-place { font-weight: 700; border-radius: 50%; color: rgb(var(--colour-accent-success-text)); background: rgb(var(--colour-accent-success)); outline: max(1px, calc(var(--u) * 2)) solid rgb(var(--colour-text-primary)); }
+    .candidate.mark-remove { font-weight: 700; border-radius: 0; color: rgb(var(--colour-accent-error-text)); background: rgb(var(--colour-accent-error)); text-decoration: line-through; text-decoration-thickness: max(1px, calc(var(--u) * 2)); }
+
+    .candidate.chosen { outline: max(1px, calc(var(--u) * 4)) solid rgb(var(--colour-text-primary)); }
+
+    /* Step-by-step hints and what is said about a search that failed */
+    .stepped-nav .learn-btn { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+    .game:has(.stepped) .cell.hint-region-highlight:not(.selected) { background: rgba(var(--colour-accent-info), 0.28); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgb(var(--colour-accent-info)); }
+    .hint-stage { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-bottom: 8px; border-bottom: 1px solid rgba(var(--colour-text-primary), 0.2); }
+    .hint-note { font-size: 0.82rem; line-height: 1.4; color: rgba(var(--colour-text-primary), 0.85); }
+    .hint-problem { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; font-size: 0.9rem; line-height: 1.45; text-align: center; }
+    .lesson-link { align-self: flex-start; }
+    .learn-help h3 { margin-top: 12px; }
+    .learn-help .learn-btn { margin-top: 8px; }
+
     .bookmark-btn.on { color: rgb(var(--colour-accent-primary)); }
     .puzzle-details-section .bookmark-btn, .info-bookmark { margin-bottom: 10px; }
     .info-bookmark { text-align: center; }
@@ -359,6 +453,11 @@ internal val GAME_STYLES = """
         *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
     @media (forced-colors: active) {
+        .learn-btn { border: 1px solid ButtonBorder; }
+        .learn-btn.disabled { color: GrayText; border-color: GrayText; }
+        .learn-btn.main:not(.disabled) { outline: 2px solid Highlight; outline-offset: -3px; }
+        .cell.mark-area { border: 2px solid CanvasText; }
+        .candidate.mark-pattern, .candidate.mark-lookalike, .candidate.mark-place, .candidate.mark-remove { forced-color-adjust: none; }
         .cell, .tool, .num-btn, .action-btn, .mode-btn { border: 1px solid ButtonBorder; }
         .cell.selected, .tool.active, .num-btn.primary, .action-btn.active, .mode-btn.active, .hint-item.selected, .preset-card.active { outline: 3px solid Highlight; outline-offset: -3px; }
         .sudoku-grid-container::before, .sudoku-grid-container::after { border-color: CanvasText; }

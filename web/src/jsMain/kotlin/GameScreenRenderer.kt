@@ -18,12 +18,15 @@ internal fun SudokuApp.renderGameScreen() {
 
     val paused = isPaused && trackPlayTime
     val hints = if (showHints) gameEngine.getHints() else emptyList()
-    currentHintList = hints  // Cache for event delegation
-    val selectedHint = hints.getOrNull(selectedHintIndex)
+    val stepped = steppedHint()
+    currentHintList = if (stepped == null) hints else emptyList()  // Cache for event delegation
+    val selectedHint = if (stepped == null) hints.getOrNull(selectedHintIndex) else null
+    val boardHint = if (stepped == null) selectedHint else stepped.boardHint(hintStage)
     val sidebar = currentLayout().hintSidebar
     renderedSidebar = sidebar
     // The card always explains the selected hint; the sidebar lists the hints until one is opened
-    val step = selectedHint?.takeIf { showExplanation || !sidebar }?.explanationSteps?.getOrNull(explanationStepIndex)
+    val step = if (stepped != null) stepped.boardStep(hintStage)
+        else selectedHint?.takeIf { showExplanation || !sidebar }?.explanationSteps?.getOrNull(explanationStepIndex)
 
     appRoot.append {
         div("game-wrapper") {
@@ -46,13 +49,13 @@ internal fun SudokuApp.renderGameScreen() {
                                     for (col in 0..8) {
                                         val index = row * 9 + col
                                         if (paused) div("cell")
-                                        else renderCell(this@renderGameScreen, index, grid.getCell(index), index in highlighted, grid, selectedHint, step)
+                                        else renderCell(this@renderGameScreen, index, grid.getCell(index), index in highlighted, grid, boardHint, step)
                                     }
                                 }
                             }
                         }
-                        if (!paused && selectedHint != null && selectedHint.lines.isNotEmpty()) {
-                            renderChainLinesSvg(this@renderGameScreen, selectedHint, step)
+                        if (!paused && boardHint != null && boardHint.lines.isNotEmpty()) {
+                            renderChainLinesSvg(this@renderGameScreen, boardHint, step)
                         }
                         if (paused) pauseOverlay(this@renderGameScreen)
                     }
@@ -66,7 +69,8 @@ internal fun SudokuApp.renderGameScreen() {
                 }
 
                 if (showHints && !paused) {
-                    if (sidebar) renderHintSidebar(this@renderGameScreen, hints, selectedHint)
+                    if (stepped != null) renderSteppedHint(this@renderGameScreen, stepped, hints.size, sidebar)
+                    else if (sidebar) renderHintSidebar(this@renderGameScreen, hints, selectedHint)
                     else renderHintCard(this@renderGameScreen, hints, selectedHint)
                 }
             }

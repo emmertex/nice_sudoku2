@@ -45,7 +45,7 @@ internal fun SudokuApp.clearToast() {
     }
 }
 
-internal const val APP_VERSION = "v1.6.0"
+internal const val APP_VERSION = "v1.7.0"
 
 internal fun SudokuApp.loadChangelog() {
     changelogLoading = true

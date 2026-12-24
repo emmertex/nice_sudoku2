@@ -203,6 +203,8 @@ internal fun SudokuApp.renderButtonHelpModal() {
 
                 }
 
+                learnHelp(this@renderButtonHelpModal)
+
                 // Link to full help modal
                 div("help-section link-section") {
                     p("help-link-text") {

@@ -51,6 +51,7 @@ internal fun SudokuApp.renderSettings() {
                         onClickFunction = { open(); render() }
                     }
                     entry("ui.settings.puzzles") { currentScreen = AppScreen.PUZZLE_BROWSER }
+                    entry("ui.learn.title") { openLearn() }
                     entry("ui.progress.title") { currentScreen = AppScreen.PROGRESS }
                     entry("ui.settings.importExport") { currentScreen = AppScreen.IMPORT_EXPORT }
                     entry("ui.presets.title") { offerPresets() }
@@ -122,6 +123,15 @@ internal fun SudokuApp.renderSettings() {
                 render()
             }
 
+            setting("ui.progressive.setting", progressiveHints, listOf(
+                Choice(false, "ui.progressive.off"), Choice(true, "ui.progressive.on")
+            )) {
+                progressiveHints = it
+                GameStateManager.setProgressiveHints(it)
+                closeHints()  // An explanation that is already open would otherwise start over at another point
+                render()
+            }
+
             setting("ui.settings.mistakeDetection", mistakeDetectionMode, listOf(
                 Choice(MistakeDetectionMode.OFF, "ui.settings.off"),
                 Choice(MistakeDetectionMode.PLACEMENT, "ui.settings.placement"),
@@ -182,16 +192,23 @@ internal fun SudokuApp.renderSettings() {
 }
 
 /** The top of every screen but the game: a way back, and the heading that takes focus when the screen opens. */
-internal fun FlowContent.screenHeader(titleKey: String, backKey: String, back: () -> Unit) {
+internal fun FlowContent.screenHeader(titleKey: String, backKey: String, back: () -> Unit) =
+    header(localized(titleKey), localized(backKey), null, back)
+
+/** The same for a [title] that is already localized. [key] lets focus be sent to the heading. */
+internal fun FlowContent.titledHeader(title: String, key: String?, back: () -> Unit) = header(title, localized("ui.settings.back"), key, back)
+
+private fun FlowContent.header(title: String, backLabel: String, key: String?, back: () -> Unit) {
     header("header") {
         button(classes = "back-btn", type = ButtonType.button) {
             attributes["data-key"] = "back"
-            +localized(backKey)
+            +backLabel
             onClickFunction = { back() }
         }
         h1 {
             attributes["tabindex"] = "-1"
-            +localized(titleKey)
+            if (key != null) attributes["data-key"] = key
+            +title
         }
     }
 }

@@ -34,6 +34,8 @@ internal enum class Icon(internal val shapes: String) {
     /** Begun but not finished. */
     HALF("<circle cx='12' cy='12' r='7'/><path d='M12 5a7 7 0 0 1 0 14z' fill='currentColor'/>"),
     RING("<circle cx='12' cy='12' r='3.5'/>"),
+    /** An open book. */
+    LEARN("<path d='M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13'/>"),
     CLOCK("<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>")
 }
 

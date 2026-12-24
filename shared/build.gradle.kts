@@ -51,3 +51,12 @@ kotlin {
 
     }
 }
+
+// Writes the practice positions of the Learn screen: ./gradlew :shared:generateExercises
+// Published positions keep their IDs and boards; see DEVELOPMENT.md before replacing the file.
+tasks.register<JavaExec>("generateExercises") {
+    val test = kotlin.jvm().compilations.getByName("test")
+    classpath = test.output.allOutputs + test.runtimeDependencyFiles!!
+    mainClass.set("domain.learn.GenerateExercisesKt")
+    args = listOfNotNull(rootDir.resolve("web/src/jsMain/resources").path, project.findProperty("outputFile") as String?)
+}

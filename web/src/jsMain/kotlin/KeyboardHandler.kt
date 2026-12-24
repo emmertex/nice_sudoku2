@@ -21,11 +21,15 @@ class KeyboardHandler {
             if (app.hasOpenModal()) return false
             // Handle Escape - always works regardless of screen
             if (key.lowercase() == "escape") {
-                if (app.showExplanation) {
+                if (app.currentScreen == AppScreen.GAME && app.showExplanation) {
                     app.showExplanation = false
                     app.explanationStepIndex = 0
                     app.focusRequest = "hints"
                     app.render()
+                    return true
+                }
+                if (app.currentScreen == AppScreen.LEARN) {
+                    app.learnBack()
                     return true
                 }
                 if (app.currentScreen != AppScreen.GAME) {
@@ -62,6 +66,7 @@ class KeyboardHandler {
                     return app.handleCalendarKey(key, document.activeElement?.getAttribute("data-key")?.takeIf { it.startsWith("day-") }?.removePrefix("day-"))
                 }
                 AppScreen.PROGRESS -> return false
+                AppScreen.LEARN -> return app.handleLearnKey(key, ctrlKey || metaKey, shiftKey, altKey)
             }
             return false
         }
@@ -237,6 +242,13 @@ class KeyboardHandler {
                     if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
                         // S: Open statistics
                         app.openScreen(AppScreen.PROGRESS)
+                        return true
+                    }
+                }
+                "l" -> {
+                    if (!ctrlKey && !shiftKey && !altKey && !metaKey) {
+                        // L: Open the technique guide
+                        app.openLearn()
                         return true
                     }
                 }

@@ -53,6 +53,7 @@ class SudokuApp {
     internal var marksDisplay = GameStateManager.getMarksDisplay()
     internal var marksRevealed = false  // Hidden pencil marks were just edited, so show them for now
     internal var guidedHints = GameStateManager.getGuidedHints()
+    internal var progressiveHints = GameStateManager.getProgressiveHints()
     internal var selectedNumbers1: MutableSet<Int> = mutableSetOf()  // Selected numbers (light blue)
     internal var multiSelectAction: MultiSelectAction = MultiSelectAction.CLEAR_SELECTED
     
@@ -68,6 +69,10 @@ class SudokuApp {
     internal var showExplanation = false  // Whether explanation overlay is visible
     internal var explanationStepIndex: Int = 0  // Current step in explanation
     
+    // Hints revealed step by step
+    internal var hintStage = HintStage.AREA
+    internal var preparedHint: SteppedHint? = null
+
     // Interactive chain highlighting state
     internal var highlightedLinkIndex: Int? = null  // Index of link being highlighting (for SVG line)
     internal var highlightedNodeCell: Int? = null  // Cell index being highlighted from notation
@@ -121,6 +126,7 @@ class SudokuApp {
     internal var dailySelected: CivilDate? = null  // Null follows today
     internal var dailyMonth: CivilDate? = null     // First day of the month on show; null for that of the selected date
     internal var progressSource = ResultSource.LIBRARY
+    internal val learn = LearnState()
     internal val awaited = mutableSetOf<Pair<DifficultyCategory, AppScreen>>()  // Screens waiting for part of the library
 
     // Timer update interval
@@ -304,6 +310,7 @@ class SudokuApp {
 
     internal fun render() {
         val focusState = captureFocus()
+        val scrolled = scrollPosition()
         renderedToday = today()
         appRoot.innerHTML = ""
         
@@ -319,6 +326,7 @@ class SudokuApp {
             AppScreen.SETTINGS -> renderSettings()
             AppScreen.DAILY -> renderDaily()
             AppScreen.PROGRESS -> renderProgress()
+            AppScreen.LEARN -> renderLearn()
         }
         if (currentScreen != AppScreen.GAME) {
             document.title = "Nice Sudoku"
@@ -387,6 +395,8 @@ class SudokuApp {
             watchLayout()
             announceMode()
         }
+        // Redrawn in place, for example after a choice: stay where the player was reading
+        if (scrolled.first == scrollPosition().first) appRoot.firstElementChild?.scrollTop = scrolled.second
         restoreFocus(focusState)
 
         // Tick while a game is being played; a completed game's time is final
@@ -396,6 +406,9 @@ class SudokuApp {
             stopTimer()
         }
     }
+
+    /** The screen on show and how far it is scrolled. */
+    private fun scrollPosition(): Pair<String?, Double> = appRoot.firstElementChild.let { it?.getAttribute("data-screen") to (it?.scrollTop ?: 0.0) }
 
     /** Fit the board again. The hints are only drawn anew if they have to move between the sidebar and the card. */
     private fun refit() {
@@ -446,6 +459,7 @@ class SudokuApp {
     internal fun pauseGame() {
         if (!trackPlayTime || isPaused || currentGame == null || isGameCompleted()) return
         
+        stopHintSearch()
         isPaused = true  // Before saving, so no new segment is opened
         saveCurrentState(passive = true)
         focusRequest = "resume"

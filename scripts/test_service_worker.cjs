@@ -31,10 +31,13 @@ function request(path, options = {}) {
   assert.equal(request('/health'), undefined);
   assert.equal(request('/index.html', { method: 'POST' }), undefined);
   assert.equal((await request('/index.html')).tag, 'fresh');
+  assert.equal((await request('/learn/en.json')).tag, 'fresh');
   offline = true;
   assert.equal((await request('/index.html')).tag, 'fresh');
   assert.equal((await request('/de/', { mode: 'navigate' })).tag, 'precache');
   assert(entries.has('/languages/de.json'));
   assert(entries.has('/puzzles/easy.json'));
+  // Lessons are there offline before Learn was ever opened
+  assert(entries.has('/learn/exercises.json') && entries.has('/learn/de.json'));
   console.log('Service worker: network-first, offline navigation, cache ownership, and API bypass passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
